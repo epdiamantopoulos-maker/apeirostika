@@ -1,5 +1,8 @@
 ---
 title: "Apeirostika"
+# τίτλος και περιγραφή για τις μηχανές αναζήτησης
+pagetitle: "Ολοκληρωτικός Λογισμός και σειρές · Integral Calculus and series"
+description-meta: "Ολοκληρώματα, ακολουθίες και σειρές με διαδραστικά παραδείγματα και R. Integrals, sequences and series with interactive examples and R."
 lang: el
 toc: false
 page-layout: article
