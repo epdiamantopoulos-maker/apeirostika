@@ -30,6 +30,17 @@ thumbs[["inverse-trig-functions"]] <- function() {
   points(c(-1, 1), c(-pi / 2, pi / 2), pch = 19, cex = 2.6, col = col["orange"])
 }
 
+thumbs[["inverse-trig-derivatives"]] <- function() {
+  # η arctan με την εφαπτομένη της, πάνω από το εμβαδόν κάτω από την 1/(1 + x²)
+  axes(c(-4.2, 4.2), c(-1.9, 1.9))
+  x <- seq(-4.5, 4.5, length.out = 600); u <- seq(0, 1.5, length.out = 200)
+  polygon(c(0, u, 1.5), c(0, 1 / (1 + u^2), 0), col = a(col["green"], 0.45), border = NA)
+  lines(x, 1 / (1 + x^2), col = col["green"], lwd = 8)
+  lines(x, atan(x), col = col["blue"], lwd = 11)
+  m <- 1 / (1 + 1.5^2); segments(1.5 - 1.7, atan(1.5) - 1.7 * m, 1.5 + 1.7, atan(1.5) + 1.7 * m, col = col["orange"], lwd = 7)
+  points(1.5, atan(1.5), pch = 21, cex = 3.6, bg = col["orange"], col = "white", lwd = 3)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

@@ -1,0 +1,300 @@
+---
+title: "The derivatives of arcsin, arccos and arctan"
+description: "How can an angle have derivative 1/(1 + x²)? The derivatives of the inverse trigonometric functions from the symmetry in y = x, with proofs, examples and a first look at the integral."
+date: 2027-01-15
+image: thumbnail.png
+categories: [Inverse and hyperbolic functions, R, Interactive]
+keywords: [derivative of arcsin, derivative of arccos, derivative of arctan, derivative of an inverse function, chain rule, vertical tangent, integral of 1/(1+x²)]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+fmt <- function(x, d = 2) sub("-", "−", formatC(x, format = "f", digits = d), fixed = TRUE)
+```
+
+The number $\arctan x$ is an angle. To define it we needed the unit circle and a restricted domain, as we saw in the [previous post](../inverse-trig-functions/index.qmd). Yet there is nothing trigonometric about its derivative:
+
+$$
+(\arctan x)' = \frac{1}{1 + x^2} .
+$$
+
+Where does such a simple formula come from? And why will it keep turning up in integrals?
+
+## The slope of the inverse
+
+The graphs of $f$ and $f^{-1}$ are reflections of each other in $y = x$. That reflection swaps $x$ and $y$, so it also swaps the terms of the ratio $\dfrac{\Delta y}{\Delta x}$. A line of slope $m \ne 0$ becomes a line of slope $\dfrac1m$.
+
+This is exactly what the familiar theorem says. If $f$ is continuous and one-to-one on an interval, differentiable at $x_0$ with $f'(x_0) \ne 0$, and $y_0 = f(x_0)$, then
+
+$$
+\left(f^{-1}\right)'(y_0) = \frac{1}{f'(x_0)} .
+$$
+
+The derivative of $f$ is evaluated at $x_0$, that of $f^{-1}$ at $y_0$. This is where most mistakes happen.
+
+## Try it: two mirrored tangents
+
+Move the point and compare the two slopes. For the sine and the cosine, take the point all the way to the ends and watch the green tangent.
+
+::: {.ix-panel}
+::: {.ix-title}
+A tangent and its reflection
+:::
+
+```{ojs}
+//| echo: false
+viewof g1 = Inputs.radio(["sin", "cos", "tan"], {label: "Function", value: "sin"})
+viewof p1 = {
+  // θέση του σημείου ως ποσοστό του διαστήματος, από 0 έως 100
+  const out = html`<span style="min-width:5em"></span>`;
+  const inp = html`<input type="range" min="0" max="100" step="1" value="70" aria-label="position of the point" style="flex:1 1 160px;max-width:300px">`;
+  const root = html`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0"><span style="min-width:8em">position of the point</span>${inp}</div>`;
+  root.value = +inp.value;
+  inp.oninput = ev => { ev.stopPropagation(); root.value = +inp.value; root.dispatchEvent(new Event("input", {bubbles: true})); };
+  return root;
+}
+```
+
+```{ojs}
+//| echo: false
+{
+  const P2 = Math.PI / 2, [lo, hi] = {sin: [-P2, P2], cos: [0, Math.PI], tan: [-P2, P2]}[g1];
+  // η tan δεν ορίζεται στα άκρα: μένουμε λίγο πιο μέσα
+  const t = g1 === "tan" ? 0.13 + 0.74 * p1 / 100 : p1 / 100, x0 = lo + (hi - lo) * t;
+  const f = Math[g1], df = {sin: Math.cos, cos: x => -Math.sin(x), tan: x => 1 + Math.tan(x) ** 2}[g1];
+  const y0 = f(x0), m = Math.abs(df(x0)) < 1e-9 ? 0 : df(x0), inv = "arc" + g1;
+  const S = 330, L = 3.4, s = S / (2 * L), X = v => S / 2 + s * v, Y = v => S / 2 - s * v;
+  const pts = d3.range(0, 401).map(i => { const x = lo + (hi - lo) * i / 400; return [x, f(x)]; }).filter(d => Math.abs(d[1]) < 5);
+  const base = title => {
+    const g = d3.create("svg").attr("viewBox", `0 0 ${S} ${S}`).style("width", "100%").style("max-width", S + "px");
+    g.append("line").attr("x1", 0).attr("x2", S).attr("y1", S / 2).attr("y2", S / 2).attr("stroke", "#ccc");
+    g.append("line").attr("y1", 0).attr("y2", S).attr("x1", S / 2).attr("x2", S / 2).attr("stroke", "#ccc");
+    g.append("line").attr("x1", 0).attr("y1", S).attr("x2", S).attr("y2", 0).attr("stroke", "#bbb").attr("stroke-dasharray", "4,4");
+    g.append("text").attr("x", 6).attr("y", 14).attr("font-size", 12).attr("fill", "#666").text(title);
+    return g;
+  };
+  // εφαπτομένη με διεύθυνση (dx, dy) στο (a, b)
+  const tangent = (g, a, b, dx, dy, col) => {
+    const n = Math.hypot(dx, dy), k = 1.9 / n;
+    g.append("line").attr("x1", X(a - k * dx)).attr("y1", Y(b - k * dy)).attr("x2", X(a + k * dx)).attr("y2", Y(b + k * dy)).attr("stroke", col).attr("stroke-width", 2.5);
+    g.append("circle").attr("cx", X(a)).attr("cy", Y(b)).attr("r", 6).attr("fill", col).attr("stroke", "#fff").attr("stroke-width", 1.5);
+  };
+  const a = base(`y = ${g1} x`), b = base(`y = ${inv} x`);
+  a.append("path").attr("d", d3.line().x(d => X(d[0])).y(d => Y(d[1]))(pts)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 3);
+  b.append("path").attr("d", d3.line().x(d => X(d[1])).y(d => Y(d[0]))(pts)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 3);
+  tangent(a, x0, y0, 1, m, "#f28e2b"); tangent(b, y0, x0, m, 1, "#59a14f");
+  const formula = {sin: "1 / √(1 − x²)", cos: "−1 / √(1 − x²)", tan: "1 / (1 + x²)"}[g1];
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><th></th><th>point</th><th>slope</th></tr>
+    <tr><td><b style="color:#c0702a">${g1}</b></td><td>(${num(x0, 3)}, ${num(y0, 3)})</td><td>${num(m, 3)}</td></tr>
+    <tr><td><b style="color:#3b7d33">${inv}</b></td><td>(${num(y0, 3)}, ${num(x0, 3)})</td><td>${m === 0 ? "does not exist" : num(1 / m, 3)}</td></tr>`;
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = m === 0 ? "The tangent on the left is horizontal (slope 0), so its reflection is vertical. Here the inverse has no derivative." : `Product of the slopes: ${m < 0 ? `(${num(m, 3)}) · (${num(1 / m, 3)})` : `${num(m, 3)} · ${num(1 / m, 3)}`} = 1. The formula ${formula}, at x = ${num(y0, 3)}: <b>${num({sin: 1 / Math.sqrt(1 - y0 * y0), cos: -1 / Math.sqrt(1 - y0 * y0), tan: 1 / (1 + y0 * y0)}[g1], 3)}</b>.`;
+  return html`<div class="ix-row"><div style="flex:0 1 330px">${a.node()}</div><div style="flex:0 1 330px">${b.node()}</div></div>${tb}${nt}`;
+}
+```
+:::
+
+## The derivative of arcsin
+
+Let $y = \arcsin x$ with $-1 < x < 1$, so that $\sin y = x$ and $y \in \left(-\tfrac{\pi}{2}, \tfrac{\pi}{2}\right)$. Differentiate $\sin y(x) = x$ with respect to $x$, using the chain rule:
+
+$$
+\cos y \cdot y' = 1 \quad\Longrightarrow\quad y' = \frac{1}{\cos y} .
+$$
+
+It remains to write $\cos y$ in terms of $x$. From $\sin^2 y + \cos^2 y = 1$ we get $\cos y = \pm\sqrt{1 - x^2}$. On $\left(-\tfrac{\pi}{2}, \tfrac{\pi}{2}\right)$ the cosine is positive, so we keep the $+$:
+
+$$
+(\arcsin x)' = \frac{1}{\sqrt{1 - x^2}}, \qquad -1 < x < 1 .
+$$
+
+At $x = \pm1$ the derivative does not exist. There $\sin$ has a horizontal tangent, so $\arcsin$ has a vertical one.
+
+## The others
+
+**arccos** needs no new proof. By the identity $\arcsin x + \arccos x = \tfrac{\pi}{2}$ from the previous post, the two derivatives add up to $0$. So each is the opposite of the other.
+
+**arctan.** Let $y = \arctan x$, so $\tan y = x$. Since $(\tan y)' = 1 + \tan^2 y$, differentiating gives
+
+$$
+(1 + \tan^2 y) \cdot y' = 1 \quad\Longrightarrow\quad y' = \frac{1}{1 + \tan^2 y} = \frac{1}{1 + x^2} .
+$$
+
+No root appears here, because the derivative of $\tan$ is expressed directly in terms of $\tan$ itself. That accounts for the simple formula in the introduction. The derivative of $\operatorname{arccot}$ follows in the same way.
+
+| Function | Derivative | Valid for |
+|---|---|---|
+| $\arcsin x$ | $\dfrac{1}{\sqrt{1 - x^2}}$ | $-1 < x < 1$ |
+| $\arccos x$ | $-\dfrac{1}{\sqrt{1 - x^2}}$ | $-1 < x < 1$ |
+| $\arctan x$ | $\dfrac{1}{1 + x^2}$ | $x \in \mathbb{R}$ |
+| $\operatorname{arccot} x$ | $-\dfrac{1}{1 + x^2}$ | $x \in \mathbb{R}$ |
+
+## Two applications
+
+**A composite function.** For $\arcsin(2x^2)$ the chain rule gives
+
+$$
+\frac{d}{dx}\arcsin(2x^2) = \frac{1}{\sqrt{1 - (2x^2)^2}} \cdot 4x = \frac{4x}{\sqrt{1 - 4x^4}}, \qquad |x| < \frac{1}{\sqrt2} .
+$$
+
+The restriction comes from requiring $2x^2 < 1$.
+
+**A limit.** We want
+
+$$
+\lim_{x \to 0} \frac{\tfrac{\pi}{2} - \arccos x}{x} .
+$$
+
+The numerator equals $\arcsin x$. Since $\arcsin 0 = 0$, the limit is by definition the derivative of $\arcsin$ at $0$:
+
+$$
+\lim_{x \to 0} \frac{\arcsin x - \arcsin 0}{x - 0} = \frac{1}{\sqrt{1 - 0^2}} = 1 .
+$$
+
+## A first look at the integral
+
+Every differentiation formula can also be read backwards. Since $\arctan x$ has derivative $\tfrac{1}{1 + x^2}$ and vanishes at $0$, the area under $\tfrac{1}{1 + t^2}$ from $0$ to $x > 0$ is exactly $\arctan x$. We will prove this later, with the Fundamental Theorem. For now, see it happen:
+
+::: {.ix-panel}
+::: {.ix-title}
+An area that is an angle
+:::
+
+```{ojs}
+//| echo: false
+viewof x2 = Inputs.range([-6, 6], {step: 0.05, value: 1, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const W = 360, H = 230, X = d3.scaleLinear([-6.3, 6.3], [6, W - 6]);
+  const Y1 = d3.scaleLinear([0, 1.15], [H - 24, 8]), Y2 = d3.scaleLinear([-1.9, 1.9], [H - 6, 6]);
+  const h = t => 1 / (1 + t * t), v = Math.atan(x2), col = x2 >= 0 ? "#59a14f" : "#e15759";
+  const mk = () => d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  const a = mk(), b = mk(), xs = d3.range(-6.3, 6.301, 0.05);
+  const seg = d3.range(0, 101).map(i => x2 * i / 100);
+  a.append("path").attr("d", d3.area().x(t => X(t)).y0(Y1(0)).y1(t => Y1(h(t)))(seg)).attr("fill", col).attr("opacity", 0.35);
+  a.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y1(0)).attr("y2", Y1(0)).attr("stroke", "#aaa");
+  a.append("path").attr("d", d3.line().x(t => X(t)).y(t => Y1(h(t)))(xs)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 3);
+  a.append("text").attr("x", 6).attr("y", 14).attr("font-size", 12).attr("fill", "#666").text("1 / (1 + t²)");
+  [-6, -4, -2, 0, 2, 4, 6].forEach(t => a.append("text").attr("x", X(t)).attr("y", H - 8).attr("text-anchor", "middle").attr("font-size", 11).attr("fill", "#777").text(String(t).replace("-", "−")));
+  b.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y2(0)).attr("y2", Y2(0)).attr("stroke", "#aaa");
+  b.append("line").attr("x1", X(0)).attr("x2", X(0)).attr("y1", 0).attr("y2", H).attr("stroke", "#ccc");
+  [[Math.PI / 2, "π/2"], [-Math.PI / 2, "−π/2"]].forEach(([q, t]) => {
+    b.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y2(q)).attr("y2", Y2(q)).attr("stroke", "#999").attr("stroke-dasharray", "5,4");
+    b.append("text").attr("x", X(0) + (q > 0 ? -6 : 6)).attr("y", Y2(q) + (q > 0 ? 14 : -5)).attr("text-anchor", q > 0 ? "end" : "start").attr("font-size", 12).attr("fill", "#777").text(t);
+  });
+  b.append("path").attr("d", d3.line().x(t => X(t)).y(t => Y2(Math.atan(t)))(xs)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 3);
+  b.append("line").attr("x1", X(x2)).attr("x2", X(x2)).attr("y1", Y2(0)).attr("y2", Y2(v)).attr("stroke", col).attr("stroke-width", 4);
+  b.append("circle").attr("cx", X(x2)).attr("cy", Y2(v)).attr("r", 6).attr("fill", col).attr("stroke", "#fff").attr("stroke-width", 1.5);
+  b.append("text").attr("x", 6).attr("y", H - 10).attr("font-size", 12).attr("fill", "#666").text("arctan x");
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = (x2 >= 0 ? "The area from 0 to x is" : "For x < 0 the integral from 0 to x is negative:") + ` <b>${num(v, 4)}</b> = arctan(${num(x2, 2)}).` + (x2 > 0 ? " As x → +∞ it approaches π/2." : "");
+  return html`<div class="ix-row"><div style="flex:0 1 330px">${a.node()}</div><div style="flex:0 1 330px">${b.node()}</div></div>${nt}`;
+}
+```
+:::
+
+For example,
+
+$$
+\int_1^{\sqrt3} \frac{dx}{1 + x^2} = \arctan\sqrt3 - \arctan 1 = \frac{\pi}{3} - \frac{\pi}{4} = \frac{\pi}{12} \approx `r fmt(pi / 12, 4)` .
+$$
+
+A rational function, with no circle in sight, produces an area involving $\pi$.
+
+## In R
+
+`D()` differentiates symbolically and knows the inverse trigonometric functions:
+
+```{r}
+#| label: symbolic
+D(quote(asin(x)), "x")
+D(quote(atan(x)), "x")
+D(quote(asin(2 * x^2)), "x")
+```
+
+We compare the last formula with a numerical slope, and check the integral:
+
+```{r}
+#| label: numeric
+f <- function(x) asin(2 * x^2)
+x <- c(-0.5, 0.2, 0.6)
+h <- 1e-6
+rbind(formula = 4 * x / sqrt(1 - 4 * x^4),
+      numeric = (f(x + h) - f(x - h)) / (2 * h))
+integrate(function(x) 1 / (1 + x^2), 1, sqrt(3))
+pi / 12
+```
+
+## Summary
+
+- The slope of $f^{-1}$ at $y_0 = f(x_0)$ is $\dfrac{1}{f'(x_0)}$. A horizontal tangent of $f$ means a vertical tangent of $f^{-1}$.
+- $(\arcsin x)' = \dfrac{1}{\sqrt{1 - x^2}}$ and $(\arctan x)' = \dfrac{1}{1 + x^2}$.
+- $\arccos$ and $\operatorname{arccot}$ have the opposite derivatives.
+- The interval we kept in the definition fixes the sign of the root.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "If f(2) = 5 and f′(2) = 4, what is (f<sup>−1</sup>)′(5)?", opts: ["4", "1/4", "−1/4", "1/5"], ans: 1,
+     why: "(f<sup>−1</sup>)′(5) = 1/f′(2) = 1/4. The derivative of f is evaluated at 2, not at 5."},
+    {q: "What happens to arcsin at x = 1?", opts: ["Its derivative is 0", "Its derivative is 1", "It has a vertical tangent", "It is undefined"], ans: 2,
+     why: "arcsin 1 = π/2, but sin has a horizontal tangent there. The reflection of that tangent in y = x is vertical."},
+    {q: "What is the derivative of arctan(3x)?", opts: ["1/(1 + 9x²)", "3/(1 + 9x²)", "3/(1 + 3x²)", "3/(1 + x²)"], ans: 1,
+     why: "By the chain rule: 1/(1 + (3x)²) times the derivative of 3x, which is 3."},
+    {q: "Why do arcsin x and arccos x have opposite derivatives?", opts: ["Because the functions are opposite", "Because their sum is constant", "Because their product is constant", "It is a coincidence"], ans: 1,
+     why: "arcsin x + arccos x = π/2, and the derivative of a constant is 0."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Find the derivatives of $\arctan(e^x)$ and of $x \arcsin x + \sqrt{1 - x^2}$.
+
+**3.** Show that $g(x) = \arctan x + \arctan\dfrac1x$ has derivative $0$ for every $x \ne 0$. Is it constant?
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. $\left(\arctan(e^x)\right)' = \dfrac{e^x}{1 + e^{2x}}$. For the second, with $-1 < x < 1$:
+$$\arcsin x + \frac{x}{\sqrt{1 - x^2}} - \frac{x}{\sqrt{1 - x^2}} = \arcsin x .$$
+So we have found a function whose derivative is $\arcsin x$. We will meet it again in integration by parts.
+3. We have $\left(\arctan\dfrac1x\right)' = \dfrac{1}{1 + \frac{1}{x^2}} \cdot \left(-\dfrac{1}{x^2}\right) = -\dfrac{1}{1 + x^2}$, so $g'(x) = 0$. Yet $g$ is not constant on its whole domain: $g(1) = \tfrac{\pi}{2}$ and $g(-1) = -\tfrac{\pi}{2}$. A zero derivative forces a function to be constant only **on an interval**, and $\mathbb{R} \setminus \{0\}$ consists of two. So $g(x) = \tfrac{\pi}{2}$ for $x > 0$ and $g(x) = -\tfrac{\pi}{2}$ for $x < 0$.
+:::
+
+---
+
+**Next post:** *The number e and the logarithm.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="mid" style="top:300px">Το arctan <span class="m">x</span> είναι γωνία.</div>
+  <div class="mid" id="q1" style="top:430px">Η παράγωγός του;</div>
+  <div class="big hl" id="q2" style="top:560px;font-size:130px;white-space:nowrap">1 / (1 + <span class="m">x</span>²)</div>
+  <div class="mid" id="q3" style="top:790px">Χωρίς ίχνος τριγωνομετρίας. Γιατί;</div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" id="a1" style="top:230px">Μια εφαπτομένη της tan, με κλίση <span class="hl"><b>2</b></span>.</div>
+  <div class="mid" id="a2" style="top:230px">Συμμετρία ως προς <span class="m">y</span> = <span class="m">x</span>: η κλίση γίνεται <span class="green"><b>1/2</b></span>.</div>
+  <svg id="g" width="1080" height="800" style="position:absolute;left:0;top:430px"></svg>
+  <div class="mid" id="a3" style="top:1270px">Κλίση arctan = 1 / κλίση tan</div>
+</div>
+<div class="scene" id="s3">
+  <div class="mid" id="r0" style="top:240px">Η κλίση της tan είναι <span style="white-space:nowrap">1 + tan²<span class="m">y</span>.</span></div>
+  <div class="mid" id="r1" style="top:440px">Και αφού <span class="m">y</span> = arctan <span class="m">x</span>, είναι tan <span class="m">y</span> = <span class="m">x</span>.</div>
+  <div class="mid" id="r2" style="top:650px">Άρα η κλίση της arctan είναι:</div>
+  <div class="big hl" id="r3" style="top:830px;font-size:130px;white-space:nowrap">1 / (1 + <span class="m">x</span>²)</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Οι παράγωγοι των arcsin, arccos, arctan, με διαδραστικό:");
+const g = $("g"), s = 135, X = x => 500 + s * x, Y = y => 400 - s * y, P = Math.PI;
+// ίσες κλίμακες· το σημείο (π/4, 1) της tan έχει κλίση 2, το (1, π/4) της arctan κλίση 1/2
+g.innerHTML = `<defs><clipPath id="cp"><rect x="80" y="10" width="840" height="780"/></clipPath></defs><g clip-path="url(#cp)">
+  <line x1="80" x2="920" y1="${Y(0)}" y2="${Y(0)}" stroke="#9db3b0" stroke-width="3"/><line x1="${X(0)}" x2="${X(0)}" y1="10" y2="790" stroke="#9db3b0" stroke-width="3"/>
+  <line id="dg" x1="${X(-3)}" y1="${Y(-3)}" x2="${X(3)}" y2="${Y(3)}" stroke="#7f9694" stroke-width="4" stroke-dasharray="12,10"/>
+  <path id="c0" fill="none" stroke="#4e79a7" stroke-width="8"/><line id="t0" stroke="#f28e2b" stroke-width="7"/><circle id="p0" r="15" fill="#f28e2b" stroke="#fff" stroke-width="4"/>
+  <path id="c1" fill="none" stroke="#4e79a7" stroke-width="8"/><line id="t1" stroke="#3b8f3b" stroke-width="7"/><circle id="p1" r="15" fill="#3b8f3b" stroke="#fff" stroke-width="4"/></g>
+  <text id="n0" x="${X(0.2)}" y="${Y(2.35)}" font-size="46" font-weight="800" fill="#4e79a7">tan</text><text id="n1" x="${X(1.75)}" y="${Y(0.55)}" font-size="46" font-weight="800" fill="#4e79a7">arctan</text>`;
+const pts = []; for (let u = -1.4; u <= 1.4001; u += 0.01) pts.push([u, Math.tan(u)]);
+// q = 0: αρχική θέση, q = 1: πλήρης ανάκλαση ως προς την y = x
+const mir = ([a, b], q) => [a + (b - a) * q, b + (a - b) * q];
+function draw(c, l, p, q) {
+  $(c).setAttribute("d", "M" + pts.map(w => { const [a, b] = mir(w, q); return X(a).toFixed(1) + "," + Y(b).toFixed(1); }).join("L"));
+  const o = [P / 4, 1], A = mir([o[0] - 0.75, o[1] - 1.5], q), B = mir([o[0] + 0.75, o[1] + 1.5], q), O = mir(o, q);
+  for (const [k, v] of [["x1", X(A[0])], ["y1", Y(A[1])], ["x2", X(B[0])], ["y2", Y(B[1])]]) $(l).setAttribute(k, v);
+  $(p).setAttribute("cx", X(O[0])); $(p).setAttribute("cy", Y(O[1]));
+}
+const scenes = [["s1", 0, 6.8], ["s2", 6.8, 18.5], ["s3", 18.5, 27], ["s4", 27, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.6 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  $("q1").style.opacity = fadeIn(t, 1.4); $("q2").style.opacity = fadeIn(t, 2.6); $("q3").style.opacity = fadeIn(t, 4.2);
+  const q = ease((t - 11.6) / 1.8);
+  draw("c0", "t0", "p0", 0); draw("c1", "t1", "p1", q);
+  $("c0").style.opacity = 1 - 0.7 * q; $("n0").style.opacity = 1 - 0.6 * q; $("t0").style.opacity = $("p0").style.opacity = fadeIn(t, 8.2) * (1 - 0.6 * q);
+  $("dg").style.opacity = fadeIn(t, 10.4);
+  ["c1", "t1", "p1"].forEach(i => $(i).style.opacity = t < 11.6 ? 0 : Math.min(1, (t - 11.6) / 0.3));
+  $("n1").style.opacity = fadeIn(t, 13.4);
+  $("a1").style.opacity = fadeIn(t, 8) * (1 - ease((t - 10.8) / 0.4)); $("a2").style.opacity = fadeIn(t, 11.3); $("a3").style.opacity = fadeIn(t, 14.6);
+  $("r0").style.opacity = fadeIn(t, 18.9); $("r1").style.opacity = fadeIn(t, 20.3); $("r2").style.opacity = fadeIn(t, 22.4); $("r3").style.opacity = fadeIn(t, 23.3);
+};
+render(0);
+</script>
+</body></html>
