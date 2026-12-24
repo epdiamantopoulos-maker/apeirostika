@@ -1,0 +1,33 @@
+---
+title: "Resources"
+description: "Selected free books, courses and tools for Integral Calculus and series."
+toc: false
+---
+
+A short, curated list of free resources that complement the Apeirostika posts. All are free and come from universities or established open projects.
+
+## Free books
+
+- [**Calculus, Volume 2**, OpenStax (Strang & Herman)](https://openstax.org/books/calculus-volume-2/pages/1-introduction): an open textbook covering the integral, its techniques and applications, sequences, series and power series.
+- [**Calculus II**, Paul's Online Notes](https://tutorial.math.lamar.edu/Classes/CalcII/CalcII.aspx): Paul Dawkins's notes (Lamar University), with many worked examples on integration techniques and series.
+
+## University courses
+
+- [**18.01SC Single Variable Calculus**, MIT OpenCourseWare](https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/): a complete course designed for independent study, with lecture videos, problem sets and exams with solutions.
+
+## R
+
+- [**CRAN**](https://cran.r-project.org/): the official source for downloading R. Its `integrate()` function evaluates definite and improper integrals numerically, with no extra packages.
+
+## Greek sources
+
+- [**Kallipos**](https://kallipos.gr/): the repository of free Greek academic textbooks.
+
+## Sister blogs
+
+- [**Stochastika**](https://www.stochastika.com/en/){target="_blank" rel="noopener"}: Probability and Statistics with R and interactive examples.
+- [**Holomorphika**](https://www.holomorphika.com/en/){target="_blank" rel="noopener"}: Complex Analysis, from the number i to the Fourier and Laplace transforms.
+
+---
+
+Know a resource we should add? Write to us at [info@apeirostika.com](mailto:info@apeirostika.com).

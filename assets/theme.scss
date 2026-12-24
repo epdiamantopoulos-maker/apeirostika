@@ -1,0 +1,6 @@
+/*-- scss:defaults --*/
+// Χωρίς Google Fonts (ιδιωτικότητα αναγνωστών): χρησιμοποιούμε τις γραμματοσειρές του συστήματος.
+$web-font-path: false;
+$font-family-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+// Βασικό χρώμα του Apeirostika (μπάρα, κουμπιά, σύνδεσμοι), διαφορετικό από το μπλε του Stochastika και το μοβ του Holomorphika.
+$primary: #1f6f6b;

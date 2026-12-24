@@ -1,0 +1,35 @@
+---
+title: "About"
+toc: false
+---
+
+**Apeirostika** is a blog about Integral Calculus, sequences and series, written for students, engineers and anyone who wants to understand what an integral or a series actually *does*, rather than just apply formulas.
+
+## Why "Apeirostika"?
+
+*Apeirostikós Logismós* is the Greek name for calculus. It comes from *ápeiro* ("infinity") and *apeirostó* ("infinitesimal"). The central idea is that a quantity such as an area or a volume can be cut into more and more, smaller and smaller pieces, and the limit of their sums gives the exact value. Integrals, series and Taylor expansions all start here.
+
+## How it is organised
+
+The posts follow the structure of a university course in single-variable calculus: from the inverse trigonometric and hyperbolic functions, through indefinite, definite and improper integrals and their applications to areas, volumes and lengths, to sequences, series and Taylor expansions. Each post combines:
+
+- intuition and rigorous definitions,
+- **interactive** elements to *see* the ideas and experiment with them,
+- **R** examples with code you can run,
+- review questions.
+
+## Who writes it
+
+The content is based on the teaching material of **Epameinondas Diamantopoulos**, who teaches Single-Variable Calculus at the Department of Electrical and Computer Engineering, Democritus University of Thrace, Greece.
+
+AI assistance is used to draft the posts, code and interactive elements. Every post is reviewed and approved by the author before publication.
+
+See also the sister blogs: [Stochastika](https://www.stochastika.com/en/){target="_blank" rel="noopener"} for Probability and Statistics, and [Holomorphika](https://www.holomorphika.com/en/){target="_blank" rel="noopener"} for Complex Analysis.
+
+## Follow new posts
+
+New posts appear every Wednesday and Friday. To follow them, add the [RSS feed](index.xml) (`https://www.apeirostika.com/en/index.xml`) to a feed reader such as Feedly or Inoreader, or see the [Subscribe via RSS](subscribe.qmd) page, also linked from the <i class="bi bi-rss"></i> icon at the top right. New posts are also shared on our [Facebook page](https://www.facebook.com/apeirostika/).
+
+## Contact
+
+For comments, corrections or topic suggestions: [info@apeirostika.com](mailto:info@apeirostika.com)

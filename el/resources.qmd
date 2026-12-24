@@ -1,0 +1,33 @@
+---
+title: "Πόροι"
+description: "Επιλεγμένα ελεύθερα βιβλία, μαθήματα και εργαλεία για τον Ολοκληρωτικό Λογισμό και τις σειρές."
+toc: false
+---
+
+Μια μικρή, επιλεγμένη λίστα με ελεύθερες πηγές που συμπληρώνουν τα άρθρα του Apeirostika. Όλες είναι δωρεάν και προέρχονται από πανεπιστήμια ή καθιερωμένα ανοιχτά έργα. Οι περισσότερες είναι στα αγγλικά.
+
+## Ελεύθερα βιβλία
+
+- [**Calculus, Volume 2**, OpenStax (Strang & Herman)](https://openstax.org/books/calculus-volume-2/pages/1-introduction): ανοιχτό εγχειρίδιο με το ολοκλήρωμα, τις τεχνικές και τις εφαρμογές του, τις ακολουθίες, τις σειρές και τις δυναμοσειρές.
+- [**Calculus II**, Paul's Online Notes](https://tutorial.math.lamar.edu/Classes/CalcII/CalcII.aspx): σημειώσεις του Paul Dawkins (Lamar University) με πολλά λυμένα παραδείγματα σε τεχνικές ολοκλήρωσης και σειρές.
+
+## Πανεπιστημιακά μαθήματα
+
+- [**18.01SC Single Variable Calculus**, MIT OpenCourseWare](https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/): πλήρες μάθημα για αυτόνομη μελέτη, με βιντεοδιαλέξεις, ασκήσεις και διαγωνίσματα με λύσεις.
+
+## R
+
+- [**CRAN**](https://cran.r-project.org/): η επίσημη πηγή για να κατεβάσετε την R. Η `integrate()` υπολογίζει αριθμητικά ορισμένα και γενικευμένα ολοκληρώματα, χωρίς πρόσθετα πακέτα.
+
+## Ελληνικές πηγές
+
+- [**Κάλλιπος**](https://kallipos.gr/): το αποθετήριο ελεύθερων ελληνικών ακαδημαϊκών συγγραμμάτων. Αναζητήστε «Απειροστικός Λογισμός» ή «Ολοκληρωτικός Λογισμός».
+
+## Αδελφά blogs
+
+- [**Stochastika**](https://www.stochastika.com/el/){target="_blank" rel="noopener"}: Πιθανότητες και Στατιστική με R και διαδραστικά παραδείγματα.
+- [**Holomorphika**](https://www.holomorphika.com/el/){target="_blank" rel="noopener"}: Μιγαδική Ανάλυση, από τον αριθμό i έως τους μετασχηματισμούς Fourier και Laplace.
+
+---
+
+Έχετε να προτείνετε μια πηγή; Γράψτε μας στο [info@apeirostika.com](mailto:info@apeirostika.com).
