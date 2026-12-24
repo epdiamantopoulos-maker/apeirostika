@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="mid" style="top:300px">Στο κομπιουτεράκι:</div>
+  <div class="big" style="top:410px;font-size:120px;white-space:nowrap">sin⁻¹(sin 3)</div>
+  <div class="mid" id="q1" style="top:640px">Περιμένετε <b>3</b>;</div>
+  <div class="mid hl" id="q2" style="top:760px;font-weight:800;font-size:84px">Βγάζει 0,1416.</div>
+  <div class="mid" id="q3" style="top:920px">Και δεν κάνει λάθος.</div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" id="a1" style="top:240px">Άπειρες γωνίες έχουν το ίδιο ημίτονο με το 3.</div>
+  <div class="mid" id="a2" style="top:240px">Κρατάμε μόνο το διάστημα <span style="white-space:nowrap" class="green"><b>[−π/2, π/2]</b></span>.</div>
+  <svg id="g" width="1080" height="700" style="position:absolute;left:0;top:480px"></svg>
+  <div class="mid" id="a3" style="top:1230px">Εκεί υπάρχει <span class="green"><b>ακριβώς μία</b></span>. Αυτή δίνει το sin⁻¹.</div>
+</div>
+<div class="scene" id="s3">
+  <div class="mid" style="top:290px">Το 3 είναι έξω από το διάστημα. Η γωνία μέσα σε αυτό, με το ίδιο ημίτονο, είναι:</div>
+  <div class="big hl" id="r1" style="top:610px;font-size:112px;white-space:nowrap">π − 3 ≈ 0,1416</div>
+  <div class="mid" id="r2" style="top:830px">arcsin(sin <span class="m">x</span>) = <span class="m">x</span><br>μόνο για <span class="m">x</span> στο [−π/2, π/2].</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Αντίστροφες τριγωνομετρικές, με διαδραστικό:");
+const g = $("g"), X = x => 500 + 58 * x, Y = v => 350 - 190 * v, v0 = Math.sin(3), P = Math.PI;
+let h = `<rect id="band" x="${X(-P / 2)}" width="${X(P / 2) - X(-P / 2)}" y="60" height="580" fill="#59a14f" opacity="0"/>`;
+h += `<line x1="${X(-7.3)}" x2="${X(7.3)}" y1="${Y(0)}" y2="${Y(0)}" stroke="#9db3b0" stroke-width="3"/><line x1="${X(0)}" x2="${X(0)}" y1="60" y2="640" stroke="#9db3b0" stroke-width="3"/>`;
+h += `<path id="c0" fill="none" stroke="#4e79a7" stroke-width="7"/><path id="c1" fill="none" stroke="#3b8f3b" stroke-width="12" stroke-linecap="round"/>`;
+h += `<line id="lv" x1="${X(-7.3)}" y1="${Y(v0)}" y2="${Y(v0)}" stroke="#f28e2b" stroke-width="4" stroke-dasharray="14,10"/>`;
+const sols = []; for (let k = -2; k <= 2; k++) sols.push(P - 3 + 2 * k * P, 3 + 2 * k * P);
+const vis = sols.filter(x => Math.abs(x) < 7.2).sort((a, b) => a - b);
+vis.forEach((x, i) => h += `<circle class="pt" data-i="${i}" data-x="${x}" cx="${X(x)}" cy="${Y(v0)}" r="15" fill="#f28e2b" stroke="#fff" stroke-width="3"/>`);
+h += `<text id="three" x="${X(3) + 6}" y="${Y(v0) - 34}" text-anchor="middle" font-size="46" font-weight="800" fill="#c0702a">3</text>`;
+[[-P / 2, "−π/2"], [P / 2, "π/2"]].forEach(([x, t]) => h += `<text class="tk" x="${X(x)}" y="690" text-anchor="middle" font-size="42" font-weight="700" fill="#3b8f3b">${t}</text>`);
+g.innerHTML = h;
+const path = (a, b) => { let d = ""; for (let x = a; x <= b + 1e-9; x += 0.02) d += (d ? "L" : "M") + X(x).toFixed(1) + "," + Y(Math.sin(x)).toFixed(1); return d; };
+$("c1").setAttribute("d", path(-P / 2, P / 2));
+const scenes = [["s1", 0, 6.5], ["s2", 6.5, 19], ["s3", 19, 27], ["s4", 27, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.6 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  $("q1").style.opacity = fadeIn(t, 1.6); $("q2").style.opacity = fadeIn(t, 2.9); $("q3").style.opacity = fadeIn(t, 4.2);
+  $("c0").setAttribute("d", path(-7.3, lerp(-7.2, 7.3, ease((t - 6.8) / 1.8))));
+  $("lv").setAttribute("x2", lerp(X(-7.3), X(7.3), ease((t - 8.7) / 1)));
+  const cut = ease((t - 13) / 0.8);
+  document.querySelectorAll(".pt").forEach(e => {
+    const x = +e.dataset.x, inB = Math.abs(x) < P / 2;
+    e.style.opacity = fadeIn(t, 9.4 + 0.3 * e.dataset.i, 0.3) * (inB ? 1 : 1 - 0.85 * cut);
+    if (inB) { e.setAttribute("r", 15 + 9 * cut); e.setAttribute("fill", cut > 0.5 ? "#3b8f3b" : "#f28e2b"); }
+  });
+  $("three").style.opacity = fadeIn(t, 10.8) * (1 - 0.6 * cut);
+  $("a1").style.opacity = 1 - ease((t - 12.4) / 0.4); $("a2").style.opacity = fadeIn(t, 12.9);
+  $("band").style.opacity = 0.14 * cut; $("c1").style.opacity = cut; $("c0").style.opacity = 1 - 0.6 * cut;
+  document.querySelectorAll(".tk").forEach(e => e.style.opacity = cut);
+  $("a3").style.opacity = fadeIn(t, 14.8);
+  $("r1").style.opacity = fadeIn(t, 21); $("r2").style.opacity = fadeIn(t, 23);
+};
+render(0);
+</script>
+</body></html>

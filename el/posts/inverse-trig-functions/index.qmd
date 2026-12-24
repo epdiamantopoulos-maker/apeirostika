@@ -1,0 +1,374 @@
+---
+title: "Αντίστροφες τριγωνομετρικές: γιατί περιορίζουμε το πεδίο ορισμού"
+description: "Γιατί το arcsin(sin 3) δεν είναι 3; Πώς ορίζονται οι arcsin, arccos, arctan και arccot, γιατί διαλέγουμε τα διαστήματα [−π/2, π/2] και [0, π], και πώς λύνονται όλες οι εξισώσεις sin θ = α."
+date: 2027-01-13
+image: thumbnail.png
+categories: [Αντίστροφες και υπερβολικές, R, Διαδραστικό]
+keywords: [αντίστροφες τριγωνομετρικές συναρτήσεις, arcsin, arccos, arctan, arccot, τόξο ημιτόνου, αντίστροφη συνάρτηση, συνάρτηση 1-1, sin⁻¹]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+fmt <- function(x, d = 2) sub("-", "−", formatC(x, format = "f", digits = d, decimal.mark = ","), fixed = TRUE)
+```
+
+Βάλτε ένα κομπιουτεράκι σε ακτίνια και υπολογίστε το $\sin 3$. Στο αποτέλεσμα πατήστε το πλήκτρο $\sin^{-1}$. Θα περιμένατε να γυρίσετε στο $3$, αλλά παίρνετε `r fmt(asin(sin(3)), 4)`. Το κομπιουτεράκι δεν κάνει λάθος. Έχει κάνει μια επιλογή, και το άρθρο αυτό εξηγεί ποια είναι και γιατί χρειάζεται.
+
+Θα γράφουμε $\sin$, $\cos$, $\tan$, $\cot$ για τα γνωστά από το σχολείο ημ, συν, εφ, σφ.
+
+## Πότε αντιστρέφεται μια συνάρτηση
+
+Μια συνάρτηση $f: A \to \mathbb{R}$ έχει αντίστροφη όταν είναι **1–1**, δηλαδή όταν κάθε τιμή $y \in f(A)$ προέρχεται από ένα μόνο $x \in A$. Τότε ορίζεται η $f^{-1}: f(A) \to A$ με
+
+$$
+f(x) = y \iff f^{-1}(y) = x .
+$$
+
+Οι γραφικές παραστάσεις των $f$ και $f^{-1}$ είναι συμμετρικές ως προς την ευθεία $y = x$.
+
+Το ημίτονο δεν είναι 1–1. Η τιμή $\tfrac12$, για παράδειγμα, προέρχεται από τα $\tfrac{\pi}{6}$, $\tfrac{5\pi}{6}$, $\tfrac{\pi}{6} + 2\pi$ και άπειρα ακόμη σημεία. Το ίδιο ισχύει για κάθε περιοδική συνάρτηση, άρα για όλες τις τριγωνομετρικές.
+
+Η λύση είναι να **περιορίσουμε το πεδίο ορισμού** σε ένα διάστημα όπου:
+
+1. η συνάρτηση είναι 1–1, και
+2. παίρνει όλες τις τιμές που έπαιρνε και πριν.
+
+## Δοκιμάστε το: βρείτε ένα κατάλληλο διάστημα
+
+Αριστερά βλέπετε τη συνάρτηση, με χρώμα στο διάστημα που κρατάτε. Δεξιά βλέπετε τη συμμετρική της ως προς την $y = x$, την υποψήφια αντίστροφη. Μετακινήστε τα άκρα μέχρι να ικανοποιηθούν και οι δύο απαιτήσεις. Υπάρχουν πολλές σωστές απαντήσεις.
+
+::: {.ix-panel}
+::: {.ix-title}
+Από το ημίτονο στο τόξο ημιτόνου
+:::
+
+```{ojs}
+//| echo: false
+viewof f1 = Inputs.radio(["sin", "cos", "tan"], {label: "Συνάρτηση", value: "sin"})
+viewof iv = {
+  f1;
+  const start = {sin: [-12, 12], cos: [-6, 12], tan: [-4, 10]}[f1];
+  const std = {sin: [-6, 6], cos: [0, 12], tan: [-6, 6]}[f1];
+  const root = html`<div></div>`;
+  const mk = (lab, v) => {
+    const out = html`<span style="display:inline-block;min-width:5em"></span>`;
+    const inp = html`<input type="range" min="-24" max="24" step="1" aria-label="${lab}" style="flex:1 1 160px;max-width:260px">`;
+    inp.value = v;
+    return {inp, out, row: html`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0"><span style="min-width:8em">${lab}</span>${inp}${out}</div>`};
+  };
+  const A = mk("αριστερό άκρο", start[0]), B = mk("δεξιό άκρο", start[1]);
+  const upd = () => {
+    root.value = [+A.inp.value, +B.inp.value];
+    A.out.textContent = piLabel(root.value[0]); B.out.textContent = piLabel(root.value[1]);
+  };
+  const fire = () => { upd(); root.dispatchEvent(new Event("input", {bubbles: true})); };
+  A.inp.oninput = ev => { ev.stopPropagation(); if (+A.inp.value >= +B.inp.value) A.inp.value = +B.inp.value - 1; fire(); };
+  B.inp.oninput = ev => { ev.stopPropagation(); if (+B.inp.value <= +A.inp.value) B.inp.value = +A.inp.value + 1; fire(); };
+  const btn = html`<button type="button">Η καθιερωμένη επιλογή</button>`;
+  btn.onclick = () => { A.inp.value = std[0]; B.inp.value = std[1]; fire(); };
+  root.append(A.row, B.row, btn); upd();
+  return root;
+}
+```
+
+```{ojs}
+//| echo: false
+{
+  const u = Math.PI / 12, [ka, kb] = iv, a = ka * u, b = kb * u, f = Math[f1], inv = {sin: "arcsin", cos: "arccos", tan: "arctan"}[f1];
+  // κρίσιμα σημεία (sin, cos) ή σημεία όπου η tan δεν ορίζεται, σε μονάδες π/12
+  const special = d3.range(-24, 25).filter(k => f1 === "cos" ? k % 12 === 0 : (k - 6) % 12 === 0);
+  const inside = special.filter(k => k > ka && k < kb);
+  const inj = inside.length === 0;
+  const has = v => d3.range(ka, kb + 1).some(k => Math.abs(f(k * u) - v) < 1e-9);
+  // για την tan: ανάμεσα σε δύο διαδοχικά σημεία όπου δεν ορίζεται παίρνει κάθε πραγματική τιμή
+  const onto = f1 === "tan"
+    ? special.filter(k => k >= ka && k <= kb).length >= 2 || (inside.length === 1 && f(b) >= f(a) - 1e-9)
+    : has(1) && has(-1);
+  const S = 330, L = 6.9, s = S / (2 * L), P = v => S / 2 + s * v, Q = v => S / 2 - s * v;
+
+  // κομμάτια της καμπύλης, ώστε η tan να μην ενώνεται στα σημεία όπου δεν ορίζεται
+  const pieces = (lo, hi) => {
+    const out = [[]];
+    for (let x = lo; x <= hi + 1e-9; x += 0.01) { const y = f(x); if (Math.abs(y) > L + 1) { if (out[out.length - 1].length) out.push([]); } else out[out.length - 1].push([x, y]); }
+    return out.filter(p => p.length > 1);
+  };
+  const line = d3.line().x(d => P(d[0])).y(d => Q(d[1])), lineR = d3.line().x(d => P(d[1])).y(d => Q(d[0]));
+  const base = title => {
+    const g = d3.create("svg").attr("viewBox", `0 0 ${S} ${S}`).style("width", "100%").style("max-width", S + "px");
+    g.append("line").attr("x1", 0).attr("x2", S).attr("y1", S / 2).attr("y2", S / 2).attr("stroke", "#ccc");
+    g.append("line").attr("y1", 0).attr("y2", S).attr("x1", S / 2).attr("x2", S / 2).attr("stroke", "#ccc");
+    g.append("line").attr("x1", 0).attr("y1", S).attr("x2", S).attr("y2", 0).attr("stroke", "#bbb").attr("stroke-dasharray", "4,4");
+    g.append("text").attr("x", 6).attr("y", 14).attr("font-size", 12).attr("fill", "#666").text(title);
+    return g;
+  };
+  const tick = (g, v, t, vertical) => {
+    g.append("text").attr("x", vertical ? S / 2 + 5 : P(v)).attr("y", vertical ? Q(v) + 4 : S / 2 + 14).attr("text-anchor", vertical ? "start" : "middle").attr("font-size", 11).attr("fill", "#777").text(t);
+  };
+  const g1 = base(`y = ${f1} x`), g2 = base("η συμμετρική ως προς y = x");
+  [[-2, "−2π"], [-1, "−π"], [1, "π"], [2, "2π"]].forEach(([k, t]) => { tick(g1, k * Math.PI, t, false); tick(g2, k * Math.PI, t, true); });
+  pieces(-L, L).forEach(p => {
+    g1.append("path").attr("d", line(p)).attr("fill", "none").attr("stroke", "#c9d1da").attr("stroke-width", 1.5);
+    g2.append("path").attr("d", lineR(p)).attr("fill", "none").attr("stroke", "#c9d1da").attr("stroke-width", 1.5);
+  });
+  const good = inj ? "#59a14f" : "#c62828";
+  g1.append("rect").attr("x", P(a)).attr("width", P(b) - P(a)).attr("y", 0).attr("height", S).attr("fill", good).attr("opacity", 0.07);
+  pieces(a, b).forEach(p => {
+    g1.append("path").attr("d", line(p)).attr("fill", "none").attr("stroke", good).attr("stroke-width", 3.5);
+    g2.append("path").attr("d", lineR(p)).attr("fill", "none").attr("stroke", good).attr("stroke-width", 3.5);
+  });
+  // αν δεν είναι 1–1: μια κατακόρυφη ευθεία που τέμνει τη συμμετρική καμπύλη σε δύο ή περισσότερα σημεία
+  let hits = [];
+  if (!inj) {
+    const m = inside[0] * u, h = Math.min(m - a, b - m, 0.6);
+    const v = f1 === "tan" ? null : f(m + h);
+    if (v !== null) {
+      hits = d3.range(a, b, 0.0005).filter(x => (f(x) - v) * (f(x + 0.0005) - v) <= 0);
+      g2.append("line").attr("x1", P(v)).attr("x2", P(v)).attr("y1", 0).attr("y2", S).attr("stroke", "#f28e2b").attr("stroke-width", 1.5).attr("stroke-dasharray", "6,4");
+      hits.forEach(x => g2.append("circle").attr("cx", P(v)).attr("cy", Q(x)).attr("r", 4.5).attr("fill", "#f28e2b"));
+    }
+  }
+  const yes = t => `<span class="ix-ok">✓ ${t}</span>`, no = t => `<span class="ix-no">✗ ${t}</span>`;
+  const closed = f1 === "tan" ? special.includes(ka) ? "(" : "[" : "[", closedR = f1 === "tan" ? special.includes(kb) ? ")" : "]" : "]";
+  const isStd = {sin: ka === -6 && kb === 6, cos: ka === 0 && kb === 12, tan: ka === -6 && kb === 6}[f1];
+  const r1 = html`<div class="ix-note"></div>`;
+  r1.innerHTML = `Διάστημα: <b>${closed}${piLabel(ka)}, ${piLabel(kb)}${closedR}</b><br>`
+    + (inj ? yes("Η συνάρτηση είναι 1–1 στο διάστημα.") : no(f1 === "tan" ? "Το διάστημα περιέχει σημείο όπου η tan δεν ορίζεται." : "Δεν είναι 1–1: η κατακόρυφη πορτοκαλί ευθεία τέμνει τη συμμετρική καμπύλη σε περισσότερα από ένα σημεία.")) + "<br>"
+    + (onto ? yes("Παίρνει όλες τις τιμές της.") : no("Δεν παίρνει όλες τις τιμές της.")) + "<br>"
+    + (inj && onto ? (isStd ? `Αυτή είναι η καθιερωμένη επιλογή. Η πράσινη καμπύλη δεξιά είναι η <b>${inv}</b>.` : `Και αυτή η επιλογή δίνει σωστή αντίστροφη συνάρτηση, αλλά όχι εκείνη που ονομάζουμε ${inv}.`) : inj ? "Ορίζεται αντίστροφη, αλλά όχι για όλες τις τιμές της αρχικής. Μεγαλώστε το διάστημα." : f1 === "tan" ? "Κρατήστε το διάστημα ανάμεσα σε δύο διαδοχικά σημεία όπου η tan δεν ορίζεται." : "Μικρύνετε το διάστημα, ώστε η συνάρτηση να είναι μόνο αύξουσα ή μόνο φθίνουσα.");
+  return html`<div class="ix-row"><div style="flex:0 1 330px">${g1.node()}</div><div style="flex:0 1 330px">${g2.node()}</div></div>${r1}`;
+}
+```
+:::
+
+Για το ημίτονο δουλεύει και το $[\tfrac{\pi}{2}, \tfrac{3\pi}{2}]$. Η καθιερωμένη επιλογή είναι εκείνη που περιέχει τις οξείες γωνίες, ώστε οι νέες συναρτήσεις να συμφωνούν με όσα ξέρουμε από το ορθογώνιο τρίγωνο.
+
+## Οι τέσσερις ορισμοί
+
+| Περιορισμός | Αντίστροφη | Όνομα |
+|---|---|---|
+| $\sin: [-\tfrac{\pi}{2}, \tfrac{\pi}{2}] \to [-1, 1]$ | $\arcsin: [-1, 1] \to [-\tfrac{\pi}{2}, \tfrac{\pi}{2}]$ | αντίστροφο ημίτονο |
+| $\cos: [0, \pi] \to [-1, 1]$ | $\arccos: [-1, 1] \to [0, \pi]$ | αντίστροφο συνημίτονο |
+| $\tan: (-\tfrac{\pi}{2}, \tfrac{\pi}{2}) \to \mathbb{R}$ | $\arctan: \mathbb{R} \to (-\tfrac{\pi}{2}, \tfrac{\pi}{2})$ | αντίστροφη εφαπτομένη |
+| $\cot: (0, \pi) \to \mathbb{R}$ | $\operatorname{arccot}: \mathbb{R} \to (0, \pi)$ | αντίστροφη συνεφαπτομένη |
+
+Το $\arcsin x$ είναι λοιπόν η απάντηση στην ερώτηση «ποια γωνία **του $[-\tfrac{\pi}{2}, \tfrac{\pi}{2}]$** έχει ημίτονο $x$;». Για παράδειγμα:
+
+$$
+\arcsin\frac{\sqrt2}{2} = \frac{\pi}{4}, \qquad \arccos\frac12 = \frac{\pi}{3}, \qquad \arctan\sqrt3 = \frac{\pi}{3}, \qquad \operatorname{arccot}\sqrt3 = \frac{\pi}{6} .
+$$
+
+::: {.callout-warning}
+## Προσοχή στον συμβολισμό
+
+Οι αντίστροφες γράφονται και $\sin^{-1}x$, $\cos^{-1}x$, $\tan^{-1}x$. Ο εκθέτης $-1$ δηλώνει εδώ την αντίστροφη συνάρτηση, όχι δύναμη: $\sin^{-1}x \ne \dfrac{1}{\sin x}$. Στα άρθρα χρησιμοποιούμε το $\arcsin x$, που δεν μπερδεύει.
+:::
+
+## Οι δύο συνθέσεις δεν είναι ίδιες
+
+Από τον ορισμό, αν ξεκινήσουμε από την αντίστροφη επιστρέφουμε πάντα στο ίδιο σημείο:
+
+$$
+\sin(\arcsin x) = x \quad \text{για κάθε } x \in [-1, 1] .
+$$
+
+Με την αντίθετη σειρά, αυτό ισχύει μόνο μέσα στο διάστημα που κρατήσαμε:
+
+$$
+\arcsin(\sin x) = x \quad \text{μόνο για } x \in \left[-\tfrac{\pi}{2}, \tfrac{\pi}{2}\right] .
+$$
+
+Εδώ βρίσκεται η εξήγηση για το κομπιουτεράκι. Το $3$ είναι λίγο μικρότερο από το $\pi$, άρα έξω από το $[-\tfrac{\pi}{2}, \tfrac{\pi}{2}]$. Επειδή $\sin 3 = \sin(\pi - 3)$ και το $\pi - 3 \approx `r sub(",", "{,}", fmt(pi - 3, 4))`$ ανήκει στο διάστημα, είναι $\arcsin(\sin 3) = \pi - 3$.
+
+Με τον ίδιο τρόπο:
+
+$$
+\arccos\!\left(\cos\left(2\pi + \tfrac{\pi}{3}\right)\right) = \arccos\frac12 = \frac{\pi}{3} .
+$$
+
+Στο γράφημα, η $\arcsin(\sin x)$ (μπλε) συμπίπτει με την $y = x$ (διακεκομμένη) μόνο στο σκιασμένο διάστημα:
+
+```{r}
+#| label: wave
+#| echo: false
+#| fig-width: 7
+#| fig-height: 3
+#| fig-alt: "Η arcsin(sin x) είναι ένα τριγωνικό κύμα ανάμεσα στο −π/2 και το π/2, που συμπίπτει με την y = x στο διάστημα από −π/2 έως π/2."
+par(mar = c(2.6, 3.2, 0.5, 0.5), las = 1)
+x <- seq(-2 * pi, 2 * pi, length.out = 2001)
+plot(NA, xlim = range(x), ylim = c(-2.2, 2.2), axes = FALSE, xlab = "", ylab = "")
+rect(-pi / 2, -3, pi / 2, 3, col = "#59a14f22", border = NA)
+abline(h = 0, v = 0, col = "grey75")
+lines(x, x, lty = 2, col = "grey45")
+lines(x, asin(sin(x)), col = "#4e79a7", lwd = 3)
+axis(1, at = (-4:4) * pi / 2, labels = c("−2π", "−3π/2", "−π", "−π/2", "0", "π/2", "π", "3π/2", "2π"))
+axis(2, at = c(-pi / 2, 0, pi / 2), labels = c("−π/2", "0", "π/2"))
+```
+
+## Από την αντίστροφη σε όλες τις λύσεις
+
+Η $\arcsin$ δίνει μία μόνο λύση της $\sin\theta = \alpha$. Τις υπόλοιπες τις βρίσκουμε από τον τριγωνομετρικό κύκλο. Στο επόμενο διάγραμμα, το πράσινο τόξο δείχνει πού παίρνει τιμές η αντίστροφη. Η πορτοκαλί λύση είναι πάντα επάνω του, ενώ η μπλε είναι η δεύτερη λύση στον ίδιο κύκλο.
+
+::: {.ix-panel}
+::: {.ix-title}
+Οι δύο λύσεις στον κύκλο
+:::
+
+```{ojs}
+//| echo: false
+viewof f2 = Inputs.radio(["sin θ = α", "cos θ = α"], {label: "Εξίσωση", value: "sin θ = α"})
+viewof al = Inputs.range([-1, 1], {step: 0.01, value: 0.5, label: "α"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const isSin = f2.startsWith("sin"), p = isSin ? Math.asin(al) : Math.acos(al), q = isSin ? Math.PI - p : -p;
+  const S = 320, c = S / 2, R = 118, X = t => c + R * Math.cos(t), Y = t => c - R * Math.sin(t);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${S} ${S}`).style("width", "100%").style("max-width", S + "px");
+  g.append("line").attr("x1", 0).attr("x2", S).attr("y1", c).attr("y2", c).attr("stroke", "#ccc");
+  g.append("line").attr("y1", 0).attr("y2", S).attr("x1", c).attr("x2", c).attr("stroke", "#ccc");
+  g.append("circle").attr("cx", c).attr("cy", c).attr("r", R).attr("fill", "none").attr("stroke", "#999").attr("stroke-width", 1.5);
+  // το τόξο όπου παίρνει τιμές η αντίστροφη
+  const [t0, t1] = isSin ? [-Math.PI / 2, Math.PI / 2] : [0, Math.PI];
+  g.append("path").attr("d", d3.line()(d3.range(0, 61).map(i => { const t = t0 + (t1 - t0) * i / 60; return [X(t), Y(t)]; }))).attr("fill", "none").attr("stroke", "#59a14f").attr("stroke-width", 7).attr("opacity", 0.35);
+  // η ευθεία y = α ή x = α
+  if (isSin) g.append("line").attr("x1", 10).attr("x2", S - 10).attr("y1", c - R * al).attr("y2", c - R * al).attr("stroke", "#777").attr("stroke-dasharray", "5,4");
+  else g.append("line").attr("y1", 10).attr("y2", S - 10).attr("x1", c + R * al).attr("x2", c + R * al).attr("stroke", "#777").attr("stroke-dasharray", "5,4");
+  for (const [t, col] of [[q, "#4e79a7"], [p, "#f28e2b"]]) {
+    g.append("line").attr("x1", c).attr("y1", c).attr("x2", X(t)).attr("y2", Y(t)).attr("stroke", col).attr("stroke-width", 2.5);
+    g.append("circle").attr("cx", X(t)).attr("cy", Y(t)).attr("r", 6.5).attr("fill", col).attr("stroke", "#fff").attr("stroke-width", 1.5);
+  }
+  const deg = t => num(t * 180 / Math.PI, 1) + "°", same = Math.abs(Math.cos(p - q) - 1) < 1e-9;
+  const inv = isSin ? "arcsin" : "arccos";
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><th>Λύση</th><th>rad</th><th>μοίρες</th></tr>
+    <tr><td><b style="color:#c0702a">${inv} α</b></td><td>${num(p, 3)}</td><td>${deg(p)}</td></tr>
+    <tr><td><b style="color:#4e79a7">${isSin ? "π − arcsin α" : "−arccos α"}</b></td><td>${num(q, 3)}</td><td>${deg(q)}</td></tr>`;
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = (same ? "Εδώ οι δύο λύσεις συμπίπτουν. " : "") + (isSin ? "Όλες οι λύσεις: θ = arcsin α + 2κπ ή θ = π − arcsin α + 2κπ, κ ∈ ℤ." : "Όλες οι λύσεις: θ = ±arccos α + 2κπ, κ ∈ ℤ.");
+  return html`<div class="ix-row"><div style="flex:0 1 320px">${g.node()}</div><div>${tb}${nt}</div></div>`;
+}
+```
+:::
+
+Συνοπτικά, για $\kappa \in \mathbb{Z}$ και με $|\alpha| \le 1$ στις δύο πρώτες:
+
+$$
+\begin{aligned}
+\sin\theta = \alpha &\iff \theta = \arcsin\alpha + 2\kappa\pi \ \text{ ή } \ \theta = \pi - \arcsin\alpha + 2\kappa\pi, \\
+\cos\theta = \alpha &\iff \theta = \pm\arccos\alpha + 2\kappa\pi, \\
+\tan\theta = \alpha &\iff \theta = \arctan\alpha + \kappa\pi .
+\end{aligned}
+$$
+
+## Μια χρήσιμη ταυτότητα
+
+Για κάθε $x \in [-1, 1]$ ισχύει
+
+$$
+\arcsin x + \arccos x = \frac{\pi}{2} .
+$$
+
+**Απόδειξη.** Θέτουμε $y = \arcsin x$, άρα $y \in [-\tfrac{\pi}{2}, \tfrac{\pi}{2}]$ και $\sin y = x$. Τότε $\cos\left(\tfrac{\pi}{2} - y\right) = \sin y = x$. Επιπλέον, το $\tfrac{\pi}{2} - y$ ανήκει στο $[0, \pi]$, δηλαδή στο σύνολο τιμών της $\arccos$. Άρα $\arccos x = \tfrac{\pi}{2} - y = \tfrac{\pi}{2} - \arcsin x$. $\blacksquare$
+
+Ο έλεγχος ότι $\tfrac{\pi}{2} - y \in [0, \pi]$ είναι απαραίτητος. Χωρίς αυτόν θα ξέραμε μόνο ότι οι δύο γωνίες έχουν το ίδιο συνημίτονο, όχι ότι είναι ίσες.
+
+## Στην R
+
+Οι συναρτήσεις λέγονται `asin()`, `acos()` και `atan()` και δίνουν αποτελέσματα σε ακτίνια:
+
+```{r}
+#| label: basic
+asin(sin(3))
+pi - 3
+# η ταυτότητα arcsin x + arccos x = π/2, σε 1001 σημεία
+x <- seq(-1, 1, length.out = 1001)
+max(abs(asin(x) + acos(x) - pi / 2))
+```
+
+Συνάρτηση για την $\operatorname{arccot}$ δεν υπάρχει έτοιμη. Ο τύπος `atan(1/x)` που συναντάμε συχνά δεν συμφωνεί με τον ορισμό μας για αρνητικά $x$, ενώ ο $\tfrac{\pi}{2} - \arctan x$ είναι σωστός παντού:
+
+```{r}
+#| label: arccot
+acot <- function(x) pi / 2 - atan(x)
+x <- c(-1, 1, sqrt(3))
+rbind(acot = acot(x), atan_1_x = atan(1 / x)) / pi
+```
+
+Οι τιμές είναι σε πολλαπλάσια του $\pi$. Στο $x = -1$ ο ορισμός δίνει $\operatorname{arccot}(-1) = \tfrac{3\pi}{4}$, που ανήκει στο $(0, \pi)$, ενώ το `atan(1/x)` δίνει $-\tfrac{\pi}{4}$.
+
+## Σύνοψη
+
+- Οι τριγωνομετρικές συναρτήσεις δεν είναι 1–1. Αντιστρέφονται μόνο αφού περιορίσουμε το πεδίο ορισμού τους.
+- Η καθιερωμένη επιλογή δίνει $\arcsin x \in [-\tfrac{\pi}{2}, \tfrac{\pi}{2}]$, $\arccos x \in [0, \pi]$, $\arctan x \in (-\tfrac{\pi}{2}, \tfrac{\pi}{2})$ και $\operatorname{arccot} x \in (0, \pi)$.
+- Είναι πάντα $\sin(\arcsin x) = x$, αλλά $\arcsin(\sin x) = x$ μόνο στο $[-\tfrac{\pi}{2}, \tfrac{\pi}{2}]$.
+- Η αντίστροφη δίνει μία λύση της εξίσωσης. Οι υπόλοιπες προκύπτουν από τη συμμετρία του κύκλου και την περιοδικότητα.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Πόσο είναι το arccos(cos(−π/3));", opts: ["−π/3", "π/3", "2π/3", "Δεν ορίζεται"], ans: 1,
+     why: "cos(−π/3) = 1/2, και η arccos παίρνει τιμές στο [0, π]. Άρα arccos(1/2) = π/3."},
+    {q: "Για ποια x ισχύει arcsin(sin x) = x;", opts: ["Για κάθε x ∈ ℝ", "Μόνο για x ∈ [−1, 1]", "Μόνο για x ∈ [−π/2, π/2]", "Μόνο για x ∈ [0, π]"], ans: 2,
+     why: "Το αποτέλεσμα της arcsin ανήκει πάντα στο [−π/2, π/2]. Αν το x είναι έξω από αυτό, η ισότητα δεν μπορεί να ισχύει."},
+    {q: "Τι σημαίνει sin<sup>−1</sup>x;", opts: ["1 / sin x", "arcsin x", "sin(1/x)", "(sin x)′"], ans: 1,
+     why: "Ο εκθέτης −1 δηλώνει εδώ την αντίστροφη συνάρτηση. Το 1/sin x γράφεται (sin x)<sup>−1</sup>."},
+    {q: "Ποιο είναι το σύνολο τιμών της arctan;", opts: ["ℝ", "[−1, 1]", "[−π/2, π/2]", "(−π/2, π/2)"], ans: 3,
+     why: "Τα άκρα ±π/2 δεν λαμβάνονται, γιατί εκεί η tan δεν ορίζεται. Είναι τα όρια της arctan x όταν x → ±∞."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Υπολογίστε τα $\arccos\left(\sin\tfrac{5\pi}{4}\right)$ και $\arcsin\left(\sin\tfrac{5\pi}{4}\right)$.
+
+**3.** Σε ένα ορθογώνιο τρίγωνο, μια οξεία γωνία είναι $\theta = \arctan\tfrac34$ και η προσκείμενη σε αυτήν κάθετη πλευρά έχει μήκος $4$. Βρείτε το εμβαδόν του και το $\cos\theta$.
+
+**4.** Δείξτε ότι $\cos(\arcsin x) = \sqrt{1 - x^2}$ για κάθε $x \in [-1, 1]$. Γιατί δεν χρειάζεται $\pm$ μπροστά από τη ρίζα;
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Είναι $\sin\tfrac{5\pi}{4} = -\tfrac{\sqrt2}{2}$. Άρα $\arccos\left(-\tfrac{\sqrt2}{2}\right) = \tfrac{3\pi}{4}$, γιατί η τιμή πρέπει να ανήκει στο $[0, \pi]$, και $\arcsin\left(-\tfrac{\sqrt2}{2}\right) = -\tfrac{\pi}{4}$.
+3. Η απέναντι πλευρά είναι $4\tan\theta = 4 \cdot \tfrac34 = 3$. Το εμβαδόν είναι $\tfrac12 \cdot 4 \cdot 3 = 6$, η υποτείνουσα $\sqrt{4^2 + 3^2} = 5$ και $\cos\theta = \tfrac45$.
+4. Θέτουμε $y = \arcsin x$, οπότε $\sin y = x$ και $\cos^2 y = 1 - x^2$. Επειδή $y \in [-\tfrac{\pi}{2}, \tfrac{\pi}{2}]$, είναι $\cos y \ge 0$, άρα κρατάμε μόνο τη θετική ρίζα. Η επιλογή του διαστήματος καθορίζει το πρόσημο.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Οι παράγωγοι των arcsin, arccos, arctan.*
+
+```{ojs}
+//| echo: false
+// k·π/12 ως απλοποιημένο κλάσμα
+piLabel = k => {
+  if (k === 0) return "0";
+  const gcd = (a, b) => b ? gcd(b, a % b) : a, n = Math.abs(k), d = gcd(n, 12), p = n / d, q = 12 / d;
+  return (k < 0 ? "−" : "") + (p === 1 ? "" : p) + "π" + (q === 1 ? "" : "/" + q);
+}
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

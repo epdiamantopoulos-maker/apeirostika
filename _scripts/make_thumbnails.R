@@ -19,6 +19,17 @@ axes <- function(xlim, ylim, asp = NA) {
 
 thumbs <- list()
 
+thumbs[["inverse-trig-functions"]] <- function() {
+  # το ημίτονο στο [−π/2, π/2] και η συμμετρική του ως προς την y = x
+  axes(c(-3.3, 3.3), c(-2.1, 2.1), asp = 1)
+  abline(0, 1, col = a(ink, 0.35), lwd = 3, lty = 3)
+  x <- seq(-5, 5, length.out = 600); lines(x, sin(x), col = a(col["blue"], 0.3), lwd = 5); lines(sin(x), x, col = a(col["orange"], 0.3), lwd = 5)
+  x <- seq(-pi / 2, pi / 2, length.out = 300)
+  lines(x, sin(x), col = col["blue"], lwd = 12); lines(sin(x), x, col = col["orange"], lwd = 12)
+  points(c(-pi / 2, pi / 2), c(-1, 1), pch = 19, cex = 2.6, col = col["blue"])
+  points(c(-1, 1), c(-pi / 2, pi / 2), pch = 19, cex = 2.6, col = col["orange"])
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
