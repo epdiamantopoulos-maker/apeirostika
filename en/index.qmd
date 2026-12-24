@@ -1,5 +1,8 @@
 ---
 title: "Apeirostika"
+# τίτλος και περιγραφή για τις μηχανές αναζήτησης
+pagetitle: "Integral Calculus and series, step by step"
+description-meta: "Posts on integrals, sequences, series and Taylor expansions, with proofs, interactive examples and R code."
 subtitle: "Integral Calculus and series, step by step, with interactive examples and R"
 listing:
   contents: posts
