@@ -1,0 +1,300 @@
+---
+title: "Οι παράγωγοι των arcsin, arccos, arctan"
+description: "Πώς μια γωνία έχει για παράγωγο το 1/(1 + x²); Οι παράγωγοι των αντίστροφων τριγωνομετρικών από τη συμμετρία ως προς την y = x, με αποδείξεις, παραδείγματα και μια πρώτη ματιά στο ολοκλήρωμα."
+date: 2027-01-15
+image: thumbnail.png
+categories: [Αντίστροφες και υπερβολικές, R, Διαδραστικό]
+keywords: [παράγωγος arcsin, παράγωγος arccos, παράγωγος arctan, παράγωγος αντίστροφης συνάρτησης, κανόνας της αλυσίδας, κατακόρυφη εφαπτομένη, ολοκλήρωμα 1/(1+x²)]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+fmt <- function(x, d = 2) sub("-", "−", formatC(x, format = "f", digits = d, decimal.mark = ","), fixed = TRUE)
+```
+
+Το $\arctan x$ είναι μια γωνία. Για να την ορίσουμε χρειαστήκαμε τον τριγωνομετρικό κύκλο και έναν περιορισμό του πεδίου ορισμού, όπως είδαμε στο [προηγούμενο άρθρο](../inverse-trig-functions/index.qmd). Η παράγωγός της όμως δεν έχει μέσα της τίποτα τριγωνομετρικό:
+
+$$
+(\arctan x)' = \frac{1}{1 + x^2} .
+$$
+
+Από πού προκύπτει αυτός ο απλός τύπος; Και γιατί θα τον συναντάμε συνέχεια στα ολοκληρώματα;
+
+## Η κλίση της αντίστροφης
+
+Οι γραφικές παραστάσεις των $f$ και $f^{-1}$ είναι συμμετρικές ως προς την $y = x$. Η συμμετρία αυτή ανταλλάσσει τα $x$ και $y$, άρα ανταλλάσσει και τους όρους του λόγου $\dfrac{\Delta y}{\Delta x}$. Μια ευθεία με κλίση $m \ne 0$ γίνεται ευθεία με κλίση $\dfrac1m$.
+
+Αυτό ακριβώς λέει το γνωστό θεώρημα. Αν η $f$ είναι συνεχής και 1–1 σε ένα διάστημα, παραγωγίσιμη στο $x_0$ με $f'(x_0) \ne 0$, και $y_0 = f(x_0)$, τότε
+
+$$
+\left(f^{-1}\right)'(y_0) = \frac{1}{f'(x_0)} .
+$$
+
+Η παράγωγος της $f$ υπολογίζεται στο $x_0$, ενώ της $f^{-1}$ στο $y_0$. Αυτό είναι το σημείο όπου γίνονται τα περισσότερα λάθη.
+
+## Δοκιμάστε το: δύο συμμετρικές εφαπτομένες
+
+Μετακινήστε το σημείο και συγκρίνετε τις δύο κλίσεις. Στο ημίτονο και στο συνημίτονο πηγαίνετε το σημείο μέχρι τα άκρα και δείτε τι γίνεται με την πράσινη εφαπτομένη.
+
+::: {.ix-panel}
+::: {.ix-title}
+Η εφαπτομένη και η συμμετρική της
+:::
+
+```{ojs}
+//| echo: false
+viewof g1 = Inputs.radio(["sin", "cos", "tan"], {label: "Συνάρτηση", value: "sin"})
+viewof p1 = {
+  // θέση του σημείου ως ποσοστό του διαστήματος, από 0 έως 100
+  const out = html`<span style="min-width:5em"></span>`;
+  const inp = html`<input type="range" min="0" max="100" step="1" value="70" aria-label="θέση του σημείου" style="flex:1 1 160px;max-width:300px">`;
+  const root = html`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0"><span style="min-width:8em">θέση του σημείου</span>${inp}</div>`;
+  root.value = +inp.value;
+  inp.oninput = ev => { ev.stopPropagation(); root.value = +inp.value; root.dispatchEvent(new Event("input", {bubbles: true})); };
+  return root;
+}
+```
+
+```{ojs}
+//| echo: false
+{
+  const P2 = Math.PI / 2, [lo, hi] = {sin: [-P2, P2], cos: [0, Math.PI], tan: [-P2, P2]}[g1];
+  // η tan δεν ορίζεται στα άκρα: μένουμε λίγο πιο μέσα
+  const t = g1 === "tan" ? 0.13 + 0.74 * p1 / 100 : p1 / 100, x0 = lo + (hi - lo) * t;
+  const f = Math[g1], df = {sin: Math.cos, cos: x => -Math.sin(x), tan: x => 1 + Math.tan(x) ** 2}[g1];
+  const y0 = f(x0), m = Math.abs(df(x0)) < 1e-9 ? 0 : df(x0), inv = "arc" + g1;
+  const S = 330, L = 3.4, s = S / (2 * L), X = v => S / 2 + s * v, Y = v => S / 2 - s * v;
+  const pts = d3.range(0, 401).map(i => { const x = lo + (hi - lo) * i / 400; return [x, f(x)]; }).filter(d => Math.abs(d[1]) < 5);
+  const base = title => {
+    const g = d3.create("svg").attr("viewBox", `0 0 ${S} ${S}`).style("width", "100%").style("max-width", S + "px");
+    g.append("line").attr("x1", 0).attr("x2", S).attr("y1", S / 2).attr("y2", S / 2).attr("stroke", "#ccc");
+    g.append("line").attr("y1", 0).attr("y2", S).attr("x1", S / 2).attr("x2", S / 2).attr("stroke", "#ccc");
+    g.append("line").attr("x1", 0).attr("y1", S).attr("x2", S).attr("y2", 0).attr("stroke", "#bbb").attr("stroke-dasharray", "4,4");
+    g.append("text").attr("x", 6).attr("y", 14).attr("font-size", 12).attr("fill", "#666").text(title);
+    return g;
+  };
+  // εφαπτομένη με διεύθυνση (dx, dy) στο (a, b)
+  const tangent = (g, a, b, dx, dy, col) => {
+    const n = Math.hypot(dx, dy), k = 1.9 / n;
+    g.append("line").attr("x1", X(a - k * dx)).attr("y1", Y(b - k * dy)).attr("x2", X(a + k * dx)).attr("y2", Y(b + k * dy)).attr("stroke", col).attr("stroke-width", 2.5);
+    g.append("circle").attr("cx", X(a)).attr("cy", Y(b)).attr("r", 6).attr("fill", col).attr("stroke", "#fff").attr("stroke-width", 1.5);
+  };
+  const a = base(`y = ${g1} x`), b = base(`y = ${inv} x`);
+  a.append("path").attr("d", d3.line().x(d => X(d[0])).y(d => Y(d[1]))(pts)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 3);
+  b.append("path").attr("d", d3.line().x(d => X(d[1])).y(d => Y(d[0]))(pts)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 3);
+  tangent(a, x0, y0, 1, m, "#f28e2b"); tangent(b, y0, x0, m, 1, "#59a14f");
+  const formula = {sin: "1 / √(1 − x²)", cos: "−1 / √(1 − x²)", tan: "1 / (1 + x²)"}[g1];
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><th></th><th>σημείο</th><th>κλίση</th></tr>
+    <tr><td><b style="color:#c0702a">${g1}</b></td><td>(${num(x0, 3)}; ${num(y0, 3)})</td><td>${num(m, 3)}</td></tr>
+    <tr><td><b style="color:#3b7d33">${inv}</b></td><td>(${num(y0, 3)}; ${num(x0, 3)})</td><td>${m === 0 ? "δεν υπάρχει" : num(1 / m, 3)}</td></tr>`;
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = m === 0 ? "Η εφαπτομένη αριστερά είναι οριζόντια (κλίση 0), άρα η συμμετρική της είναι κατακόρυφη. Εδώ η αντίστροφη δεν έχει παράγωγο." : `Γινόμενο των κλίσεων: ${m < 0 ? `(${num(m, 3)}) · (${num(1 / m, 3)})` : `${num(m, 3)} · ${num(1 / m, 3)}`} = 1. Ο τύπος ${formula}, για x = ${num(y0, 3)}: <b>${num({sin: 1 / Math.sqrt(1 - y0 * y0), cos: -1 / Math.sqrt(1 - y0 * y0), tan: 1 / (1 + y0 * y0)}[g1], 3)}</b>.`;
+  return html`<div class="ix-row"><div style="flex:0 1 330px">${a.node()}</div><div style="flex:0 1 330px">${b.node()}</div></div>${tb}${nt}`;
+}
+```
+:::
+
+## Η παράγωγος της arcsin
+
+Θέτουμε $y = \arcsin x$ με $-1 < x < 1$, οπότε $\sin y = x$ και $y \in \left(-\tfrac{\pi}{2}, \tfrac{\pi}{2}\right)$. Παραγωγίζουμε την $\sin y(x) = x$ ως προς $x$, με τον κανόνα της αλυσίδας:
+
+$$
+\cos y \cdot y' = 1 \quad\Longrightarrow\quad y' = \frac{1}{\cos y} .
+$$
+
+Μένει να γράψουμε το $\cos y$ με τη βοήθεια του $x$. Από την $\sin^2 y + \cos^2 y = 1$ παίρνουμε $\cos y = \pm\sqrt{1 - x^2}$. Στο $\left(-\tfrac{\pi}{2}, \tfrac{\pi}{2}\right)$ το συνημίτονο είναι θετικό, άρα κρατάμε το $+$:
+
+$$
+(\arcsin x)' = \frac{1}{\sqrt{1 - x^2}}, \qquad -1 < x < 1 .
+$$
+
+Στα $x = \pm1$ η παράγωγος δεν υπάρχει. Εκεί η $\sin$ έχει οριζόντια εφαπτομένη, οπότε η $\arcsin$ έχει κατακόρυφη.
+
+## Οι υπόλοιπες
+
+**Η arccos** δεν χρειάζεται νέα απόδειξη. Από την ταυτότητα $\arcsin x + \arccos x = \tfrac{\pi}{2}$ του προηγούμενου άρθρου, το άθροισμα των δύο παραγώγων είναι $0$. Άρα η μία είναι αντίθετη της άλλης.
+
+**Η arctan.** Θέτουμε $y = \arctan x$, οπότε $\tan y = x$. Επειδή $(\tan y)' = 1 + \tan^2 y$, η παραγώγιση δίνει
+
+$$
+(1 + \tan^2 y) \cdot y' = 1 \quad\Longrightarrow\quad y' = \frac{1}{1 + \tan^2 y} = \frac{1}{1 + x^2} .
+$$
+
+Εδώ δεν εμφανίζεται ρίζα, γιατί η παράγωγος της $\tan$ εκφράζεται απευθείας με την ίδια την $\tan$. Έτσι εξηγείται ο απλός τύπος της εισαγωγής. Με τον ίδιο τρόπο προκύπτει και η παράγωγος της $\operatorname{arccot}$.
+
+| Συνάρτηση | Παράγωγος | Ισχύει για |
+|---|---|---|
+| $\arcsin x$ | $\dfrac{1}{\sqrt{1 - x^2}}$ | $-1 < x < 1$ |
+| $\arccos x$ | $-\dfrac{1}{\sqrt{1 - x^2}}$ | $-1 < x < 1$ |
+| $\arctan x$ | $\dfrac{1}{1 + x^2}$ | $x \in \mathbb{R}$ |
+| $\operatorname{arccot} x$ | $-\dfrac{1}{1 + x^2}$ | $x \in \mathbb{R}$ |
+
+## Δύο εφαρμογές
+
+**Σύνθετη συνάρτηση.** Για την $\arcsin(2x^2)$ ο κανόνας της αλυσίδας δίνει
+
+$$
+\frac{d}{dx}\arcsin(2x^2) = \frac{1}{\sqrt{1 - (2x^2)^2}} \cdot 4x = \frac{4x}{\sqrt{1 - 4x^4}}, \qquad |x| < \frac{1}{\sqrt2} .
+$$
+
+Ο περιορισμός προκύπτει από την απαίτηση $2x^2 < 1$.
+
+**Ένα όριο.** Ζητάμε το
+
+$$
+\lim_{x \to 0} \frac{\tfrac{\pi}{2} - \arccos x}{x} .
+$$
+
+Ο αριθμητής είναι ίσος με $\arcsin x$. Αφού $\arcsin 0 = 0$, το όριο είναι εξ ορισμού η παράγωγος της $\arcsin$ στο $0$:
+
+$$
+\lim_{x \to 0} \frac{\arcsin x - \arcsin 0}{x - 0} = \frac{1}{\sqrt{1 - 0^2}} = 1 .
+$$
+
+## Μια πρώτη ματιά στο ολοκλήρωμα
+
+Κάθε τύπος παραγώγισης διαβάζεται και ανάποδα. Αφού η $\arctan x$ έχει παράγωγο $\tfrac{1}{1 + x^2}$ και μηδενίζεται στο $0$, το εμβαδόν κάτω από την $\tfrac{1}{1 + t^2}$ από το $0$ έως το $x > 0$ είναι ακριβώς $\arctan x$. Θα το αποδείξουμε αργότερα, με το Θεμελιώδες Θεώρημα. Προς το παρόν δείτε το:
+
+::: {.ix-panel}
+::: {.ix-title}
+Ένα εμβαδόν που είναι γωνία
+:::
+
+```{ojs}
+//| echo: false
+viewof x2 = Inputs.range([-6, 6], {step: 0.05, value: 1, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const W = 360, H = 230, X = d3.scaleLinear([-6.3, 6.3], [6, W - 6]);
+  const Y1 = d3.scaleLinear([0, 1.15], [H - 24, 8]), Y2 = d3.scaleLinear([-1.9, 1.9], [H - 6, 6]);
+  const h = t => 1 / (1 + t * t), v = Math.atan(x2), col = x2 >= 0 ? "#59a14f" : "#e15759";
+  const mk = () => d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  const a = mk(), b = mk(), xs = d3.range(-6.3, 6.301, 0.05);
+  const seg = d3.range(0, 101).map(i => x2 * i / 100);
+  a.append("path").attr("d", d3.area().x(t => X(t)).y0(Y1(0)).y1(t => Y1(h(t)))(seg)).attr("fill", col).attr("opacity", 0.35);
+  a.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y1(0)).attr("y2", Y1(0)).attr("stroke", "#aaa");
+  a.append("path").attr("d", d3.line().x(t => X(t)).y(t => Y1(h(t)))(xs)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 3);
+  a.append("text").attr("x", 6).attr("y", 14).attr("font-size", 12).attr("fill", "#666").text("1 / (1 + t²)");
+  [-6, -4, -2, 0, 2, 4, 6].forEach(t => a.append("text").attr("x", X(t)).attr("y", H - 8).attr("text-anchor", "middle").attr("font-size", 11).attr("fill", "#777").text(String(t).replace("-", "−")));
+  b.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y2(0)).attr("y2", Y2(0)).attr("stroke", "#aaa");
+  b.append("line").attr("x1", X(0)).attr("x2", X(0)).attr("y1", 0).attr("y2", H).attr("stroke", "#ccc");
+  [[Math.PI / 2, "π/2"], [-Math.PI / 2, "−π/2"]].forEach(([q, t]) => {
+    b.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y2(q)).attr("y2", Y2(q)).attr("stroke", "#999").attr("stroke-dasharray", "5,4");
+    b.append("text").attr("x", X(0) + (q > 0 ? -6 : 6)).attr("y", Y2(q) + (q > 0 ? 14 : -5)).attr("text-anchor", q > 0 ? "end" : "start").attr("font-size", 12).attr("fill", "#777").text(t);
+  });
+  b.append("path").attr("d", d3.line().x(t => X(t)).y(t => Y2(Math.atan(t)))(xs)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 3);
+  b.append("line").attr("x1", X(x2)).attr("x2", X(x2)).attr("y1", Y2(0)).attr("y2", Y2(v)).attr("stroke", col).attr("stroke-width", 4);
+  b.append("circle").attr("cx", X(x2)).attr("cy", Y2(v)).attr("r", 6).attr("fill", col).attr("stroke", "#fff").attr("stroke-width", 1.5);
+  b.append("text").attr("x", 6).attr("y", H - 10).attr("font-size", 12).attr("fill", "#666").text("arctan x");
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = (x2 >= 0 ? "Το εμβαδόν από 0 έως x είναι" : "Για x < 0 το ολοκλήρωμα από 0 έως x είναι αρνητικό:") + ` <b>${num(v, 4)}</b> = arctan(${num(x2, 2)}).` + (x2 > 0 ? " Όταν x → +∞, πλησιάζει το π/2." : "");
+  return html`<div class="ix-row"><div style="flex:0 1 330px">${a.node()}</div><div style="flex:0 1 330px">${b.node()}</div></div>${nt}`;
+}
+```
+:::
+
+Για παράδειγμα,
+
+$$
+\int_1^{\sqrt3} \frac{dx}{1 + x^2} = \arctan\sqrt3 - \arctan 1 = \frac{\pi}{3} - \frac{\pi}{4} = \frac{\pi}{12} \approx `r sub(",", "{,}", fmt(pi / 12, 4))` .
+$$
+
+Μια ρητή συνάρτηση, χωρίς ίχνος κύκλου, δίνει εμβαδόν με $\pi$.
+
+## Στην R
+
+Η `D()` παραγωγίζει συμβολικά και γνωρίζει τις αντίστροφες τριγωνομετρικές:
+
+```{r}
+#| label: symbolic
+D(quote(asin(x)), "x")
+D(quote(atan(x)), "x")
+D(quote(asin(2 * x^2)), "x")
+```
+
+Συγκρίνουμε τον τύπο της τελευταίας με έναν αριθμητικό υπολογισμό της κλίσης, και ελέγχουμε το ολοκλήρωμα:
+
+```{r}
+#| label: numeric
+f <- function(x) asin(2 * x^2)
+x <- c(-0.5, 0.2, 0.6)
+h <- 1e-6
+rbind(formula = 4 * x / sqrt(1 - 4 * x^4),
+      numeric = (f(x + h) - f(x - h)) / (2 * h))
+integrate(function(x) 1 / (1 + x^2), 1, sqrt(3))
+pi / 12
+```
+
+## Σύνοψη
+
+- Η κλίση της $f^{-1}$ στο $y_0 = f(x_0)$ είναι $\dfrac{1}{f'(x_0)}$. Οριζόντια εφαπτομένη της $f$ σημαίνει κατακόρυφη εφαπτομένη της $f^{-1}$.
+- $(\arcsin x)' = \dfrac{1}{\sqrt{1 - x^2}}$ και $(\arctan x)' = \dfrac{1}{1 + x^2}$.
+- Οι $\arccos$ και $\operatorname{arccot}$ έχουν τις αντίθετες παραγώγους.
+- Το διάστημα που κρατήσαμε στον ορισμό καθορίζει το πρόσημο της ρίζας.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Αν f(2) = 5 και f′(2) = 4, πόσο είναι το (f<sup>−1</sup>)′(5);", opts: ["4", "1/4", "−1/4", "1/5"], ans: 1,
+     why: "Είναι (f<sup>−1</sup>)′(5) = 1/f′(2) = 1/4. Η παράγωγος της f υπολογίζεται στο 2, όχι στο 5."},
+    {q: "Τι συμβαίνει με την arcsin στο x = 1;", opts: ["Έχει παράγωγο 0", "Έχει παράγωγο 1", "Έχει κατακόρυφη εφαπτομένη", "Δεν ορίζεται"], ans: 2,
+     why: "arcsin 1 = π/2, αλλά εκεί η sin έχει οριζόντια εφαπτομένη. Η συμμετρική της ως προς την y = x είναι κατακόρυφη."},
+    {q: "Ποια είναι η παράγωγος της arctan(3x);", opts: ["1/(1 + 9x²)", "3/(1 + 9x²)", "3/(1 + 3x²)", "3/(1 + x²)"], ans: 1,
+     why: "Κανόνας της αλυσίδας: 1/(1 + (3x)²) επί την παράγωγο του 3x, που είναι 3."},
+    {q: "Γιατί οι arcsin x και arccos x έχουν αντίθετες παραγώγους;", opts: ["Γιατί είναι αντίθετες συναρτήσεις", "Γιατί έχουν σταθερό άθροισμα", "Γιατί έχουν σταθερό γινόμενο", "Είναι σύμπτωση"], ans: 1,
+     why: "arcsin x + arccos x = π/2. Η παράγωγος μιας σταθεράς είναι 0."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Βρείτε την παράγωγο της $\arctan(e^x)$ και της $x \arcsin x + \sqrt{1 - x^2}$.
+
+**3.** Δείξτε ότι η συνάρτηση $g(x) = \arctan x + \arctan\dfrac1x$ έχει παράγωγο $0$ για κάθε $x \ne 0$. Είναι σταθερή;
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. $\left(\arctan(e^x)\right)' = \dfrac{e^x}{1 + e^{2x}}$. Για τη δεύτερη, με $-1 < x < 1$:
+$$\arcsin x + \frac{x}{\sqrt{1 - x^2}} - \frac{x}{\sqrt{1 - x^2}} = \arcsin x .$$
+Βρήκαμε έτσι μια συνάρτηση με παράγωγο την $\arcsin x$. Θα τη συναντήσουμε ξανά στην ολοκλήρωση κατά παράγοντες.
+3. Είναι $\left(\arctan\dfrac1x\right)' = \dfrac{1}{1 + \frac{1}{x^2}} \cdot \left(-\dfrac{1}{x^2}\right) = -\dfrac{1}{1 + x^2}$, άρα $g'(x) = 0$. Η $g$ όμως δεν είναι σταθερή σε όλο το πεδίο ορισμού της: $g(1) = \tfrac{\pi}{2}$ και $g(-1) = -\tfrac{\pi}{2}$. Μηδενική παράγωγος σημαίνει σταθερή συνάρτηση μόνο **σε διάστημα**, ενώ το $\mathbb{R} \setminus \{0\}$ αποτελείται από δύο. Άρα $g(x) = \tfrac{\pi}{2}$ για $x > 0$ και $g(x) = -\tfrac{\pi}{2}$ για $x < 0$.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Ο αριθμός e και ο λογάριθμος.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
