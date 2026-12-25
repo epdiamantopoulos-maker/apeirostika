@@ -146,6 +146,19 @@ thumbs[["zero-equals-one"]] <- function() {
   segments(2.2, -0.75, 2.8, 0.75, col = col["red"], lwd = 20)
 }
 
+thumbs[["irrational-functions"]] <- function() {
+  # έξι παράγοντες t: δύο ομάδες των τριών (τετραγωνική ρίζα) και τρεις ομάδες των δύο (κυβική)
+  plot.new(); plot.window(c(0, 7.2), c(0, 4.2))
+  for (r in 1:2) {
+    d <- c(2, 3)[r]; y <- c(2.35, 0.45)[r]; cl <- col[c("blue", "orange")[r]]
+    for (i in 0:5) {
+      x <- 0.25 + i * 1.05 + (i %/% (6 / d)) * 0.22
+      rect(x, y, x + 0.92, y + 1.4, col = cl, border = NA)
+      text(x + 0.46, y + 0.68, "t", cex = 6, font = 4, col = "white")
+    }
+  }
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
