@@ -1,0 +1,280 @@
+---
+title: "Integration by parts"
+description: "The product rule read backwards: where the formula comes from, how it looks inside a rectangle, and how to choose which function to differentiate."
+date: 2027-02-03
+image: thumbnail.png
+categories: [Indefinite integral, R, Interactive]
+keywords: [integration by parts, product rule, integral of ln x, integral of x eˣ, integral of eˣ cos x, indefinite integral]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+In the [previous post](../antiderivative-dx/index.qmd) we saw that the integral of a product is **not** the product of the integrals. So how do we compute $\int x e^x\,dx$?
+
+For derivatives there is a product rule. Reading it backwards gives a formula that does not compute the integral at once, but trades it for another one. The art lies in profiting from the trade.
+
+## The formula
+
+If $f$ and $g$ have continuous derivatives on an interval, then $(f g)' = f' g + f g'$. Solve for $f g'$ and integrate:
+
+$$
+\int f(x)\,g'(x)\,dx = f(x)\,g(x) - \int f'(x)\,g(x)\,dx .
+$$
+
+With differentials the formula is shorter:
+
+$$
+\int f\,dg = f g - \int g\,df .
+$$
+
+Many books write it as $\int u\,dv = uv - \int v\,du$. For $\int x e^x\,dx$ we choose $f(x) = x$ and $g'(x) = e^x$, so $f'(x) = 1$ and $g(x) = e^x$:
+
+$$
+\int x e^x\,dx = x e^x - \int e^x\,dx = x e^x - e^x + c .
+$$
+
+## Try it: the formula in a rectangle
+
+Put $g$ on the horizontal axis and $f$ on the vertical one. As $x$ grows, the point $(g, f)$ traces a curve that splits the rectangle with sides $f$ and $g$ into two parts.
+
+::: {.ix-panel}
+::: {.ix-title}
+Two areas that fill a rectangle
+:::
+
+```{ojs}
+//| echo: false
+viewof f1 = Inputs.radio(["x eˣ", "x cos x"], {label: "integral", value: "x eˣ"})
+viewof x1 = Inputs.range([0.1, 1.5], {step: 0.05, value: 1.2, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const ex = f1 === "x eˣ", gg = ex ? Math.exp : Math.sin, G = gg(x1);
+  // ίσες κλίμακες στους δύο άξονες
+  const s = ex ? 92 : 165, W = s * (ex ? 4.75 : 1.35), H = s * 1.75, X = v => s * (v + 0.15), Y = v => H - s * (v + 0.13);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  const ts = (p, q) => d3.range(0, 121).map(i => p + (q - p) * i / 120), line = d3.line().x(d => X(d[0])).y(d => Y(d[1]));
+  const arc = ts(0, x1).map(t => [gg(t), t]);
+  g.append("path").attr("d", line([...arc, [G, 0], [gg(0), 0]]) + "Z").attr("fill", "#4e79a7").attr("opacity", 0.4);
+  g.append("path").attr("d", line([...arc, [0, x1], [0, 0], [gg(0), 0]]) + "Z").attr("fill", "#f28e2b").attr("opacity", 0.4);
+  g.append("path").attr("d", line(ts(0, 1.5).map(t => [gg(t), t]))).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.5);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#999");
+  g.append("line").attr("y1", 0).attr("y2", H).attr("x1", X(0)).attr("x2", X(0)).attr("stroke", "#999");
+  g.append("rect").attr("x", X(0)).attr("y", Y(x1)).attr("width", s * G).attr("height", s * x1).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 1.5).attr("stroke-dasharray", "5,4");
+  g.append("circle").attr("cx", X(G)).attr("cy", Y(x1)).attr("r", 5.5).attr("fill", "#33415c").attr("stroke", "#fff").attr("stroke-width", 1.5);
+  const B = ex ? G - 1 : 1 - Math.cos(x1), A = x1 * G - B, n = ex ? "e<sup>x</sup>" : "sin x";
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>rectangle: x · ${n}</td><td><b>${num(x1 * G, 3)}</b></td></tr>
+    <tr><td><b style="color:#4e79a7">blue</b>: ∫ f dg</td><td>${num(A, 3)}</td></tr>
+    <tr><td><b style="color:#c0702a">orange</b>: ∫ g df</td><td>${num(B, 3)}</td></tr>`;
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = `Horizontally g = ${n}, vertically f = x.`;
+  return html`<div class="ix-row"><div style="flex:${ex ? "1 1 300px" : "0 1 225px"}">${g.node()}</div><div style="flex:1 1 220px">${tb}${nt}</div></div>`;
+}
+```
+:::
+
+The blue area is $\int f\,dg$, the orange one is $\int g\,df$, and together they make the product $f g$. If one is hard and the other easy, compute the easy one and subtract it from the rectangle.
+
+## Which function do we differentiate?
+
+The formula holds whatever we choose, but it does not always help. Try both choices for each integral.
+
+::: {.ix-panel}
+::: {.ix-title}
+Choose f and g′
+:::
+
+```{ojs}
+//| echo: false
+// για κάθε ολοκλήρωμα: οι δύο επιλογές [f, g′], τι προκύπτει, και η κρίση (1 απλούστερο, 0 αδιέξοδο, 2 κύκλος)
+cases2 = [
+  {name: "∫ x eˣ dx", opts: [
+    {f: "x", dg: "e<sup>x</sup>", res: "x e<sup>x</sup> − ∫ e<sup>x</sup> dx", v: 1, why: "The x became 1. The new integral is immediate."},
+    {f: "e<sup>x</sup>", dg: "x", res: "½ x² e<sup>x</sup> − ∫ ½ x² e<sup>x</sup> dx", v: 0, why: "The power went up. The new integral is harder than the original."}]},
+  {name: "∫ x sin x dx", opts: [
+    {f: "sin x", dg: "x", res: "½ x² sin x − ∫ ½ x² cos x dx", v: 0, why: "The power went up from x to x²."},
+    {f: "x", dg: "sin x", res: "−x cos x + ∫ cos x dx", v: 1, why: "The x became 1, leaving the integral of cosine."}]},
+  {name: "∫ x² ln x dx", opts: [
+    {f: "x²", dg: "ln x", res: "x² G(x) − ∫ 2x G(x) dx, &nbsp; G = ∫ ln x dx", v: 0, why: "We would already need the integral of the logarithm, and the power does not help."},
+    {f: "ln x", dg: "x²", res: "⅓ x³ ln x − ∫ ⅓ x² dx", v: 1, why: "Differentiating removed the logarithm and left a power."}]},
+  {name: "∫ ln x dx", opts: [
+    {f: "ln x", dg: "1", res: "x ln x − ∫ 1 dx", v: 1, why: "We wrote ln x = ln x · 1. The logarithm is gone."},
+    {f: "1", dg: "ln x", res: "∫ ln x dx − ∫ 0 dx", v: 0, why: "To find g we need the very integral we are looking for."}]},
+  {name: "∫ eˣ cos x dx", opts: [
+    {f: "e<sup>x</sup>", dg: "cos x", res: "e<sup>x</sup> sin x − ∫ e<sup>x</sup> sin x dx", v: 2, why: "The new integral is of the same kind, neither simpler nor harder. Apply the formula a second time, with the same kind of choice."},
+    {f: "cos x", dg: "e<sup>x</sup>", res: "e<sup>x</sup> cos x + ∫ e<sup>x</sup> sin x dx", v: 2, why: "The new integral is of the same kind, neither simpler nor harder. Apply the formula a second time, with the same kind of choice."}]}
+]
+viewof q2 = Inputs.select(d3.range(cases2.length), {label: "integral", format: i => cases2[i].name})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases2[q2], out = html`<div style="margin-top:10px"></div>`, row = html`<div style="display:flex;flex-wrap:wrap;gap:8px"></div>`;
+  const btns = c.opts.map(o => {
+    const b = html`<button type="button" class="ix-btn" style="padding:6px 12px;border:1px solid #4e79a7;border-radius:6px;background:#fff;color:#2f5d8a;cursor:pointer"></button>`;
+    b.innerHTML = `f = ${o.f}, &nbsp; g′ = ${o.dg}`;
+    b.onclick = () => {
+      btns.forEach(z => { z.style.outline = ""; });
+      b.style.outline = "3px solid #1f6f6b";
+      out.innerHTML = `<div style="font-size:1.1em;margin-bottom:4px">${o.res}</div><div>${o.v === 0 ? '<b class="ix-no">✗</b>' : o.v === 1 ? '<b class="ix-ok">✓</b>' : '<b style="color:#c0702a">↻</b>'} ${o.why}</div>`;
+    };
+    row.append(b);
+    return b;
+  });
+  return html`<div><div style="margin:6px 0">Which function will you differentiate (f), and which will you integrate (g′)?</div>${row}${out}</div>`;
+}
+```
+:::
+
+So we differentiate the function that gets simpler when differentiated, provided we know how to integrate the other one. For a polynomial $p(x)$ and $k \ne 0$:
+
+| Integral | Choice | What happens |
+|---|---|---|
+| $\int p(x)\,e^{kx}\,dx$ | $f = p(x)$ | the degree drops by $1$ each time |
+| $\int p(x)\sin kx\,dx$, $\int p(x)\cos kx\,dx$ | $f = p(x)$ | the degree drops by $1$ each time |
+| $\int x^n \ln x\,dx$, $n \ne -1$ | $f = \ln x$ | the logarithm disappears |
+| $\int e^{kx}\cos mx\,dx$, $\int e^{kx}\sin mx\,dx$ | either | we return to the original |
+
+## Three examples
+
+**The same formula twice.** In $\int x^2 e^{3x}\,dx$ the polynomial has degree $2$, so two steps are needed:
+
+$$
+\int x^2 e^{3x}\,dx = \frac{x^2 e^{3x}}{3} - \frac23 \int x e^{3x}\,dx
+= \frac{x^2 e^{3x}}{3} - \frac23\left(\frac{x e^{3x}}{3} - \frac{e^{3x}}{9}\right) + c .
+$$
+
+This simplifies to $e^{3x}\left(\dfrac{x^2}{3} - \dfrac{2x}{9} + \dfrac{2}{27}\right) + c$.
+
+**A logarithm.** For $x > 0$, with $f(x) = \ln x$ and $g'(x) = x^2$:
+
+$$
+\int x^2 \ln x\,dx = \frac{x^3}{3}\ln x - \int \frac{x^3}{3}\cdot\frac1x\,dx = \frac{x^3}{3}\ln x - \frac{x^3}{9} + c .
+$$
+
+**The loop.** Let $I = \int e^x\cos x\,dx$. Apply the formula twice, differentiating $e^x$ both times:
+
+$$
+\begin{aligned}
+I &= e^x \sin x - \int e^x \sin x\,dx \\
+&= e^x \sin x - \left(-e^x\cos x + \int e^x\cos x\,dx\right) \\
+&= e^x(\sin x + \cos x) - I .
+\end{aligned}
+$$
+
+The integral we want has turned up again, with the opposite sign. Solve the equation for $I$:
+
+$$
+\int e^x\cos x\,dx = \frac{e^x(\sin x + \cos x)}{2} + c .
+$$
+
+Be careful: if you switch at the second step and differentiate $\sin x$, you undo the first step and end up with $I = I$. True, but useless.
+
+## In R
+
+We check two of the results by differentiating:
+
+```{r}
+#| label: check
+x <- c(0.5, 1, 2)
+F <- quote(exp(3 * x) * (x^2 / 3 - 2 * x / 9 + 2 / 27))
+rbind(derivative = eval(D(F, "x")), f = x^2 * exp(3 * x))
+F <- quote(exp(x) * (sin(x) + cos(x)) / 2)
+rbind(derivative = eval(D(F, "x")), f = exp(x) * cos(x))
+```
+
+$\int x^5 e^x\,dx$ would take five steps, but they follow a pattern: each time we differentiate the polynomial and change the sign. The result is $e^x(p - p' + p'' - \dots) + c$, and one command gives the coefficients:
+
+```{r}
+#| label: repeated
+k <- c(1, cumprod(-(5:1)))
+k
+F <- function(x) exp(x) * sum(k * x^(5:0))
+c(by_parts = F(1) - F(0),
+  numeric = integrate(function(x) x^5 * exp(x), 0, 1)$value)
+```
+
+That is,
+
+$$
+\int x^5 e^x\,dx = e^x(x^5 - 5x^4 + 20x^3 - 60x^2 + 120x - 120) + c .
+$$
+
+## Summary
+
+- $\int f g'\,dx = f g - \int f' g\,dx$: the product rule read backwards.
+- Differentiate the function that gets simpler: the polynomial next to an exponential or trigonometric function, the logarithm next to a power.
+- With $g'(x) = 1$ the formula also handles a single function, such as $\int \ln x\,dx = x\ln x - x + c$.
+- If the original integral comes back, solve for it.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "What is the formula for integration by parts?", opts: ["∫ f g′ dx = f g + ∫ f′ g dx", "∫ f g′ dx = f g − ∫ f′ g dx", "∫ f g′ dx = f′ g′ − ∫ f g dx", "∫ f g′ dx = f g′ − ∫ f′ g dx"], ans: 1,
+     why: "It comes from (f g)′ = f′ g + f g′, solved for f g′ and integrated."},
+    {q: "In ∫ x ln x dx, which function is it better to differentiate?", opts: ["x", "ln x"], ans: 1,
+     why: "With f = ln x we get ½ x² ln x − ∫ ½ x dx, which is immediate."},
+    {q: "What is ∫ ln x dx, for x > 0?", opts: ["1/x + c", "x ln x + c", "x ln x − x + c", "½ (ln x)² + c"], ans: 2,
+     why: "Check: (x ln x − x)′ = ln x + 1 − 1 = ln x. The function 1/x is the derivative, not an antiderivative."},
+    {q: "How many times is the formula needed for ∫ x³ eˣ dx?", opts: ["Once", "Twice", "Three times"], ans: 2,
+     why: "Each application lowers the degree of the polynomial by 1: x³, x², x, constant."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Compute $\displaystyle\int x\cos x\,dx$ and $\displaystyle\int x\sin x\,dx$.
+
+**3.** Compute $\displaystyle\int \arctan x\,dx$.
+
+**4.** If $f$ has a continuous derivative, use integration by parts to show that $\displaystyle\int f(x)\,f'(x)\,dx = \frac{f^2(x)}{2} + c$.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. With $f(x) = x$ in both: $\displaystyle\int x\cos x\,dx = x\sin x - \int \sin x\,dx = x\sin x + \cos x + c$ and $\displaystyle\int x\sin x\,dx = -x\cos x + \int\cos x\,dx = -x\cos x + \sin x + c$.
+3. With $g'(x) = 1$:
+$$\int \arctan x\,dx = x\arctan x - \int \frac{x}{1 + x^2}\,dx = x\arctan x - \frac12\ln(1 + x^2) + c .$$
+In the last step we used $x\,dx = \frac12\,d(1 + x^2)$.
+4. Let $I = \int f f'\,dx$. With $g = f$ the formula gives $I = f^2 - \int f' f\,dx = f^2 - I$, so $2I = f^2$ up to a constant. Alternatively, with differentials: $\int f\,df = \dfrac{f^2}{2} + c$.
+:::
+
+---
+
+**Next post:** *Integration by substitution.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
