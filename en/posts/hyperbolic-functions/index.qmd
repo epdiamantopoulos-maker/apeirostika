@@ -1,0 +1,309 @@
+---
+title: "Hyperbolic functions: from the hyperbola to the hanging chain"
+description: "What sinh, cosh, tanh and coth are, why they are called hyperbolic, and why a hanging chain is not a parabola. With proofs, interactive examples and R."
+date: 2027-01-22
+image: thumbnail.png
+categories: [Inverse and hyperbolic functions, R, Interactive]
+keywords: [hyperbolic functions, hyperbolic sine, hyperbolic cosine, sinh, cosh, tanh, catenary, unit hyperbola]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+fmt <- function(x, d = 2) sub("-", "−", formatC(x, format = "f", digits = d), fixed = TRUE)
+```
+
+Hold a chain by its two ends and let it hang. The curve looks like a parabola, but it is not one. In [1646 Huygens, aged 17, proved](https://math.upenn.edu/node/4926) that it cannot be a parabola. It took another 45 years to find [its equation, in 1691](https://mathshistory.st-andrews.ac.uk/Curves/Catenary/).
+
+The answer is a simple combination of exponentials.
+
+## The definitions
+
+From $e^x$, the subject of the [previous post](../number-e-logarithm/index.qmd), and $e^{-x}$ we build the **hyperbolic sine** and the **hyperbolic cosine**:
+
+$$
+\sinh x = \frac{e^x - e^{-x}}{2}, \qquad \cosh x = \frac{e^x + e^{-x}}{2},
+$$
+
+and, as in trigonometry, the hyperbolic tangent and cotangent:
+
+$$
+\tanh x = \frac{\sinh x}{\cosh x} = \frac{e^x - e^{-x}}{e^x + e^{-x}}, \qquad \coth x = \frac{\cosh x}{\sinh x} \quad (x \ne 0) .
+$$
+
+Adding and subtracting the first two gives
+
+$$
+e^x = \cosh x + \sinh x, \qquad e^{-x} = \cosh x - \sinh x .
+$$
+
+$\cosh$ is even and $\sinh$ is odd. So the exponential splits into an even part and an odd part, and these two functions are its parts.
+
+| Function | Symmetry | Range |
+|---|---|---|
+| $\sinh x$ | odd | $\mathbb{R}$ |
+| $\cosh x$ | even | $[1, +\infty)$ |
+| $\tanh x$ | odd | $(-1, 1)$ |
+| $\coth x$ | odd | $(-\infty, -1) \cup (1, +\infty)$ |
+
+## Why “hyperbolic”
+
+Multiply the last two equalities. The product $e^x \cdot e^{-x}$ is $1$, so
+
+$$
+\cosh^2 x - \sinh^2 x = 1 .
+$$
+
+The point $(\cos t, \sin t)$ moves on the circle $x^2 + y^2 = 1$. In the same way, the point $(\cosh t, \sinh t)$ moves on the **hyperbola** $x^2 - y^2 = 1$, on its right-hand branch, since $\cosh t > 0$.
+
+The analogy goes further. In the unit circle a sector of angle $t$ has area $\frac t2$. The sector of the hyperbola that corresponds to $t$ has the same area.
+
+## Try it: two sectors of equal area
+
+Increase $t$ and compare the shaded regions. Keep an eye on the last row of the table.
+
+::: {.ix-panel}
+::: {.ix-title}
+Circle and hyperbola
+:::
+
+```{ojs}
+//| echo: false
+viewof t1 = Inputs.range([0, 1.5], {step: 0.05, value: 1, label: "t"})
+```
+
+```{ojs}
+//| echo: false
+{
+  // ίδια κλίμακα στα δύο σχήματα και στους δύο άξονες
+  const W = 330, s = W / 3.8, H = 3.6 * s, X = v => s * (v + 1.25), Y = v => H - s * (v + 1.2);
+  const mk = title => {
+    const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+    g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#bbb");
+    g.append("line").attr("y1", 0).attr("y2", H).attr("x1", X(0)).attr("x2", X(0)).attr("stroke", "#bbb");
+    g.append("text").attr("x", 6).attr("y", 16).attr("font-size", 13).attr("fill", "#666").text(title);
+    return g;
+  };
+  const line = d3.line().x(d => X(d[0])).y(d => Y(d[1])), seq = (p, q) => d3.range(0, 121).map(i => p + (q - p) * i / 120);
+  const draw = (g, fx, fy, curve, col) => {
+    g.append("path").attr("d", line([[0, 0], ...seq(0, t1).map(u => [fx(u), fy(u)])]) + "Z").attr("fill", col).attr("opacity", 0.35);
+    curve.forEach(c => g.append("path").attr("d", line(c)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.5));
+    const a = fx(t1), b = fy(t1);
+    g.append("line").attr("x1", X(0)).attr("y1", Y(0)).attr("x2", X(a)).attr("y2", Y(b)).attr("stroke", "#888");
+    g.append("line").attr("x1", X(0)).attr("x2", X(a)).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#e15759").attr("stroke-width", 4);
+    g.append("line").attr("x1", X(a)).attr("x2", X(a)).attr("y1", Y(0)).attr("y2", Y(b)).attr("stroke", "#59a14f").attr("stroke-width", 4);
+    g.append("circle").attr("cx", X(a)).attr("cy", Y(b)).attr("r", 6).attr("fill", "#f28e2b").attr("stroke", "#fff").attr("stroke-width", 1.5);
+  };
+  const c = mk("x² + y² = 1"), h = mk("x² − y² = 1");
+  draw(c, Math.cos, Math.sin, [seq(0, 2 * Math.PI).map(u => [Math.cos(u), Math.sin(u)])], "#f28e2b");
+  h.append("line").attr("x1", X(0)).attr("y1", Y(0)).attr("x2", X(2.6)).attr("y2", Y(2.6)).attr("stroke", "#999").attr("stroke-dasharray", "5,4");
+  draw(h, Math.cosh, Math.sinh, [seq(-1.1, 1.62).map(u => [Math.cosh(u), Math.sinh(u)]), seq(-0.7, 0.7).map(u => [-Math.cosh(u), Math.sinh(u)])], "#f28e2b");
+  const deg = r => num(r * 180 / Math.PI, 1) + "°", red = v => `<b style="color:#c23b3d">${num(v, 3)}</b>`, gr = v => `<b style="color:#3b7d33">${num(v, 3)}</b>`;
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><th></th><th>circle</th><th>hyperbola</th></tr>
+    <tr><td>red length</td><td>cos t = ${red(Math.cos(t1))}</td><td>cosh t = ${red(Math.cosh(t1))}</td></tr>
+    <tr><td>green length</td><td>sin t = ${gr(Math.sin(t1))}</td><td>sinh t = ${gr(Math.sinh(t1))}</td></tr>
+    <tr><td>sector area</td><td><b>${num(t1 / 2, 3)}</b></td><td><b>${num(t1 / 2, 3)}</b></td></tr>
+    <tr><td>angle of the ray</td><td>${deg(t1)}</td><td>${deg(Math.atan(Math.tanh(t1)))}</td></tr>`;
+  return html`<div class="ix-row"><div style="flex:0 1 330px">${c.node()}</div><div style="flex:0 1 330px">${h.node()}</div></div>${tb}`;
+}
+```
+:::
+
+On the hyperbola $t$ **is not an angle**. The ray always stays below $45°$, that is, below the asymptote $y = x$, while $t$ can be as large as we like. What the two pictures share is the area.
+
+## Identities and derivatives
+
+The formulas resemble the trigonometric ones, with some signs changed:
+
+| Trigonometric | Hyperbolic |
+|---|---|
+| $\cos^2 x + \sin^2 x = 1$ | $\cosh^2 x - \sinh^2 x = 1$ |
+| $\sin(x + y) = \sin x \cos y + \cos x \sin y$ | $\sinh(x + y) = \sinh x \cosh y + \cosh x \sinh y$ |
+| $\cos(x + y) = \cos x \cos y - \sin x \sin y$ | $\cosh(x + y) = \cosh x \cosh y + \sinh x \sinh y$ |
+| $\sin^2 x = \dfrac{1 - \cos 2x}{2}$ | $\sinh^2 x = \dfrac{\cosh 2x - 1}{2}$ |
+| $(\sin x)' = \cos x$ | $(\sinh x)' = \cosh x$ |
+| $(\cos x)' = -\sin x$ | $(\cosh x)' = \sinh x$ |
+| $(\tan x)' = \dfrac{1}{\cos^2 x}$ | $(\tanh x)' = \dfrac{1}{\cosh^2 x}$ |
+
+The proofs are easier than in trigonometry, because the definitions are all we need. For example,
+
+$$
+(\cosh x)' = \left(\frac{e^x + e^{-x}}{2}\right)' = \frac{e^x - e^{-x}}{2} = \sinh x .
+$$
+
+For $\tanh$, the quotient rule gives
+
+$$
+(\tanh x)' = \frac{\cosh x \cdot \cosh x - \sinh x \cdot \sinh x}{\cosh^2 x} = \frac{1}{\cosh^2 x} ,
+$$
+
+and in the same way $(\coth x)' = -\dfrac{1}{\sinh^2 x}$ for $x \ne 0$.
+
+## The chain
+
+Put the lowest point of the chain at $x = 0$ and consider the piece from there to position $x$, of length $s(x)$. Three forces act on it: the horizontal tension at the lowest point, the weight, which is proportional to $s(x)$, and the tension at the upper end, which points along the tangent. For the piece to be in equilibrium, the slope of the tangent must be the weight divided by the horizontal tension:
+
+$$
+y'(x) = \frac{s(x)}{k},
+$$
+
+where the constant $k > 0$ depends on the tension and on the weight per unit length. A small piece of the curve has length $ds = \sqrt{1 + (y')^2}\,dx$ (Pythagoras), so
+
+$$
+k\,y'' = \sqrt{1 + (y')^2}, \qquad y'(0) = 0 .
+$$
+
+Try $y' = \sinh\dfrac xk$. Then $k\,y'' = \cosh\dfrac xk$, which is exactly $\sqrt{1 + \sinh^2\frac xk}$ by the identity of the hyperbola. So, choosing the height suitably,
+
+$$
+y = k \cosh\frac xk .
+$$
+
+This curve is called the **catenary**.
+
+## Try it: chain or parabola?
+
+The ends are $2$ units apart. Change the sag $d$, that is, how low the chain reaches.
+
+::: {.ix-panel}
+::: {.ix-title}
+A chain and its parabola
+:::
+
+```{ojs}
+//| echo: false
+viewof d2 = Inputs.range([0.1, 3], {step: 0.05, value: 1.5, label: "sag d"})
+```
+
+```{ojs}
+//| echo: false
+{
+  // αλυσίδα από το (−1, 0) στο (1, 0) με βέλος d: k (cosh(1/k) − 1) = d. Λύνουμε ως προς u = 1/k με διχοτόμηση
+  let lo = 1e-6, hi = 20;
+  for (let i = 0; i < 80; i++) { const u = (lo + hi) / 2; if ((Math.cosh(u) - 1) / u < d2) lo = u; else hi = u; }
+  const u = (lo + hi) / 2, k = 1 / u, cat = x => k * (Math.cosh(x * u) - 1) - d2, par = x => d2 * x * x - d2;
+  const W = 330, s = W / 2.4, H = 3.35 * s, X = v => s * (v + 1.2), Y = v => H - s * (v + 3.15);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  const xs = d3.range(0, 201).map(i => -1 + i / 100), line = f => d3.line().x(x => X(x)).y(x => Y(f(x)))(xs);
+  g.append("line").attr("x1", X(-1)).attr("x2", X(1)).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#ccc").attr("stroke-dasharray", "4,4");
+  g.append("path").attr("d", d3.area().x(x => X(x)).y0(x => Y(par(x))).y1(x => Y(cat(x)))(xs)).attr("fill", "#edc948").attr("opacity", 0.45);
+  g.append("path").attr("d", line(par)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.5).attr("stroke-dasharray", "7,5");
+  g.append("path").attr("d", line(cat)).attr("fill", "none").attr("stroke", "#f28e2b").attr("stroke-width", 4);
+  [-1, 1].forEach(v => g.append("circle").attr("cx", X(v)).attr("cy", Y(0)).attr("r", 6).attr("fill", "#33415c"));
+  const m = d3.max(xs, x => Math.abs(cat(x) - par(x)));
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><th>sag d</th><td>${num(d2, 2)}</td></tr>
+    <tr><th>k</th><td>${num(k, 3)}</td></tr>
+    <tr><th>largest gap</th><td><b>${num(m, 3)}</b></td></tr>
+    <tr><th>as a share of the sag</th><td><b>${num(100 * m / d2, 1)}%</b></td></tr>`;
+  const nt = html`<div class="ix-note">Orange: the chain. Dashed blue: the parabola with the same ends and the same lowest point.</div>`;
+  return html`<div class="ix-row"><div style="flex:0 1 330px">${g.node()}</div><div style="flex:1 1 220px">${tb}${nt}</div></div>`;
+}
+```
+:::
+
+When the chain is nearly taut, the eye cannot tell the two curves apart. As the sag grows, the chain becomes wider at the bottom and steeper at the ends.
+
+Turn the catenary upside down and you get the ideal shape for an arch of constant thickness that carries only its own weight. The Gateway Arch in St. Louis is often quoted as an example, but [it is not exactly a catenary](https://www.ams.org/notices/201002/rtx100200220p.pdf): it gets thinner towards the top, and its equation has the form $y = A\cosh(Bx) + C$ with coefficients that do not satisfy $|AB| = 1$.
+
+## In R
+
+`sinh()`, `cosh()` and `tanh()` are built in. First we check the area of the hyperbolic sector: it is the area of a triangle minus the area under the hyperbola.
+
+```{r}
+#| label: sector
+t <- 1.2
+triangle <- cosh(t) * sinh(t) / 2
+under <- integrate(function(x) sqrt(x^2 - 1), 1, cosh(t))$value
+c(sector = triangle - under, half_t = t / 2)
+```
+
+For a chain with sag $1.5$ we find $k$ numerically and compare the heights above the lowest point:
+
+```{r}
+#| label: chain
+sag <- function(k) k * (cosh(1 / k) - 1)
+k <- uniroot(function(k) sag(k) - 1.5, c(0.1, 10), tol = 1e-10)$root
+x <- c(0, 0.25, 0.5, 0.75, 1)
+rbind(chain = k * (cosh(x / k) - 1), parabola = 1.5 * x^2)
+```
+
+The two curves agree at the centre and at the ends. In between, the chain is lower. Finally, the derivatives:
+
+```{r}
+#| label: symbolic
+D(quote(cosh(x)), "x")
+D(quote(sinh(x)), "x")
+D(quote(tanh(x)), "x")
+```
+
+## Summary
+
+- $\sinh x = \dfrac{e^x - e^{-x}}{2}$ and $\cosh x = \dfrac{e^x + e^{-x}}{2}$: the odd and the even part of $e^x$.
+- $\cosh^2 x - \sinh^2 x = 1$, which is why $(\cosh t, \sinh t)$ moves on the hyperbola $x^2 - y^2 = 1$.
+- $(\sinh x)' = \cosh x$ and $(\cosh x)' = \sinh x$, with no minus sign.
+- A hanging chain has equation $y = k\cosh\dfrac xk$ and is not a parabola.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "What is cosh 0?", opts: ["0", "1", "e", "1/2"], ans: 1,
+     why: "cosh 0 = (1 + 1)/2 = 1. This is also the smallest value of cosh."},
+    {q: "Which identity holds for every x?", opts: ["cosh²x + sinh²x = 1", "cosh²x − sinh²x = 1", "sinh²x − cosh²x = 1", "cosh x + sinh x = 1"], ans: 1,
+     why: "The point (cosh x, sinh x) lies on the hyperbola x² − y² = 1. The sum cosh x + sinh x is e<sup>x</sup>."},
+    {q: "What is the derivative of cosh x?", opts: ["sinh x", "−sinh x", "cosh x", "1/sinh x"], ans: 0,
+     why: "Unlike (cos x)′ = −sin x, no minus sign appears here."},
+    {q: "For large x, which one grows faster?", opts: ["x²", "cosh x", "They grow at the same rate"], ans: 1,
+     why: "For large x, cosh x is about e<sup>x</sup>/2, and the exponential beats every power. At x = 2 the values are close (3.76 and 4), but at x = 10 cosh x exceeds 11,000 while x² is 100."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Solve the equation $\sinh x + \cosh x = 5$.
+
+**3.** Solve the equation $\sinh x = 2$.
+
+**4.** Show that $\cosh x \ge 1$ for every $x$, and solve the inequality $\cos x \ge \cosh x$.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. The sum is $e^x$, so $e^x = 5$ and $x = \ln 5 \approx `r fmt(log(5), 3)`$.
+3. Let $u = e^x > 0$. The equation becomes $u - \dfrac1u = 4$, that is $u^2 - 4u - 1 = 0$, with roots $u = 2 \pm \sqrt5$. We keep the positive one: $x = \ln(2 + \sqrt5) \approx `r fmt(log(2 + sqrt(5)), 3)`$.
+4. We have $\cosh x - 1 = \dfrac{e^x - 2 + e^{-x}}{2} = \dfrac{\left(e^{x/2} - e^{-x/2}\right)^2}{2} \ge 0$, with equality only at $x = 0$. Since $\cos x \le 1 \le \cosh x$, the inequality holds only when both sides equal $1$, that is, only for $x = 0$.
+:::
+
+---
+
+**Next post:** *The inverse hyperbolic functions as logarithms.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

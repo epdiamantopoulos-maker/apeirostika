@@ -1,0 +1,309 @@
+---
+title: "Υπερβολικές συναρτήσεις: από την υπερβολή στην αλυσίδα που κρέμεται"
+description: "Τι είναι οι sinh, cosh, tanh και coth, γιατί λέγονται υπερβολικές, και γιατί μια αλυσίδα που κρέμεται δεν σχηματίζει παραβολή. Με αποδείξεις, διαδραστικά παραδείγματα και R."
+date: 2027-01-22
+image: thumbnail.png
+categories: [Αντίστροφες και υπερβολικές, R, Διαδραστικό]
+keywords: [υπερβολικές συναρτήσεις, υπερβολικό ημίτονο, υπερβολικό συνημίτονο, sinh, cosh, tanh, αλυσοειδής καμπύλη, μοναδιαία υπερβολή]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+fmt <- function(x, d = 2) sub("-", "−", formatC(x, format = "f", digits = d, decimal.mark = ","), fixed = TRUE)
+```
+
+Κρατήστε μια αλυσίδα από τα δύο άκρα της και αφήστε την να κρεμαστεί. Η καμπύλη μοιάζει με παραβολή, αλλά δεν είναι. Το [1646 ο Huygens, σε ηλικία 17 ετών, απέδειξε](https://math.upenn.edu/node/4926) ότι δεν μπορεί να είναι παραβολή. Χρειάστηκαν άλλα 45 χρόνια για να βρεθεί η [εξίσωσή της, το 1691](https://mathshistory.st-andrews.ac.uk/Curves/Catenary/).
+
+Την απάντηση τη δίνει ένας απλός συνδυασμός εκθετικών.
+
+## Οι ορισμοί
+
+Από την $e^x$ του [προηγούμενου άρθρου](../number-e-logarithm/index.qmd) και την $e^{-x}$ φτιάχνουμε το **υπερβολικό ημίτονο** και το **υπερβολικό συνημίτονο**:
+
+$$
+\sinh x = \frac{e^x - e^{-x}}{2}, \qquad \cosh x = \frac{e^x + e^{-x}}{2},
+$$
+
+και, όπως στην τριγωνομετρία, την υπερβολική εφαπτομένη και συνεφαπτομένη:
+
+$$
+\tanh x = \frac{\sinh x}{\cosh x} = \frac{e^x - e^{-x}}{e^x + e^{-x}}, \qquad \coth x = \frac{\cosh x}{\sinh x} \quad (x \ne 0) .
+$$
+
+Με πρόσθεση και αφαίρεση των δύο πρώτων παίρνουμε
+
+$$
+e^x = \cosh x + \sinh x, \qquad e^{-x} = \cosh x - \sinh x .
+$$
+
+Η $\cosh$ είναι άρτια και η $\sinh$ περιττή. Η εκθετική λοιπόν χωρίζεται σε ένα άρτιο και ένα περιττό μέρος, και οι δύο αυτές συναρτήσεις είναι τα μέρη της.
+
+| Συνάρτηση | Συμμετρία | Σύνολο τιμών |
+|---|---|---|
+| $\sinh x$ | περιττή | $\mathbb{R}$ |
+| $\cosh x$ | άρτια | $[1, +\infty)$ |
+| $\tanh x$ | περιττή | $(-1, 1)$ |
+| $\coth x$ | περιττή | $(-\infty, -1) \cup (1, +\infty)$ |
+
+## Γιατί λέγονται υπερβολικές
+
+Πολλαπλασιάζουμε τις δύο τελευταίες ισότητες. Το γινόμενο $e^x \cdot e^{-x}$ είναι $1$, άρα
+
+$$
+\cosh^2 x - \sinh^2 x = 1 .
+$$
+
+Το σημείο $(\cos t, \sin t)$ κινείται στον κύκλο $x^2 + y^2 = 1$. Αντίστοιχα, το σημείο $(\cosh t, \sinh t)$ κινείται στην **υπερβολή** $x^2 - y^2 = 1$, και μάλιστα στον δεξιό κλάδο της, αφού $\cosh t > 0$.
+
+Η αναλογία προχωρά περισσότερο. Στον κύκλο ο τομέας με γωνία $t$ έχει εμβαδόν $\frac t2$. Το ίδιο εμβαδόν έχει και ο τομέας της υπερβολής που αντιστοιχεί στο $t$.
+
+## Δοκιμάστε το: δύο τομείς με το ίδιο εμβαδόν
+
+Αυξήστε το $t$ και συγκρίνετε τα σκιασμένα χωρία. Προσέξτε την τελευταία γραμμή του πίνακα.
+
+::: {.ix-panel}
+::: {.ix-title}
+Κύκλος και υπερβολή
+:::
+
+```{ojs}
+//| echo: false
+viewof t1 = Inputs.range([0, 1.5], {step: 0.05, value: 1, label: "t"})
+```
+
+```{ojs}
+//| echo: false
+{
+  // ίδια κλίμακα στα δύο σχήματα και στους δύο άξονες
+  const W = 330, s = W / 3.8, H = 3.6 * s, X = v => s * (v + 1.25), Y = v => H - s * (v + 1.2);
+  const mk = title => {
+    const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+    g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#bbb");
+    g.append("line").attr("y1", 0).attr("y2", H).attr("x1", X(0)).attr("x2", X(0)).attr("stroke", "#bbb");
+    g.append("text").attr("x", 6).attr("y", 16).attr("font-size", 13).attr("fill", "#666").text(title);
+    return g;
+  };
+  const line = d3.line().x(d => X(d[0])).y(d => Y(d[1])), seq = (p, q) => d3.range(0, 121).map(i => p + (q - p) * i / 120);
+  const draw = (g, fx, fy, curve, col) => {
+    g.append("path").attr("d", line([[0, 0], ...seq(0, t1).map(u => [fx(u), fy(u)])]) + "Z").attr("fill", col).attr("opacity", 0.35);
+    curve.forEach(c => g.append("path").attr("d", line(c)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.5));
+    const a = fx(t1), b = fy(t1);
+    g.append("line").attr("x1", X(0)).attr("y1", Y(0)).attr("x2", X(a)).attr("y2", Y(b)).attr("stroke", "#888");
+    g.append("line").attr("x1", X(0)).attr("x2", X(a)).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#e15759").attr("stroke-width", 4);
+    g.append("line").attr("x1", X(a)).attr("x2", X(a)).attr("y1", Y(0)).attr("y2", Y(b)).attr("stroke", "#59a14f").attr("stroke-width", 4);
+    g.append("circle").attr("cx", X(a)).attr("cy", Y(b)).attr("r", 6).attr("fill", "#f28e2b").attr("stroke", "#fff").attr("stroke-width", 1.5);
+  };
+  const c = mk("x² + y² = 1"), h = mk("x² − y² = 1");
+  draw(c, Math.cos, Math.sin, [seq(0, 2 * Math.PI).map(u => [Math.cos(u), Math.sin(u)])], "#f28e2b");
+  h.append("line").attr("x1", X(0)).attr("y1", Y(0)).attr("x2", X(2.6)).attr("y2", Y(2.6)).attr("stroke", "#999").attr("stroke-dasharray", "5,4");
+  draw(h, Math.cosh, Math.sinh, [seq(-1.1, 1.62).map(u => [Math.cosh(u), Math.sinh(u)]), seq(-0.7, 0.7).map(u => [-Math.cosh(u), Math.sinh(u)])], "#f28e2b");
+  const deg = r => num(r * 180 / Math.PI, 1) + "°", red = v => `<b style="color:#c23b3d">${num(v, 3)}</b>`, gr = v => `<b style="color:#3b7d33">${num(v, 3)}</b>`;
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><th></th><th>κύκλος</th><th>υπερβολή</th></tr>
+    <tr><td>κόκκινο μήκος</td><td>cos t = ${red(Math.cos(t1))}</td><td>cosh t = ${red(Math.cosh(t1))}</td></tr>
+    <tr><td>πράσινο μήκος</td><td>sin t = ${gr(Math.sin(t1))}</td><td>sinh t = ${gr(Math.sinh(t1))}</td></tr>
+    <tr><td>εμβαδόν τομέα</td><td><b>${num(t1 / 2, 3)}</b></td><td><b>${num(t1 / 2, 3)}</b></td></tr>
+    <tr><td>γωνία της ακτίνας</td><td>${deg(t1)}</td><td>${deg(Math.atan(Math.tanh(t1)))}</td></tr>`;
+  return html`<div class="ix-row"><div style="flex:0 1 330px">${c.node()}</div><div style="flex:0 1 330px">${h.node()}</div></div>${tb}`;
+}
+```
+:::
+
+Στην υπερβολή το $t$ **δεν είναι γωνία**. Η ακτίνα μένει πάντα κάτω από τις $45°$, δηλαδή κάτω από την ασύμπτωτη $y = x$, ενώ το $t$ μπορεί να γίνει όσο μεγάλο θέλουμε. Κοινό στοιχείο των δύο σχημάτων είναι το εμβαδόν.
+
+## Ταυτότητες και παράγωγοι
+
+Οι τύποι θυμίζουν τους τριγωνομετρικούς, με αλλαγές σε ορισμένα πρόσημα:
+
+| Τριγωνομετρικές | Υπερβολικές |
+|---|---|
+| $\cos^2 x + \sin^2 x = 1$ | $\cosh^2 x - \sinh^2 x = 1$ |
+| $\sin(x + y) = \sin x \cos y + \cos x \sin y$ | $\sinh(x + y) = \sinh x \cosh y + \cosh x \sinh y$ |
+| $\cos(x + y) = \cos x \cos y - \sin x \sin y$ | $\cosh(x + y) = \cosh x \cosh y + \sinh x \sinh y$ |
+| $\sin^2 x = \dfrac{1 - \cos 2x}{2}$ | $\sinh^2 x = \dfrac{\cosh 2x - 1}{2}$ |
+| $(\sin x)' = \cos x$ | $(\sinh x)' = \cosh x$ |
+| $(\cos x)' = -\sin x$ | $(\cosh x)' = \sinh x$ |
+| $(\tan x)' = \dfrac{1}{\cos^2 x}$ | $(\tanh x)' = \dfrac{1}{\cosh^2 x}$ |
+
+Οι αποδείξεις είναι ευκολότερες από τις τριγωνομετρικές, γιατί αρκούν οι ορισμοί. Για παράδειγμα,
+
+$$
+(\cosh x)' = \left(\frac{e^x + e^{-x}}{2}\right)' = \frac{e^x - e^{-x}}{2} = \sinh x .
+$$
+
+Για την $\tanh$, ο κανόνας του πηλίκου δίνει
+
+$$
+(\tanh x)' = \frac{\cosh x \cdot \cosh x - \sinh x \cdot \sinh x}{\cosh^2 x} = \frac{1}{\cosh^2 x} ,
+$$
+
+και με τον ίδιο τρόπο $(\coth x)' = -\dfrac{1}{\sinh^2 x}$ για $x \ne 0$.
+
+## Η αλυσίδα
+
+Βάζουμε το χαμηλότερο σημείο της αλυσίδας στο $x = 0$ και παίρνουμε το κομμάτι της από εκεί μέχρι τη θέση $x$, με μήκος $s(x)$. Στο κομμάτι αυτό ασκούνται τρεις δυνάμεις: η οριζόντια τάση στο χαμηλότερο σημείο, το βάρος, που είναι ανάλογο του $s(x)$, και η τάση στο πάνω άκρο, που έχει τη διεύθυνση της εφαπτομένης. Για να ισορροπεί, η κλίση της εφαπτομένης πρέπει να είναι το πηλίκο βάρος προς οριζόντια τάση:
+
+$$
+y'(x) = \frac{s(x)}{k},
+$$
+
+όπου η σταθερά $k > 0$ εξαρτάται από την τάση και το βάρος ανά μονάδα μήκους. Ένα μικρό τμήμα της καμπύλης έχει μήκος $ds = \sqrt{1 + (y')^2}\,dx$ (Πυθαγόρειο θεώρημα), άρα
+
+$$
+k\,y'' = \sqrt{1 + (y')^2}, \qquad y'(0) = 0 .
+$$
+
+Δοκιμάζουμε την $y' = \sinh\dfrac xk$. Τότε $k\,y'' = \cosh\dfrac xk$, και αυτό είναι ακριβώς $\sqrt{1 + \sinh^2\frac xk}$, από την ταυτότητα της υπερβολής. Άρα, με κατάλληλη επιλογή του ύψους,
+
+$$
+y = k \cosh\frac xk .
+$$
+
+Η καμπύλη αυτή λέγεται **αλυσοειδής**.
+
+## Δοκιμάστε το: αλυσίδα ή παραβολή;
+
+Τα άκρα απέχουν $2$ μονάδες. Αλλάξτε το βέλος $d$, δηλαδή πόσο χαμηλά φτάνει η αλυσίδα.
+
+::: {.ix-panel}
+::: {.ix-title}
+Η αλυσίδα και η παραβολή της
+:::
+
+```{ojs}
+//| echo: false
+viewof d2 = Inputs.range([0.1, 3], {step: 0.05, value: 1.5, label: "βέλος d"})
+```
+
+```{ojs}
+//| echo: false
+{
+  // αλυσίδα από το (−1, 0) στο (1, 0) με βέλος d: k (cosh(1/k) − 1) = d. Λύνουμε ως προς u = 1/k με διχοτόμηση
+  let lo = 1e-6, hi = 20;
+  for (let i = 0; i < 80; i++) { const u = (lo + hi) / 2; if ((Math.cosh(u) - 1) / u < d2) lo = u; else hi = u; }
+  const u = (lo + hi) / 2, k = 1 / u, cat = x => k * (Math.cosh(x * u) - 1) - d2, par = x => d2 * x * x - d2;
+  const W = 330, s = W / 2.4, H = 3.35 * s, X = v => s * (v + 1.2), Y = v => H - s * (v + 3.15);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  const xs = d3.range(0, 201).map(i => -1 + i / 100), line = f => d3.line().x(x => X(x)).y(x => Y(f(x)))(xs);
+  g.append("line").attr("x1", X(-1)).attr("x2", X(1)).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#ccc").attr("stroke-dasharray", "4,4");
+  g.append("path").attr("d", d3.area().x(x => X(x)).y0(x => Y(par(x))).y1(x => Y(cat(x)))(xs)).attr("fill", "#edc948").attr("opacity", 0.45);
+  g.append("path").attr("d", line(par)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.5).attr("stroke-dasharray", "7,5");
+  g.append("path").attr("d", line(cat)).attr("fill", "none").attr("stroke", "#f28e2b").attr("stroke-width", 4);
+  [-1, 1].forEach(v => g.append("circle").attr("cx", X(v)).attr("cy", Y(0)).attr("r", 6).attr("fill", "#33415c"));
+  const m = d3.max(xs, x => Math.abs(cat(x) - par(x)));
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><th>βέλος d</th><td>${num(d2, 2)}</td></tr>
+    <tr><th>k</th><td>${num(k, 3)}</td></tr>
+    <tr><th>μέγιστη απόκλιση</th><td><b>${num(m, 3)}</b></td></tr>
+    <tr><th>ως ποσοστό του βέλους</th><td><b>${num(100 * m / d2, 1)}%</b></td></tr>`;
+  const nt = html`<div class="ix-note">Πορτοκαλί: η αλυσίδα. Μπλε διακεκομμένη: η παραβολή με τα ίδια άκρα και το ίδιο χαμηλότερο σημείο.</div>`;
+  return html`<div class="ix-row"><div style="flex:0 1 330px">${g.node()}</div><div style="flex:1 1 220px">${tb}${nt}</div></div>`;
+}
+```
+:::
+
+Όταν η αλυσίδα είναι σχεδόν τεντωμένη, το μάτι δεν ξεχωρίζει τις δύο καμπύλες. Όσο μεγαλώνει το βέλος, η αλυσίδα γίνεται πιο φαρδιά στη βάση και πιο απότομη στα άκρα.
+
+Αν αναποδογυρίσουμε την αλυσοειδή, παίρνουμε το ιδανικό σχήμα για μια αψίδα σταθερού πάχους που στηρίζει μόνο το βάρος της. Η Gateway Arch στο St. Louis αναφέρεται συχνά ως παράδειγμα, αλλά [δεν είναι ακριβώς αλυσοειδής](https://www.ams.org/notices/201002/rtx100200220p.pdf): το πάχος της μικραίνει προς την κορυφή, και η εξίσωσή της είναι της μορφής $y = A\cosh(Bx) + C$ με συντελεστές που δεν ικανοποιούν τη σχέση $|AB| = 1$.
+
+## Στην R
+
+Οι `sinh()`, `cosh()` και `tanh()` υπάρχουν έτοιμες. Ελέγχουμε πρώτα το εμβαδόν του υπερβολικού τομέα: είναι το εμβαδόν ενός τριγώνου μείον το εμβαδόν κάτω από την υπερβολή.
+
+```{r}
+#| label: sector
+t <- 1.2
+triangle <- cosh(t) * sinh(t) / 2
+under <- integrate(function(x) sqrt(x^2 - 1), 1, cosh(t))$value
+c(sector = triangle - under, half_t = t / 2)
+```
+
+Για αλυσίδα με βέλος $1{,}5$ βρίσκουμε αριθμητικά το $k$ και συγκρίνουμε τα ύψη πάνω από το χαμηλότερο σημείο:
+
+```{r}
+#| label: chain
+sag <- function(k) k * (cosh(1 / k) - 1)
+k <- uniroot(function(k) sag(k) - 1.5, c(0.1, 10), tol = 1e-10)$root
+x <- c(0, 0.25, 0.5, 0.75, 1)
+rbind(chain = k * (cosh(x / k) - 1), parabola = 1.5 * x^2)
+```
+
+Οι δύο καμπύλες συμφωνούν στο κέντρο και στα άκρα. Ενδιάμεσα η αλυσίδα είναι χαμηλότερα. Τέλος, οι παράγωγοι:
+
+```{r}
+#| label: symbolic
+D(quote(cosh(x)), "x")
+D(quote(sinh(x)), "x")
+D(quote(tanh(x)), "x")
+```
+
+## Σύνοψη
+
+- $\sinh x = \dfrac{e^x - e^{-x}}{2}$ και $\cosh x = \dfrac{e^x + e^{-x}}{2}$: το περιττό και το άρτιο μέρος της $e^x$.
+- $\cosh^2 x - \sinh^2 x = 1$, γι' αυτό το $(\cosh t, \sinh t)$ κινείται στην υπερβολή $x^2 - y^2 = 1$.
+- $(\sinh x)' = \cosh x$ και $(\cosh x)' = \sinh x$, χωρίς αρνητικό πρόσημο.
+- Η αλυσίδα που κρέμεται έχει εξίσωση $y = k\cosh\dfrac xk$ και δεν είναι παραβολή.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Πόσο είναι το cosh 0;", opts: ["0", "1", "e", "1/2"], ans: 1,
+     why: "cosh 0 = (1 + 1)/2 = 1. Είναι και η ελάχιστη τιμή της cosh."},
+    {q: "Ποια σχέση ισχύει για κάθε x;", opts: ["cosh²x + sinh²x = 1", "cosh²x − sinh²x = 1", "sinh²x − cosh²x = 1", "cosh x + sinh x = 1"], ans: 1,
+     why: "Το σημείο (cosh x, sinh x) βρίσκεται στην υπερβολή x² − y² = 1. Το άθροισμα cosh x + sinh x είναι e<sup>x</sup>."},
+    {q: "Ποια είναι η παράγωγος της cosh x;", opts: ["sinh x", "−sinh x", "cosh x", "1/sinh x"], ans: 0,
+     why: "Σε αντίθεση με το (cos x)′ = −sin x, εδώ δεν εμφανίζεται αρνητικό πρόσημο."},
+    {q: "Για μεγάλα x, ποια από τις δύο μεγαλώνει γρηγορότερα;", opts: ["Η x²", "Η cosh x", "Μεγαλώνουν το ίδιο"], ans: 1,
+     why: "Για μεγάλα x η cosh x είναι περίπου e<sup>x</sup>/2, και η εκθετική ξεπερνά κάθε δύναμη. Στο x = 2 οι τιμές είναι κοντινές (3,76 και 4), αλλά στο x = 10 η cosh x ξεπερνά το 11.000, ενώ η x² είναι 100."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Λύστε την εξίσωση $\sinh x + \cosh x = 5$.
+
+**3.** Λύστε την εξίσωση $\sinh x = 2$.
+
+**4.** Δείξτε ότι $\cosh x \ge 1$ για κάθε $x$, και λύστε την ανίσωση $\cos x \ge \cosh x$.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Το άθροισμα είναι $e^x$, άρα $e^x = 5$ και $x = \ln 5 \approx `r sub(",", "{,}", fmt(log(5), 3))`$.
+3. Θέτουμε $u = e^x > 0$. Η εξίσωση γίνεται $u - \dfrac1u = 4$, δηλαδή $u^2 - 4u - 1 = 0$, με ρίζες $u = 2 \pm \sqrt5$. Κρατάμε τη θετική: $x = \ln(2 + \sqrt5) \approx `r sub(",", "{,}", fmt(log(2 + sqrt(5)), 3))`$.
+4. Είναι $\cosh x - 1 = \dfrac{e^x - 2 + e^{-x}}{2} = \dfrac{\left(e^{x/2} - e^{-x/2}\right)^2}{2} \ge 0$, με ισότητα μόνο για $x = 0$. Αφού $\cos x \le 1 \le \cosh x$, η ανίσωση ισχύει μόνο όταν και οι δύο πλευρές είναι $1$, δηλαδή μόνο για $x = 0$.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Οι αντίστροφες υπερβολικές ως λογάριθμοι.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
