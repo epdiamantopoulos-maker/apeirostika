@@ -1,0 +1,279 @@
+---
+title: "Integrating irrational functions: making the roots disappear"
+description: "Integrals with roots of the form ⁿ√(px + q): let t be the whole root and a rational function remains. What to do when there are two roots of different order."
+date: 2027-02-19
+image: thumbnail.png
+categories: [Indefinite integral, R, Interactive]
+keywords: [integral with square root, irrational functions, rationalizing substitution, integration by substitution, cube root, least common multiple]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+The integral $\int x\,(x+1)\,dx$ is immediate, while $\int x\sqrt{x+1}\,dx$ is not. The root stops us from multiplying out. Here is a [substitution](../substitution/index.qmd) that removes the root whenever the expression under it is linear.
+
+## Let t be the whole root
+
+If the function contains $x$ and the root $\sqrt[n]{px+q}$, with $p \neq 0$, let
+
+$$
+t = \sqrt[n]{px+q}, \qquad x = \frac{t^n - q}{p}, \qquad dx = \frac{n\,t^{n-1}}{p}\,dt .
+$$
+
+Then $x$, the root and $dx$ are all written with integer powers of $t$. So if the original expression is built from $x$ and the root with the four operations, the new integral contains only a **rational function** of $t$.
+
+**Example 1.** In $\int x\sqrt{x+1}\,dx$ let $t = \sqrt{x+1}$, so $x = t^2 - 1$ and $dx = 2t\,dt$:
+
+$$
+\begin{aligned}
+\int x\sqrt{x+1}\,dx &= \int (t^2-1)\,t\cdot 2t\,dt = \int (2t^4 - 2t^2)\,dt \\
+&= \frac{2t^5}{5} - \frac{2t^3}{3} + c \\
+&= \frac25\sqrt{(x+1)^5} - \frac23\sqrt{(x+1)^3} + c .
+\end{aligned}
+$$
+
+**Example 2.** In $\int \frac{x^2}{\sqrt[3]{4-x}}\,dx$ let $t = \sqrt[3]{4-x}$, so $x = 4 - t^3$ and $dx = -3t^2\,dt$:
+
+$$
+\begin{aligned}
+\int \frac{x^2}{\sqrt[3]{4-x}}\,dx &= -3\int (4-t^3)^2\,t\,dt \\
+&= \int (-3t^7 + 24t^4 - 48t)\,dt \\
+&= -\frac{3t^8}{8} + \frac{24t^5}{5} - 24t^2 + c .
+\end{aligned}
+$$
+
+The minus sign in $dx$ comes from the $-x$ under the root, and is easy to forget.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: ∫ xʳ · ⁿ√(px + q) dx, step by step
+:::
+
+```{ojs}
+//| echo: false
+// ∫ xʳ · (px + q)^(s/n) dx με t = ⁿ√(px + q). Κάθε όρος: [αριθμητής, παρονομαστής, δύναμη του t]
+radSolve = (r, n, p, q, s) => {
+  const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+  const fr = (a, b) => { const g = gcd(a, b) || 1, e = b < 0 ? -1 : 1; return [e * a / g, e * b / g]; };
+  const binom = [[1], [1, 1], [1, 2, 1]][r], base = p ** (r + 1), inner = [], result = [];
+  for (let j = r; j >= 0; j--) {
+    const top = n * binom[j] * (-q) ** (r - j), pw = n * j + n - 1 + s;
+    if (top === 0) continue;
+    inner.push([...fr(top, base), pw]);
+    result.push([...fr(top, base * (pw + 1)), pw + 1]);
+  }
+  return {k: fr(n, base), inner, result};
+}
+```
+
+```{ojs}
+//| echo: false
+viewof s1 = Inputs.radio([1, -1], {label: "the root", value: 1, format: v => v === 1 ? "multiplies" : "divides"})
+viewof r1 = Inputs.range([0, 2], {step: 1, value: 1, label: "power of x"})
+viewof n1 = Inputs.range([2, 4], {step: 1, value: 2, label: "order of the root n"})
+viewof p1 = Inputs.select([-2, -1, 1, 2], {label: "p", value: 1, format: v => String(v).replace("-", "−")})
+viewof q1 = Inputs.range([-4, 4], {step: 1, value: 1, label: "q"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const r = r1, n = n1, p = p1, q = q1, s = s1, S = radSolve(r, n, p, q, s), ab = Math.abs(p) === 1 ? "" : Math.abs(p);
+  const pw = (v, k) => k === 0 ? "" : k === 1 ? v : `${v}<sup>${k}</sup>`, root = ["√", "∛", "∜"][n - 2];
+  const join = ts => ts.map(([neg, b], i) => (i ? (neg ? " − " : " + ") : (neg ? "−" : "")) + b).join("");
+  const term = ([a, b, k]) => { const c = Math.abs(a), t = pw("t", k); return [a < 0, (c === 1 && t ? "" : c + (t ? " " : "")) + t + (b === 1 ? "" : " / " + b)]; };
+  const lin = p < 0 && q > 0 ? `${q} − ${ab}x` : (p < 0 ? "−" : "") + ab + "x" + (q ? (q > 0 ? " + " : " − ") + Math.abs(q) : "");
+  const rad = lin === "x" ? root + "x" : `${root}(${lin})`;
+  const f0 = s === 1 ? [pw("x", r), rad].filter(d => d).join(" · ") : `${pw("x", r) || "1"} / ${rad}`;
+  const tq = p > 0 ? pw("t", n) + (q ? (q > 0 ? " − " : " + ") + Math.abs(q) : "") : (q ? `${q < 0 ? "−" + -q : q} − ` : "−") + pw("t", n);
+  const xt = ab === "" ? tq : q === 0 ? `${tq} / ${ab}` : `(${tq}) / ${ab}`;
+  const poly = S.inner.length > 1 ? `(${join(S.inner.map(term))})` : join(S.inner.map(term));
+  const dom = n % 2 ? (s === 1 ? "all real numbers" : `${lin} ≠ 0`) : `${lin} ${s === 1 ? "≥" : ">"} 0`;
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>Domain</td><td>${dom}</td></tr>
+    <tr><td>Let</td><td>t = ${rad}</td></tr>
+    <tr><td>Solve for x</td><td>x = ${xt}</td></tr>
+    <tr><td>Differential</td><td>dx = ${join([term([...(d => [d[0], d[1]])(radSolve(0, n, p, 0, 1).k), n - 1])])} dt</td></tr>
+    <tr><td>Substitute</td><td>∫ ${poly} dt</td></tr>
+    <tr><td>Integrate</td><td><b>${join(S.result.map(term))} + c</b></td></tr>`;
+  const head = html`<div style="font-size:1.2em;margin:8px 0"></div>`;
+  head.innerHTML = `∫ ${f0} dx`;
+  return html`<div>${head}${tb}<div class="ix-note">At the end, replace t by the root again.</div></div>`;
+}
+```
+:::
+
+Try $\int \frac{x^2}{\sqrt{2-x}}\,dx$ and $\int x\sqrt[3]{x+1}\,dx$. Solve them on paper first.
+
+## Two roots of different order
+
+If both $\sqrt[n]{px+q}$ and $\sqrt[m]{px+q}$ appear, the substitution must remove the two together. Let $t = \sqrt[k]{px+q}$, where $k$ is the **least common multiple** of $n$ and $m$.
+
+The reason is visible when $x = t^k$, with $t > 0$. Then $\sqrt[n]{x} = t^{k/n}$, and the exponent is an integer only when $n$ divides $k$. In other words, the $k$ factors $t$ must split into $n$ equal groups, and also into $m$ equal groups.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: which k removes both roots?
+:::
+
+```{ojs}
+//| echo: false
+viewof n2 = Inputs.range([2, 6], {step: 1, value: 2, label: "n"})
+viewof m2 = Inputs.range([2, 6], {step: 1, value: 3, label: "m"})
+viewof k2 = Inputs.range([1, 30], {step: 1, value: 4, label: "exponent k"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const n = n2, m = m2, k = k2, sup = d => ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶"][d], rt = d => (d === 2 ? "" : sup(d)) + "√x";
+  const gcd = (a, b) => b ? gcd(b, a % b) : a, L = n * m / gcd(n, m), ok = k % L === 0;
+  const W = 340, c = Math.min(26, W / k), g = d3.create("svg").attr("viewBox", `0 0 ${W} 112`).style("width", "100%").style("max-width", W + "px");
+  const cols = ["#4e79a7", "#f28e2b"];
+  [n, m].forEach((d, row) => {
+    const each = Math.floor(k / d), y = row * 56;
+    g.append("text").attr("x", 0).attr("y", y + 13).attr("font-size", 15).attr("fill", "#33415c").text(`${rt(d)}: ${d} equal groups`);
+    // k παράγοντες t σε d ίσες ομάδες, κόκκινοι όσοι περισσεύουν
+    d3.range(k).forEach(i => {
+      const gr = Math.floor(i / each), left = each === 0 || gr >= d;
+      g.append("rect").attr("x", i * c + 1).attr("y", y + 20).attr("width", c - 2).attr("height", 24).attr("rx", 2)
+        .attr("fill", left ? "#c62828" : cols[row]).attr("opacity", left ? 0.85 : gr % 2 ? 0.45 : 1);
+    });
+  });
+  const cell = d => k % d === 0 ? `<b class="ix-ok">✓</b> t${k / d === 1 ? "" : `<sup>${k / d}</sup>`}` : `<b class="ix-no">✗</b> t<sup>${k}/${d}</sup>`;
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>${rt(n)}</td><td>${cell(n)}</td></tr><tr><td>${rt(m)}</td><td>${cell(m)}</td></tr>`;
+  const P = e => e === 0 ? "1" : e === 1 ? "t" : `t<sup>${e}</sup>`, lo = Math.min(k / n, k / m), d = Math.abs(k / n - k / m), up = k - 1 - lo;
+  const nt = html`<div style="margin-top:6px"></div>`;
+  nt.innerHTML = !ok ? "A fractional exponent remains. Try another k." : (k === L ? "Both roots are gone, with the smallest possible exponent." : `Both roots are gone, but it is enough to take k = ${L}.`) + `<br>∫ dx / (${rt(n)} + ${rt(m)}) = ` + (d === 0 ? `${k % 2 ? k + "/2" : k / 2} ∫ ${P(up)} dt` : `${k} ∫ ${P(up)} / (${P(d)} + 1) dt`);
+  return html`<div>${g.node()}${tb}${nt}</div>`;
+}
+```
+:::
+
+**Example 3.** The next integral, with $x > 0$, has roots of order $2$ and $3$. Let $x = t^6$, so $\sqrt x = t^3$, $\sqrt[3]{x} = t^2$, $\sqrt[3]{x^2} = t^4$ and $dx = 6t^5\,dt$:
+
+$$
+\begin{aligned}
+\int \frac{\sqrt[3]{x} - \sqrt[3]{x^2}}{\sqrt x + \sqrt[3]{x}}\,dx &= \int \frac{t^2 - t^4}{t^3 + t^2}\cdot 6t^5\,dt \\
+&= \int \frac{(1-t)(1+t)}{t + 1}\cdot 6t^5\,dt \\
+&= \int (6t^5 - 6t^6)\,dt = t^6 - \frac{6t^7}{7} + c \\
+&= x - \frac67\,x\sqrt[6]{x} + c .
+\end{aligned}
+$$
+
+## When it is not needed, or not enough
+
+- In $\int x\sqrt{x^2+1}\,dx$ the expression under the root is quadratic, but $x\,dx$ is almost its differential. The substitution $u = x^2 + 1$ is enough.
+- In $\int \sqrt{x^2+1}\,dx$ there is no $x$ outside. There we need a [trigonometric or hyperbolic substitution](../trig-hyperbolic-substitution/index.qmd).
+
+## In R
+
+The cube root is defined for negative numbers too, but R does not return what we expect from `x^(1/3)`. So we write our own function:
+
+```{r}
+#| label: cube-root
+(-8)^(1 / 3)
+cbrt <- function(x) sign(x) * abs(x)^(1 / 3)
+cbrt(-8)
+```
+
+With it we check $\int x\sqrt[3]{x+1}\,dx = \frac{3t^7}{7} - \frac{3t^4}{4} + c$, where $t = \sqrt[3]{x+1}$, on the interval $[-2, 0]$. There the expression under the root changes sign:
+
+```{r}
+#| label: check
+F <- function(x) { t <- cbrt(x + 1); 3 * t^7 / 7 - 3 * t^4 / 4 }
+c(formula   = F(0) - F(-2),
+  numerical = integrate(function(x) x * cbrt(x + 1), -2, 0)$value)
+```
+
+The exact value is $\frac67$.
+
+## Summary
+
+- For a root $\sqrt[n]{px+q}$ let $t$ be the whole root, solve for $x$ and compute $dx$.
+- For two roots of order $n$ and $m$ of the same expression, the order of $t$ is the lcm of $n$ and $m$.
+- The result is the integral of a rational function of $t$.
+- If the expression under the root is not linear, look for another substitution first.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "If t = √(3x + 2), then dx is:", opts: ["2t dt", "(2/3) t dt", "(3/2) t dt"], ans: 1,
+     why: "x = (t² − 2)/3, so dx = (2t/3) dt."},
+    {q: "The integral contains ⁴√x and ⁶√x. What is the smallest k for which x = tᵏ removes both?", opts: ["10", "12", "24"], ans: 1,
+     why: "lcm(4, 6) = 12. 24 works too, but gives larger powers."},
+    {q: "For ∫ x √(x² + 1) dx, the simplest choice is:", opts: ["u = x² + 1", "x = t² − 1", "x = t⁶"], ans: 0,
+     why: "Up to a constant, x dx is the differential of x² + 1. The expression under the root is not linear."},
+    {q: "With t = √x, ∫ √x / (1 + x) dx equals:", opts: ["ln(1 + √x) + c", "arctan√x + c", "2√x − 2 arctan√x + c"], ans: 2,
+     why: "It becomes ∫ 2t²/(1 + t²) dt = ∫ (2 − 2/(1 + t²)) dt."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Compute $\displaystyle\int \frac{dx}{\sqrt x + \sqrt[3]{x}}$, for $x > 0$.
+
+**3.** Compute $\displaystyle\int \frac{x^2}{\sqrt[3]{x^3+5}}\,dx$. Why does the rule of this post not apply here?
+
+**4.** Find the domain of $\dfrac{\sqrt{1-x}}{\sqrt x}$ and compute its integral.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. With $x = t^6$ and polynomial division:
+$$
+\begin{aligned}
+\int \frac{6t^5}{t^3+t^2}\,dt &= 6\int \frac{t^3}{t+1}\,dt \\
+&= 6\int \left(t^2 - t + 1 - \frac{1}{t+1}\right)dt \\
+&= 2t^3 - 3t^2 + 6t - 6\ln(t+1) + c .
+\end{aligned}
+$$
+So the integral is $2\sqrt x - 3\sqrt[3]{x} + 6\sqrt[6]{x} - 6\ln\left(1+\sqrt[6]{x}\right) + c$.
+3. The expression $x^3 + 5$ under the root is cubic, not linear. But $x^2\,dx$ is $\frac13$ of its differential, so with $u = x^3 + 5$ we find
+$$\frac13\int u^{-1/3}\,du = \frac12\,u^{2/3} + c = \frac12\sqrt[3]{(x^3+5)^2} + c .$$
+4. We need $0 < x \le 1$. With $t = \sqrt x$ we have $dx = 2t\,dt$ and
+$$
+\begin{aligned}
+\int \frac{\sqrt{1-t^2}}{t}\,2t\,dt &= 2\int \sqrt{1-t^2}\,dt \\
+&= t\sqrt{1-t^2} + \arcsin t + c \\
+&= \sqrt{x(1-x)} + \arcsin\sqrt x + c .
+\end{aligned}
+$$
+A second root was left, and it disappears with $t = \sin\theta$.
+:::
+
+---
+
+**Next post:** *Partial fractions.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

@@ -146,6 +146,31 @@ thumbs[["zero-equals-one"]] <- function() {
   segments(2.2, -0.75, 2.8, 0.75, col = col["red"], lwd = 20)
 }
 
+thumbs[["irrational-functions"]] <- function() {
+  # έξι παράγοντες t: δύο ομάδες των τριών (τετραγωνική ρίζα) και τρεις ομάδες των δύο (κυβική)
+  plot.new(); plot.window(c(0, 7.2), c(0, 4.2))
+  for (r in 1:2) {
+    d <- c(2, 3)[r]; y <- c(2.35, 0.45)[r]; cl <- col[c("blue", "orange")[r]]
+    for (i in 0:5) {
+      x <- 0.25 + i * 1.05 + (i %/% (6 / d)) * 0.22
+      rect(x, y, x + 0.92, y + 1.4, col = cl, border = NA)
+      text(x + 0.46, y + 0.68, "t", cex = 6, font = 4, col = "white")
+    }
+  }
+}
+
+thumbs[["partial-fractions"]] <- function() {
+  # η (x − 1)/((x + 1)(x + 2)) και τα δύο απλά κλάσματά της
+  plot.new(); plot.window(c(-5, 3), c(-6, 6)); abline(h = 0, col = "grey60", lwd = 3)
+  abline(v = c(-2, -1), col = "grey70", lwd = 3, lty = 2)
+  for (b in list(c(-5, -2), c(-2, -1), c(-1, 3))) {
+    x <- seq(b[1] + 0.004, b[2] - 0.004, length.out = 600)
+    lines(x, -2 / (x + 1) + 3 / (x + 2), col = ink, lwd = 13)
+    lines(x, -2 / (x + 1), col = col["blue"], lwd = 7)
+    lines(x, 3 / (x + 2), col = col["orange"], lwd = 7)
+  }
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

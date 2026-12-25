@@ -1,0 +1,279 @@
+---
+title: "Άρρητες συναρτήσεις: πώς φεύγουν οι ρίζες"
+description: "Ολοκληρώματα με ρίζες της μορφής ⁿ√(px + q): θέτουμε t όλη τη ρίζα και μένει ρητή συνάρτηση. Τι κάνουμε όταν υπάρχουν δύο ρίζες διαφορετικής τάξης."
+date: 2027-02-19
+image: thumbnail.png
+categories: [Αόριστο ολοκλήρωμα, R, Διαδραστικό]
+keywords: [ολοκλήρωμα με ρίζα, άρρητες συναρτήσεις, ολοκλήρωση με αντικατάσταση, κυβική ρίζα, ελάχιστο κοινό πολλαπλάσιο, αόριστο ολοκλήρωμα]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Το $\int x\,(x+1)\,dx$ υπολογίζεται αμέσως, το $\int x\sqrt{x+1}\,dx$ όχι. Η ρίζα μάς εμποδίζει να κάνουμε τον πολλαπλασιασμό. Θα δούμε μια [αντικατάσταση](../substitution/index.qmd) που διώχνει τη ρίζα κάθε φορά που το υπόριζο είναι πρώτου βαθμού.
+
+## Θέτουμε t όλη τη ρίζα
+
+Αν η συνάρτηση περιέχει το $x$ και τη ρίζα $\sqrt[n]{px+q}$, με $p \neq 0$, θέτουμε
+
+$$
+t = \sqrt[n]{px+q}, \qquad x = \frac{t^n - q}{p}, \qquad dx = \frac{n\,t^{n-1}}{p}\,dt .
+$$
+
+Το $x$, η ρίζα και το $dx$ γράφονται όλα με ακέραιες δυνάμεις του $t$. Αν λοιπόν η αρχική παράσταση προκύπτει από το $x$ και τη ρίζα με τις τέσσερις πράξεις, το νέο ολοκλήρωμα έχει μέσα μόνο μια **ρητή συνάρτηση** του $t$.
+
+**Παράδειγμα 1.** Στο $\int x\sqrt{x+1}\,dx$ θέτουμε $t = \sqrt{x+1}$, οπότε $x = t^2 - 1$ και $dx = 2t\,dt$:
+
+$$
+\begin{aligned}
+\int x\sqrt{x+1}\,dx &= \int (t^2-1)\,t\cdot 2t\,dt = \int (2t^4 - 2t^2)\,dt \\
+&= \frac{2t^5}{5} - \frac{2t^3}{3} + c \\
+&= \frac25\sqrt{(x+1)^5} - \frac23\sqrt{(x+1)^3} + c .
+\end{aligned}
+$$
+
+**Παράδειγμα 2.** Στο $\int \frac{x^2}{\sqrt[3]{4-x}}\,dx$ θέτουμε $t = \sqrt[3]{4-x}$, οπότε $x = 4 - t^3$ και $dx = -3t^2\,dt$:
+
+$$
+\begin{aligned}
+\int \frac{x^2}{\sqrt[3]{4-x}}\,dx &= -3\int (4-t^3)^2\,t\,dt \\
+&= \int (-3t^7 + 24t^4 - 48t)\,dt \\
+&= -\frac{3t^8}{8} + \frac{24t^5}{5} - 24t^2 + c .
+\end{aligned}
+$$
+
+Το αρνητικό πρόσημο του $dx$ προέρχεται από το $-x$ στο υπόριζο και ξεχνιέται εύκολα.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: ∫ xʳ · ⁿ√(px + q) dx, βήμα βήμα
+:::
+
+```{ojs}
+//| echo: false
+// ∫ xʳ · (px + q)^(s/n) dx με t = ⁿ√(px + q). Κάθε όρος: [αριθμητής, παρονομαστής, δύναμη του t]
+radSolve = (r, n, p, q, s) => {
+  const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+  const fr = (a, b) => { const g = gcd(a, b) || 1, e = b < 0 ? -1 : 1; return [e * a / g, e * b / g]; };
+  const binom = [[1], [1, 1], [1, 2, 1]][r], base = p ** (r + 1), inner = [], result = [];
+  for (let j = r; j >= 0; j--) {
+    const top = n * binom[j] * (-q) ** (r - j), pw = n * j + n - 1 + s;
+    if (top === 0) continue;
+    inner.push([...fr(top, base), pw]);
+    result.push([...fr(top, base * (pw + 1)), pw + 1]);
+  }
+  return {k: fr(n, base), inner, result};
+}
+```
+
+```{ojs}
+//| echo: false
+viewof s1 = Inputs.radio([1, -1], {label: "η ρίζα", value: 1, format: v => v === 1 ? "πολλαπλασιάζει" : "διαιρεί"})
+viewof r1 = Inputs.range([0, 2], {step: 1, value: 1, label: "δύναμη του x"})
+viewof n1 = Inputs.range([2, 4], {step: 1, value: 2, label: "τάξη ρίζας n"})
+viewof p1 = Inputs.select([-2, -1, 1, 2], {label: "p", value: 1, format: v => String(v).replace("-", "−")})
+viewof q1 = Inputs.range([-4, 4], {step: 1, value: 1, label: "q"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const r = r1, n = n1, p = p1, q = q1, s = s1, S = radSolve(r, n, p, q, s), ab = Math.abs(p) === 1 ? "" : Math.abs(p);
+  const pw = (v, k) => k === 0 ? "" : k === 1 ? v : `${v}<sup>${k}</sup>`, root = ["√", "∛", "∜"][n - 2];
+  const join = ts => ts.map(([neg, b], i) => (i ? (neg ? " − " : " + ") : (neg ? "−" : "")) + b).join("");
+  const term = ([a, b, k]) => { const c = Math.abs(a), t = pw("t", k); return [a < 0, (c === 1 && t ? "" : c + (t ? " " : "")) + t + (b === 1 ? "" : " / " + b)]; };
+  const lin = p < 0 && q > 0 ? `${q} − ${ab}x` : (p < 0 ? "−" : "") + ab + "x" + (q ? (q > 0 ? " + " : " − ") + Math.abs(q) : "");
+  const rad = lin === "x" ? root + "x" : `${root}(${lin})`;
+  const f0 = s === 1 ? [pw("x", r), rad].filter(d => d).join(" · ") : `${pw("x", r) || "1"} / ${rad}`;
+  const tq = p > 0 ? pw("t", n) + (q ? (q > 0 ? " − " : " + ") + Math.abs(q) : "") : (q ? `${q < 0 ? "−" + -q : q} − ` : "−") + pw("t", n);
+  const xt = ab === "" ? tq : q === 0 ? `${tq} / ${ab}` : `(${tq}) / ${ab}`;
+  const poly = S.inner.length > 1 ? `(${join(S.inner.map(term))})` : join(S.inner.map(term));
+  const dom = n % 2 ? (s === 1 ? "όλοι οι πραγματικοί" : `${lin} ≠ 0`) : `${lin} ${s === 1 ? "≥" : ">"} 0`;
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>Πεδίο ορισμού</td><td>${dom}</td></tr>
+    <tr><td>Θέτουμε</td><td>t = ${rad}</td></tr>
+    <tr><td>Λύνουμε ως προς x</td><td>x = ${xt}</td></tr>
+    <tr><td>Διαφορικό</td><td>dx = ${join([term([...(d => [d[0], d[1]])(radSolve(0, n, p, 0, 1).k), n - 1])])} dt</td></tr>
+    <tr><td>Αντικαθιστούμε</td><td>∫ ${poly} dt</td></tr>
+    <tr><td>Ολοκληρώνουμε</td><td><b>${join(S.result.map(term))} + c</b></td></tr>`;
+  const head = html`<div style="font-size:1.2em;margin:8px 0"></div>`;
+  head.innerHTML = `∫ ${f0} dx`;
+  return html`<div>${head}${tb}<div class="ix-note">Στο τέλος αντικαθιστούμε πάλι το t με τη ρίζα.</div></div>`;
+}
+```
+:::
+
+Δοκιμάστε το $\int \frac{x^2}{\sqrt{2-x}}\,dx$ και το $\int x\sqrt[3]{x+1}\,dx$. Λύστε τα πρώτα στο χαρτί.
+
+## Δύο ρίζες διαφορετικής τάξης
+
+Αν εμφανίζονται και η $\sqrt[n]{px+q}$ και η $\sqrt[m]{px+q}$, η αντικατάσταση πρέπει να διώχνει και τις δύο μαζί. Θέτουμε $t = \sqrt[k]{px+q}$, όπου $k$ είναι το **ελάχιστο κοινό πολλαπλάσιο** των $n$ και $m$.
+
+Ο λόγος φαίνεται στην περίπτωση $x = t^k$, με $t > 0$. Τότε $\sqrt[n]{x} = t^{k/n}$, και ο εκθέτης είναι ακέραιος μόνο όταν το $n$ διαιρεί το $k$. Με άλλα λόγια, οι $k$ παράγοντες $t$ πρέπει να μοιράζονται σε $n$ ίσες ομάδες, αλλά και σε $m$ ίσες ομάδες.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: ποιο k διώχνει και τις δύο ρίζες;
+:::
+
+```{ojs}
+//| echo: false
+viewof n2 = Inputs.range([2, 6], {step: 1, value: 2, label: "n"})
+viewof m2 = Inputs.range([2, 6], {step: 1, value: 3, label: "m"})
+viewof k2 = Inputs.range([1, 30], {step: 1, value: 4, label: "εκθέτης k"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const n = n2, m = m2, k = k2, sup = d => ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶"][d], rt = d => (d === 2 ? "" : sup(d)) + "√x";
+  const gcd = (a, b) => b ? gcd(b, a % b) : a, L = n * m / gcd(n, m), ok = k % L === 0;
+  const W = 340, c = Math.min(26, W / k), g = d3.create("svg").attr("viewBox", `0 0 ${W} 112`).style("width", "100%").style("max-width", W + "px");
+  const cols = ["#4e79a7", "#f28e2b"];
+  [n, m].forEach((d, row) => {
+    const each = Math.floor(k / d), y = row * 56;
+    g.append("text").attr("x", 0).attr("y", y + 13).attr("font-size", 15).attr("fill", "#33415c").text(`${rt(d)}: ${d} ίσες ομάδες`);
+    // k παράγοντες t σε d ίσες ομάδες, κόκκινοι όσοι περισσεύουν
+    d3.range(k).forEach(i => {
+      const gr = Math.floor(i / each), left = each === 0 || gr >= d;
+      g.append("rect").attr("x", i * c + 1).attr("y", y + 20).attr("width", c - 2).attr("height", 24).attr("rx", 2)
+        .attr("fill", left ? "#c62828" : cols[row]).attr("opacity", left ? 0.85 : gr % 2 ? 0.45 : 1);
+    });
+  });
+  const cell = d => k % d === 0 ? `<b class="ix-ok">✓</b> t${k / d === 1 ? "" : `<sup>${k / d}</sup>`}` : `<b class="ix-no">✗</b> t<sup>${k}/${d}</sup>`;
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>${rt(n)}</td><td>${cell(n)}</td></tr><tr><td>${rt(m)}</td><td>${cell(m)}</td></tr>`;
+  const P = e => e === 0 ? "1" : e === 1 ? "t" : `t<sup>${e}</sup>`, lo = Math.min(k / n, k / m), d = Math.abs(k / n - k / m), up = k - 1 - lo;
+  const nt = html`<div style="margin-top:6px"></div>`;
+  nt.innerHTML = !ok ? "Μένει κλασματικός εκθέτης. Δοκιμάστε άλλο k." : (k === L ? "Έφυγαν και οι δύο ρίζες, με τον μικρότερο δυνατό εκθέτη." : `Έφυγαν και οι δύο ρίζες, αλλά αρκεί το k = ${L}.`) + `<br>∫ dx / (${rt(n)} + ${rt(m)}) = ` + (d === 0 ? `${k % 2 ? k + "/2" : k / 2} ∫ ${P(up)} dt` : `${k} ∫ ${P(up)} / (${P(d)} + 1) dt`);
+  return html`<div>${g.node()}${tb}${nt}</div>`;
+}
+```
+:::
+
+**Παράδειγμα 3.** Στο επόμενο ολοκλήρωμα, με $x > 0$, έχουμε ρίζες τάξης $2$ και $3$. Θέτουμε $x = t^6$, οπότε $\sqrt x = t^3$, $\sqrt[3]{x} = t^2$, $\sqrt[3]{x^2} = t^4$ και $dx = 6t^5\,dt$:
+
+$$
+\begin{aligned}
+\int \frac{\sqrt[3]{x} - \sqrt[3]{x^2}}{\sqrt x + \sqrt[3]{x}}\,dx &= \int \frac{t^2 - t^4}{t^3 + t^2}\cdot 6t^5\,dt \\
+&= \int \frac{(1-t)(1+t)}{t + 1}\cdot 6t^5\,dt \\
+&= \int (6t^5 - 6t^6)\,dt = t^6 - \frac{6t^7}{7} + c \\
+&= x - \frac67\,x\sqrt[6]{x} + c .
+\end{aligned}
+$$
+
+## Πότε δεν χρειάζεται ή δεν αρκεί
+
+- Στο $\int x\sqrt{x^2+1}\,dx$ το υπόριζο είναι δευτέρου βαθμού, αλλά το $x\,dx$ είναι σχεδόν το διαφορικό του. Αρκεί η $u = x^2 + 1$.
+- Στο $\int \sqrt{x^2+1}\,dx$ δεν υπάρχει το $x$ απέξω. Εκεί χρειάζεται [τριγωνομετρική ή υπερβολική αντικατάσταση](../trig-hyperbolic-substitution/index.qmd).
+
+## Στην R
+
+Η κυβική ρίζα ορίζεται και για αρνητικούς αριθμούς, αλλά η R δεν δίνει το αποτέλεσμα που περιμένουμε από το `x^(1/3)`. Γι' αυτό γράφουμε δική μας συνάρτηση:
+
+```{r}
+#| label: cube-root
+(-8)^(1 / 3)
+cbrt <- function(x) sign(x) * abs(x)^(1 / 3)
+cbrt(-8)
+```
+
+Με αυτήν ελέγχουμε το $\int x\sqrt[3]{x+1}\,dx = \frac{3t^7}{7} - \frac{3t^4}{4} + c$, όπου $t = \sqrt[3]{x+1}$, στο διάστημα $[-2, 0]$. Εκεί το υπόριζο αλλάζει πρόσημο:
+
+```{r}
+#| label: check
+F <- function(x) { t <- cbrt(x + 1); 3 * t^7 / 7 - 3 * t^4 / 4 }
+c(formula   = F(0) - F(-2),
+  numerical = integrate(function(x) x * cbrt(x + 1), -2, 0)$value)
+```
+
+Η ακριβής τιμή είναι $\frac67$.
+
+## Σύνοψη
+
+- Για ρίζα $\sqrt[n]{px+q}$ θέτουμε $t$ όλη τη ρίζα, λύνουμε ως προς $x$ και υπολογίζουμε το $dx$.
+- Για δύο ρίζες τάξης $n$ και $m$ του ίδιου υπόριζου η τάξη του $t$ είναι το ΕΚΠ των $n$ και $m$.
+- Το αποτέλεσμα είναι ολοκλήρωμα ρητής συνάρτησης του $t$.
+- Αν το υπόριζο δεν είναι πρώτου βαθμού, εξετάζουμε πρώτα άλλη αντικατάσταση.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Αν t = √(3x + 2), τότε το dx είναι:", opts: ["2t dt", "(2/3) t dt", "(3/2) t dt"], ans: 1,
+     why: "x = (t² − 2)/3, άρα dx = (2t/3) dt."},
+    {q: "Στο ολοκλήρωμα εμφανίζονται οι ⁴√x και ⁶√x. Ποιο είναι το μικρότερο k ώστε η x = tᵏ να διώχνει και τις δύο;", opts: ["10", "12", "24"], ans: 1,
+     why: "ΕΚΠ(4, 6) = 12. Το 24 δουλεύει επίσης, αλλά δίνει μεγαλύτερες δυνάμεις."},
+    {q: "Για το ∫ x √(x² + 1) dx, η πιο απλή επιλογή είναι:", opts: ["u = x² + 1", "x = t² − 1", "x = t⁶"], ans: 0,
+     why: "Το x dx είναι, εκτός από μια σταθερά, το διαφορικό του x² + 1. Το υπόριζο δεν είναι πρώτου βαθμού."},
+    {q: "Με t = √x, το ∫ √x / (1 + x) dx είναι ίσο με:", opts: ["ln(1 + √x) + c", "arctan√x + c", "2√x − 2 arctan√x + c"], ans: 2,
+     why: "Γίνεται ∫ 2t²/(1 + t²) dt = ∫ (2 − 2/(1 + t²)) dt."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Υπολογίστε το $\displaystyle\int \frac{dx}{\sqrt x + \sqrt[3]{x}}$, για $x > 0$.
+
+**3.** Υπολογίστε το $\displaystyle\int \frac{x^2}{\sqrt[3]{x^3+5}}\,dx$. Γιατί εδώ δεν εφαρμόζεται ο κανόνας του άρθρου;
+
+**4.** Βρείτε το πεδίο ορισμού της $\dfrac{\sqrt{1-x}}{\sqrt x}$ και υπολογίστε το ολοκλήρωμά της.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Με $x = t^6$ και διαίρεση πολυωνύμων:
+$$
+\begin{aligned}
+\int \frac{6t^5}{t^3+t^2}\,dt &= 6\int \frac{t^3}{t+1}\,dt \\
+&= 6\int \left(t^2 - t + 1 - \frac{1}{t+1}\right)dt \\
+&= 2t^3 - 3t^2 + 6t - 6\ln(t+1) + c .
+\end{aligned}
+$$
+Άρα το ολοκλήρωμα είναι $2\sqrt x - 3\sqrt[3]{x} + 6\sqrt[6]{x} - 6\ln\left(1+\sqrt[6]{x}\right) + c$.
+3. Το υπόριζο $x^3 + 5$ είναι τρίτου βαθμού, όχι πρώτου. Το $x^2\,dx$ όμως είναι το $\frac13$ του διαφορικού του, οπότε με $u = x^3 + 5$ βρίσκουμε
+$$\frac13\int u^{-1/3}\,du = \frac12\,u^{2/3} + c = \frac12\sqrt[3]{(x^3+5)^2} + c .$$
+4. Πρέπει $0 < x \le 1$. Με $t = \sqrt x$ έχουμε $dx = 2t\,dt$ και
+$$
+\begin{aligned}
+\int \frac{\sqrt{1-t^2}}{t}\,2t\,dt &= 2\int \sqrt{1-t^2}\,dt \\
+&= t\sqrt{1-t^2} + \arcsin t + c \\
+&= \sqrt{x(1-x)} + \arcsin\sqrt x + c .
+\end{aligned}
+$$
+Έμεινε μια δεύτερη ρίζα, που φεύγει με $t = \sin\theta$.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Απλά κλάσματα.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
