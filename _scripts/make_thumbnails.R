@@ -89,6 +89,17 @@ thumbs[["antiderivative-dx"]] <- function() {
   lines(x, x^2 / 2 - 0.25, col = col["orange"], lwd = 12)
 }
 
+thumbs[["integration-by-parts"]] <- function() {
+  # το ορθογώνιο f·g χωρισμένο από την καμπύλη (g, f) = (eᵗ, t)
+  axes(c(-0.3, 4.3), c(-0.25, 1.75))
+  t <- seq(0, 1.4, length.out = 300); g <- exp(t); b <- max(g)
+  polygon(c(g, b, 1), c(t, 0, 0), col = a(col["blue"], 0.45), border = NA)
+  polygon(c(g, 0, 0, 1), c(t, 1.4, 0, 0), col = a(col["orange"], 0.45), border = NA)
+  rect(0, 0, b, 1.4, border = ink, lwd = 6, lty = 2)
+  lines(g, t, col = ink, lwd = 11)
+  points(b, 1.4, pch = 21, cex = 3.6, bg = col["orange"], col = "white", lwd = 3)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

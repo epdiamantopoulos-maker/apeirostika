@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:300px;font-size:120px;white-space:nowrap">∫ <span class="m">x e<sup>x</sup></span> d<span class="m">x</span></div>
+  <div class="mid" id="q1" style="top:500px">Κανόνας γινομένου δεν υπάρχει.</div>
+  <div class="mid" id="q2" style="top:760px">Υπάρχει όμως ένα <span class="hl"><b>ορθογώνιο</b></span>.</div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" id="a0" style="top:240px">Πλευρές <span class="m">x</span> και <span class="m">e<sup>x</sup></span></div>
+  <svg id="g" width="1080" height="500" style="position:absolute;left:0;top:360px"></svg>
+  <div class="mid" id="a1" style="top:890px"><span class="blue"><b>Μπλε</b></span>: ∫ <span class="m">x e<sup>x</sup></span> d<span class="m">x</span>, αυτό που ψάχνουμε</div>
+  <div class="mid" id="a2" style="top:1050px"><span class="hl"><b>Πορτοκαλί</b></span>: ∫ <span class="m">e<sup>x</sup></span> d<span class="m">x</span>, εύκολο</div>
+  <div class="mid" id="a3" style="top:1190px">Αφαιρούμε το πορτοκαλί.</div>
+</div>
+<div class="scene" id="s3">
+  <div class="mid" id="r1" style="top:300px;font-size:70px;white-space:nowrap">∫ <span class="m">x e<sup>x</sup></span> d<span class="m">x</span> =</div>
+  <div class="mid" id="r2" style="top:430px;font-size:70px;white-space:nowrap"><span class="m">x e<sup>x</sup></span> − ∫ <span class="m">e<sup>x</sup></span> d<span class="m">x</span> =</div>
+  <div class="big hl" id="r3" style="top:570px;font-size:92px;white-space:nowrap"><span class="m">x e<sup>x</sup></span> − <span class="m">e<sup>x</sup></span> + <span class="m">c</span></div>
+  <div class="mid" id="r4" style="top:800px">Αυτή είναι η ολοκλήρωση <b>κατά παράγοντες</b>:</div>
+  <div class="mid" id="r5" style="top:980px;font-size:72px;white-space:nowrap">∫ <span class="m">f</span> d<span class="m">g</span> = <span class="m">f g</span> − ∫ <span class="m">g</span> d<span class="m">f</span></div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Ολοκλήρωση κατά παράγοντες, με διαδραστικό:");
+// οριζόντια eᵗ, κατακόρυφα t, ίσες κλίμακες
+const s = 185, X = u => 110 + s * u, Y = v => 380 - s * v, TM = 1.4;
+$("g").innerHTML = `<path id="bl" fill="#4e79a7" opacity="0.5"/><path id="or" fill="#f28e2b" opacity="0.5"/>
+  <line x1="80" x2="930" y1="${Y(0)}" y2="${Y(0)}" stroke="#9db3b0" stroke-width="3"/><line x1="${X(0)}" x2="${X(0)}" y1="60" y2="420" stroke="#9db3b0" stroke-width="3"/>
+  <rect id="re" fill="none" stroke="#17302e" stroke-width="5" stroke-dasharray="14,10"/><path id="cv" fill="none" stroke="#17302e" stroke-width="8"/><circle id="po" r="15" fill="#f28e2b" stroke="#fff" stroke-width="5"/>`;
+function draw(x) {
+  const c = Array.from({length: 81}, (_, i) => { const t = x * i / 80; return X(Math.exp(t)).toFixed(1) + "," + Y(t).toFixed(1); }).join("L"), G = Math.exp(x);
+  $("cv").setAttribute("d", "M" + c);
+  $("bl").setAttribute("d", `M${c}L${X(G)},${Y(0)}L${X(1)},${Y(0)}Z`);
+  $("or").setAttribute("d", `M${c}L${X(0)},${Y(x)}L${X(0)},${Y(0)}L${X(1)},${Y(0)}Z`);
+  const r = $("re"); r.setAttribute("x", X(0)); r.setAttribute("y", Y(x)); r.setAttribute("width", X(G) - X(0)); r.setAttribute("height", Y(0) - Y(x));
+  $("po").setAttribute("cx", X(G)); $("po").setAttribute("cy", Y(x));
+}
+const scenes = [["s1", 0, 6.8], ["s2", 6.8, 18], ["s3", 18, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  $("q1").style.opacity = fadeIn(t, 1.6); $("q2").style.opacity = fadeIn(t, 4.6);
+  draw(lerp(0.15, TM, ease((t - 7.4) / 3.2)));
+  $("bl").style.opacity = 0.12 + 0.45 * fadeIn(t, 10.8); $("or").style.opacity = 0.12 + 0.45 * fadeIn(t, 13);
+  $("a1").style.opacity = fadeIn(t, 10.8); $("a2").style.opacity = fadeIn(t, 13); $("a3").style.opacity = fadeIn(t, 15.2);
+  [["r1", 18.3], ["r2", 19], ["r3", 20.2], ["r4", 22], ["r5", 23.2]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>

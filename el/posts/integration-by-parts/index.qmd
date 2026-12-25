@@ -1,0 +1,280 @@
+---
+title: "Ολοκλήρωση κατά παράγοντες"
+description: "Ο κανόνας του γινομένου διαβασμένος ανάποδα: από πού προκύπτει ο τύπος, πώς φαίνεται σε ένα ορθογώνιο, και πώς διαλέγουμε ποια συνάρτηση θα παραγωγίσουμε."
+date: 2027-02-03
+image: thumbnail.png
+categories: [Αόριστο ολοκλήρωμα, R, Διαδραστικό]
+keywords: [ολοκλήρωση κατά παράγοντες, παραγοντική ολοκλήρωση, ολοκλήρωμα ln x, ολοκλήρωμα x eˣ, ολοκλήρωμα eˣ cos x, αόριστο ολοκλήρωμα]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Στο [προηγούμενο άρθρο](../antiderivative-dx/index.qmd) είδαμε ότι το ολοκλήρωμα ενός γινομένου **δεν** είναι το γινόμενο των ολοκληρωμάτων. Πώς υπολογίζουμε τότε το $\int x e^x\,dx$;
+
+Για τις παραγώγους υπάρχει κανόνας γινομένου. Αν τον διαβάσουμε ανάποδα, παίρνουμε έναν τύπο που δεν υπολογίζει το ολοκλήρωμα αμέσως, αλλά το ανταλλάσσει με ένα άλλο. Η τέχνη είναι να κερδίζουμε από την ανταλλαγή.
+
+## Ο τύπος
+
+Αν οι $f$ και $g$ έχουν συνεχείς παραγώγους σε ένα διάστημα, τότε $(f g)' = f' g + f g'$. Λύνουμε ως προς $f g'$ και ολοκληρώνουμε:
+
+$$
+\int f(x)\,g'(x)\,dx = f(x)\,g(x) - \int f'(x)\,g(x)\,dx .
+$$
+
+Με διαφορικά ο τύπος γίνεται πιο σύντομος:
+
+$$
+\int f\,dg = f g - \int g\,df .
+$$
+
+Για το $\int x e^x\,dx$ επιλέγουμε $f(x) = x$ και $g'(x) = e^x$, οπότε $f'(x) = 1$ και $g(x) = e^x$:
+
+$$
+\int x e^x\,dx = x e^x - \int e^x\,dx = x e^x - e^x + c .
+$$
+
+## Δοκιμάστε το: ο τύπος σε ένα ορθογώνιο
+
+Βάζουμε στον οριζόντιο άξονα το $g$ και στον κατακόρυφο το $f$. Καθώς μεγαλώνει το $x$, το σημείο $(g, f)$ διαγράφει μια καμπύλη που χωρίζει το ορθογώνιο με πλευρές $f$ και $g$ σε δύο μέρη.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δύο εμβαδά που συμπληρώνουν ένα ορθογώνιο
+:::
+
+```{ojs}
+//| echo: false
+viewof f1 = Inputs.radio(["x eˣ", "x cos x"], {label: "ολοκλήρωμα", value: "x eˣ"})
+viewof x1 = Inputs.range([0.1, 1.5], {step: 0.05, value: 1.2, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const ex = f1 === "x eˣ", gg = ex ? Math.exp : Math.sin, G = gg(x1);
+  // ίσες κλίμακες στους δύο άξονες
+  const s = ex ? 92 : 165, W = s * (ex ? 4.75 : 1.35), H = s * 1.75, X = v => s * (v + 0.15), Y = v => H - s * (v + 0.13);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  const ts = (p, q) => d3.range(0, 121).map(i => p + (q - p) * i / 120), line = d3.line().x(d => X(d[0])).y(d => Y(d[1]));
+  const arc = ts(0, x1).map(t => [gg(t), t]);
+  g.append("path").attr("d", line([...arc, [G, 0], [gg(0), 0]]) + "Z").attr("fill", "#4e79a7").attr("opacity", 0.4);
+  g.append("path").attr("d", line([...arc, [0, x1], [0, 0], [gg(0), 0]]) + "Z").attr("fill", "#f28e2b").attr("opacity", 0.4);
+  g.append("path").attr("d", line(ts(0, 1.5).map(t => [gg(t), t]))).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.5);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#999");
+  g.append("line").attr("y1", 0).attr("y2", H).attr("x1", X(0)).attr("x2", X(0)).attr("stroke", "#999");
+  g.append("rect").attr("x", X(0)).attr("y", Y(x1)).attr("width", s * G).attr("height", s * x1).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 1.5).attr("stroke-dasharray", "5,4");
+  g.append("circle").attr("cx", X(G)).attr("cy", Y(x1)).attr("r", 5.5).attr("fill", "#33415c").attr("stroke", "#fff").attr("stroke-width", 1.5);
+  const B = ex ? G - 1 : 1 - Math.cos(x1), A = x1 * G - B, n = ex ? "e<sup>x</sup>" : "sin x";
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>ορθογώνιο: x · ${n}</td><td><b>${num(x1 * G, 3)}</b></td></tr>
+    <tr><td><b style="color:#4e79a7">μπλε</b>: ∫ f dg</td><td>${num(A, 3)}</td></tr>
+    <tr><td><b style="color:#c0702a">πορτοκαλί</b>: ∫ g df</td><td>${num(B, 3)}</td></tr>`;
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = `Οριζόντια g = ${n}, κατακόρυφα f = x.`;
+  return html`<div class="ix-row"><div style="flex:${ex ? "1 1 300px" : "0 1 225px"}">${g.node()}</div><div style="flex:1 1 220px">${tb}${nt}</div></div>`;
+}
+```
+:::
+
+Το μπλε εμβαδόν είναι το $\int f\,dg$, το πορτοκαλί είναι το $\int g\,df$, και μαζί δίνουν το γινόμενο $f g$. Αν το ένα είναι δύσκολο και το άλλο εύκολο, υπολογίζουμε το εύκολο και το αφαιρούμε από το ορθογώνιο.
+
+## Ποια συνάρτηση παραγωγίζουμε;
+
+Ο τύπος ισχύει με όποια επιλογή κι αν κάνουμε, αλλά δεν βοηθά πάντα. Δοκιμάστε και τις δύο επιλογές σε κάθε ολοκλήρωμα.
+
+::: {.ix-panel}
+::: {.ix-title}
+Διαλέξτε f και g′
+:::
+
+```{ojs}
+//| echo: false
+// για κάθε ολοκλήρωμα: οι δύο επιλογές [f, g′], τι προκύπτει, και η κρίση (1 απλούστερο, 0 αδιέξοδο, 2 κύκλος)
+cases2 = [
+  {name: "∫ x eˣ dx", opts: [
+    {f: "x", dg: "e<sup>x</sup>", res: "x e<sup>x</sup> − ∫ e<sup>x</sup> dx", v: 1, why: "Το x έγινε 1. Το νέο ολοκλήρωμα είναι άμεσο."},
+    {f: "e<sup>x</sup>", dg: "x", res: "½ x² e<sup>x</sup> − ∫ ½ x² e<sup>x</sup> dx", v: 0, why: "Η δύναμη μεγάλωσε. Το νέο ολοκλήρωμα είναι δυσκολότερο από το αρχικό."}]},
+  {name: "∫ x sin x dx", opts: [
+    {f: "sin x", dg: "x", res: "½ x² sin x − ∫ ½ x² cos x dx", v: 0, why: "Η δύναμη μεγάλωσε από x σε x²."},
+    {f: "x", dg: "sin x", res: "−x cos x + ∫ cos x dx", v: 1, why: "Το x έγινε 1 και μένει το ολοκλήρωμα του συνημιτόνου."}]},
+  {name: "∫ x² ln x dx", opts: [
+    {f: "x²", dg: "ln x", res: "x² G(x) − ∫ 2x G(x) dx, &nbsp; G = ∫ ln x dx", v: 0, why: "Πρέπει να ξέρουμε ήδη το ολοκλήρωμα του λογαρίθμου, και η δύναμη δεν βοηθά."},
+    {f: "ln x", dg: "x²", res: "⅓ x³ ln x − ∫ ⅓ x² dx", v: 1, why: "Ο λογάριθμος χάθηκε με την παραγώγιση, και έμεινε μια δύναμη."}]},
+  {name: "∫ ln x dx", opts: [
+    {f: "ln x", dg: "1", res: "x ln x − ∫ 1 dx", v: 1, why: "Γράψαμε ln x = ln x · 1. Ο λογάριθμος χάθηκε."},
+    {f: "1", dg: "ln x", res: "∫ ln x dx − ∫ 0 dx", v: 0, why: "Για να βρούμε την g χρειαζόμαστε το ολοκλήρωμα που ψάχνουμε."}]},
+  {name: "∫ eˣ cos x dx", opts: [
+    {f: "e<sup>x</sup>", dg: "cos x", res: "e<sup>x</sup> sin x − ∫ e<sup>x</sup> sin x dx", v: 2, why: "Το νέο ολοκλήρωμα είναι του ίδιου είδους, ούτε απλούστερο ούτε δυσκολότερο. Εφαρμόζουμε τον τύπο δεύτερη φορά, με το ίδιο είδος επιλογής."},
+    {f: "cos x", dg: "e<sup>x</sup>", res: "e<sup>x</sup> cos x + ∫ e<sup>x</sup> sin x dx", v: 2, why: "Το νέο ολοκλήρωμα είναι του ίδιου είδους, ούτε απλούστερο ούτε δυσκολότερο. Εφαρμόζουμε τον τύπο δεύτερη φορά, με το ίδιο είδος επιλογής."}]}
+]
+viewof q2 = Inputs.select(d3.range(cases2.length), {label: "ολοκλήρωμα", format: i => cases2[i].name})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases2[q2], out = html`<div style="margin-top:10px"></div>`, row = html`<div style="display:flex;flex-wrap:wrap;gap:8px"></div>`;
+  const btns = c.opts.map(o => {
+    const b = html`<button type="button" class="ix-btn" style="padding:6px 12px;border:1px solid #4e79a7;border-radius:6px;background:#fff;color:#2f5d8a;cursor:pointer"></button>`;
+    b.innerHTML = `f = ${o.f}, &nbsp; g′ = ${o.dg}`;
+    b.onclick = () => {
+      btns.forEach(z => { z.style.outline = ""; });
+      b.style.outline = "3px solid #1f6f6b";
+      out.innerHTML = `<div style="font-size:1.1em;margin-bottom:4px">${o.res}</div><div>${o.v === 0 ? '<b class="ix-no">✗</b>' : o.v === 1 ? '<b class="ix-ok">✓</b>' : '<b style="color:#c0702a">↻</b>'} ${o.why}</div>`;
+    };
+    row.append(b);
+    return b;
+  });
+  return html`<div><div style="margin:6px 0">Ποια συνάρτηση θα παραγωγίσετε (f) και ποια θα ολοκληρώσετε (g′);</div>${row}${out}</div>`;
+}
+```
+:::
+
+Παραγωγίζουμε λοιπόν αυτή που απλοποιείται με την παραγώγιση, με την προϋπόθεση ότι ξέρουμε να ολοκληρώσουμε την άλλη. Για $p(x)$ πολυώνυμο και $k \ne 0$:
+
+| Ολοκλήρωμα | Επιλογή | Τι συμβαίνει |
+|---|---|---|
+| $\int p(x)\,e^{kx}\,dx$ | $f = p(x)$ | ο βαθμός πέφτει κατά $1$ κάθε φορά |
+| $\int p(x)\sin kx\,dx$, $\int p(x)\cos kx\,dx$ | $f = p(x)$ | ο βαθμός πέφτει κατά $1$ κάθε φορά |
+| $\int x^n \ln x\,dx$, $n \ne -1$ | $f = \ln x$ | ο λογάριθμος εξαφανίζεται |
+| $\int e^{kx}\cos mx\,dx$, $\int e^{kx}\sin mx\,dx$ | οποιαδήποτε | επιστρέφουμε στο αρχικό |
+
+## Τρία παραδείγματα
+
+**Δύο φορές ο ίδιος τύπος.** Στο $\int x^2 e^{3x}\,dx$ το πολυώνυμο έχει βαθμό $2$, άρα χρειάζονται δύο βήματα:
+
+$$
+\int x^2 e^{3x}\,dx = \frac{x^2 e^{3x}}{3} - \frac23 \int x e^{3x}\,dx
+= \frac{x^2 e^{3x}}{3} - \frac23\left(\frac{x e^{3x}}{3} - \frac{e^{3x}}{9}\right) + c .
+$$
+
+Μετά τις πράξεις βρίσκουμε $e^{3x}\left(\dfrac{x^2}{3} - \dfrac{2x}{9} + \dfrac{2}{27}\right) + c$.
+
+**Λογάριθμος.** Για $x > 0$, με $f(x) = \ln x$ και $g'(x) = x^2$:
+
+$$
+\int x^2 \ln x\,dx = \frac{x^3}{3}\ln x - \int \frac{x^3}{3}\cdot\frac1x\,dx = \frac{x^3}{3}\ln x - \frac{x^3}{9} + c .
+$$
+
+**Ο κύκλος.** Έστω $I = \int e^x\cos x\,dx$. Εφαρμόζουμε τον τύπο δύο φορές, παραγωγίζοντας και τις δύο φορές την $e^x$:
+
+$$
+\begin{aligned}
+I &= e^x \sin x - \int e^x \sin x\,dx \\
+&= e^x \sin x - \left(-e^x\cos x + \int e^x\cos x\,dx\right) \\
+&= e^x(\sin x + \cos x) - I .
+\end{aligned}
+$$
+
+Το ζητούμενο εμφανίστηκε ξανά, με αντίθετο πρόσημο. Λύνουμε την εξίσωση ως προς $I$:
+
+$$
+\int e^x\cos x\,dx = \frac{e^x(\sin x + \cos x)}{2} + c .
+$$
+
+Προσοχή: αν στο δεύτερο βήμα αλλάξουμε επιλογή και παραγωγίσουμε την $\sin x$, αναιρούμε το πρώτο βήμα και καταλήγουμε στο $I = I$. Είναι σωστό, αλλά άχρηστο.
+
+## Στην R
+
+Ελέγχουμε δύο αποτελέσματα με παραγώγιση:
+
+```{r}
+#| label: check
+x <- c(0.5, 1, 2)
+F <- quote(exp(3 * x) * (x^2 / 3 - 2 * x / 9 + 2 / 27))
+rbind(derivative = eval(D(F, "x")), f = x^2 * exp(3 * x))
+F <- quote(exp(x) * (sin(x) + cos(x)) / 2)
+rbind(derivative = eval(D(F, "x")), f = exp(x) * cos(x))
+```
+
+Στο $\int x^5 e^x\,dx$ θα χρειάζονταν πέντε βήματα, αλλά έχουν κανονικότητα: κάθε φορά παραγωγίζουμε το πολυώνυμο και αλλάζουμε πρόσημο. Το αποτέλεσμα είναι $e^x(p - p' + p'' - \dots) + c$, και οι συντελεστές υπολογίζονται με μία εντολή:
+
+```{r}
+#| label: repeated
+k <- c(1, cumprod(-(5:1)))
+k
+F <- function(x) exp(x) * sum(k * x^(5:0))
+c(by_parts = F(1) - F(0),
+  numeric = integrate(function(x) x^5 * exp(x), 0, 1)$value)
+```
+
+Δηλαδή
+
+$$
+\int x^5 e^x\,dx = e^x(x^5 - 5x^4 + 20x^3 - 60x^2 + 120x - 120) + c .
+$$
+
+## Σύνοψη
+
+- $\int f g'\,dx = f g - \int f' g\,dx$: ο κανόνας του γινομένου διαβασμένος ανάποδα.
+- Παραγωγίζουμε τη συνάρτηση που απλοποιείται: το πολυώνυμο δίπλα σε εκθετική ή τριγωνομετρική, τον λογάριθμο δίπλα σε δύναμη.
+- Με $g'(x) = 1$ ο τύπος δίνει και ολοκληρώματα μίας μόνο συνάρτησης, όπως το $\int \ln x\,dx = x\ln x - x + c$.
+- Αν επιστρέψουμε στο αρχικό ολοκλήρωμα, λύνουμε ως προς αυτό.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Ποιος είναι ο τύπος της ολοκλήρωσης κατά παράγοντες;", opts: ["∫ f g′ dx = f g + ∫ f′ g dx", "∫ f g′ dx = f g − ∫ f′ g dx", "∫ f g′ dx = f′ g′ − ∫ f g dx", "∫ f g′ dx = f g′ − ∫ f′ g dx"], ans: 1,
+     why: "Προκύπτει από την (f g)′ = f′ g + f g′, αν λύσουμε ως προς f g′ και ολοκληρώσουμε."},
+    {q: "Στο ∫ x ln x dx, ποια συνάρτηση συμφέρει να παραγωγίσουμε;", opts: ["Την x", "Την ln x"], ans: 1,
+     why: "Με f = ln x παίρνουμε ½ x² ln x − ∫ ½ x dx, που είναι άμεσο."},
+    {q: "Πόσο είναι το ∫ ln x dx, για x > 0;", opts: ["1/x + c", "x ln x + c", "x ln x − x + c", "½ (ln x)² + c"], ans: 2,
+     why: "Έλεγχος: (x ln x − x)′ = ln x + 1 − 1 = ln x. Η 1/x είναι η παράγωγος, όχι η παράγουσα."},
+    {q: "Πόσες φορές χρειάζεται ο τύπος για το ∫ x³ eˣ dx;", opts: ["Μία", "Δύο", "Τρεις"], ans: 2,
+     why: "Κάθε εφαρμογή ρίχνει τον βαθμό του πολυωνύμου κατά 1: x³, x², x, σταθερά."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Υπολογίστε τα $\displaystyle\int x\cos x\,dx$ και $\displaystyle\int x\sin x\,dx$.
+
+**3.** Υπολογίστε το $\displaystyle\int \arctan x\,dx$.
+
+**4.** Αν η $f$ έχει συνεχή παράγωγο, δείξτε ότι $\displaystyle\int f(x)\,f'(x)\,dx = \frac{f^2(x)}{2} + c$, με ολοκλήρωση κατά παράγοντες.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Με $f(x) = x$ και στα δύο: $\displaystyle\int x\cos x\,dx = x\sin x - \int \sin x\,dx = x\sin x + \cos x + c$ και $\displaystyle\int x\sin x\,dx = -x\cos x + \int\cos x\,dx = -x\cos x + \sin x + c$.
+3. Με $g'(x) = 1$:
+$$\int \arctan x\,dx = x\arctan x - \int \frac{x}{1 + x^2}\,dx = x\arctan x - \frac12\ln(1 + x^2) + c .$$
+Στο τελευταίο βήμα χρησιμοποιήσαμε ότι $x\,dx = \frac12\,d(1 + x^2)$.
+4. Έστω $I = \int f f'\,dx$. Με $g = f$ ο τύπος δίνει $I = f^2 - \int f' f\,dx = f^2 - I$, άρα $2I = f^2$, αν αγνοήσουμε μια σταθερά. Αλλιώς, με διαφορικό: $\int f\,df = \dfrac{f^2}{2} + c$.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Αντικατάσταση.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
