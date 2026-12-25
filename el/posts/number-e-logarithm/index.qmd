@@ -1,0 +1,315 @@
+---
+title: "Ο αριθμός e και ο λογάριθμος"
+description: "Από τον ανατοκισμό στο όριο (1 + 1/n)ⁿ, και από εκεί στις παραγώγους των ln x και eˣ. Γιατί ο e είναι η «φυσική» βάση, με αποδείξεις, διαδραστικά παραδείγματα και R."
+date: 2027-01-20
+image: thumbnail.png
+categories: [Αντίστροφες και υπερβολικές, R, Διαδραστικό]
+keywords: [αριθμός e, εκθετική συνάρτηση, φυσικός λογάριθμος, παράγωγος ln x, παράγωγος eˣ, ανατοκισμός, όριο (1+1/n)ⁿ]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+fmt <- function(x, d = 2) sub("-", "−", formatC(x, format = "f", digits = d, decimal.mark = ","), fixed = TRUE)
+tex <- function(x, d = 2) sub(",", "{,}", fmt(x, d), fixed = TRUE)
+```
+
+Καταθέτετε 1 € σε μια φανταστική τράπεζα που δίνει τόκο 100% τον χρόνο. Στο τέλος του έτους έχετε 2 €. Αν όμως ο τόκος προστίθεται σε δύο δόσεις, 50% κάθε εξάμηνο, η δεύτερη δόση υπολογίζεται και πάνω στον πρώτο τόκο, οπότε έχετε $1{,}5^2 = 2{,}25$ €. Με μηνιαίες δόσεις φτάνετε στα `r fmt((1 + 1/12)^12)` €.
+
+Αν ο τόκος προστίθεται κάθε δευτερόλεπτο, θα γίνετε πλούσιοι;
+
+## Ο ορισμός του e
+
+Με $n$ δόσεις, το ποσό στο τέλος του έτους είναι $\left(1 + \frac1n\right)^n$. Όσο μεγαλώνει το $n$, ο εκθέτης μεγαλώνει, αλλά η βάση πλησιάζει το $1$. Αποδεικνύεται ότι η ακολουθία αυτή είναι αύξουσα και φραγμένη, άρα έχει όριο. Το όριο αυτό το ονομάζουμε $e$:
+
+$$
+e = \lim_{n \to +\infty} \left(1 + \frac1n\right)^n \approx 2{,}71828 .
+$$
+
+Δεν θα γίνετε λοιπόν πλούσιοι. Όσο συχνά κι αν προστίθεται ο τόκος, το ποσό δεν φτάνει ποτέ τα `r fmt(exp(1))` €.
+
+## Δοκιμάστε το: όλο και πιο συχνός ανατοκισμός
+
+Αυξήστε το $n$ και παρακολουθήστε τα πορτοκαλί σκαλοπάτια. Δείτε και την τελευταία γραμμή του πίνακα.
+
+::: {.ix-panel}
+::: {.ix-title}
+Από τα σκαλοπάτια στην καμπύλη
+:::
+
+```{ojs}
+//| echo: false
+ns = [1, 2, 3, 4, 6, 12, 24, 52, 100, 365, 1000, 10000, 100000, 1000000]
+viewof k1 = {
+  // ο δείκτης της λίστας ns· δίπλα γράφεται το αντίστοιχο n
+  const out = html`<b style="min-width:7em"></b>`;
+  const inp = html`<input type="range" min="0" max="${ns.length - 1}" step="1" value="1" aria-label="ανατοκισμοί τον χρόνο" style="flex:1 1 160px;max-width:300px">`;
+  const root = html`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0"><span style="min-width:8em">ανατοκισμοί τον χρόνο</span>${inp}${out}</div>`;
+  const upd = () => { root.value = +inp.value; out.textContent = "n = " + num(ns[root.value], 0); };
+  inp.oninput = ev => { ev.stopPropagation(); upd(); root.dispatchEvent(new Event("input", {bubbles: true})); };
+  upd();
+  return root;
+}
+```
+
+```{ojs}
+//| echo: false
+{
+  const n = ns[k1], W = 420, H = 290, X = d3.scaleLinear([0, 1], [40, W - 14]), Y = d3.scaleLinear([0.9, 2.85], [H - 26, 10]);
+  // log1p, ώστε ο υπολογισμός να μένει ακριβής και για μεγάλα n
+  const an = Math.exp(n * Math.log1p(1 / n));
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  [1, 1.5, 2, 2.5].forEach(v => {
+    g.append("line").attr("x1", X(0)).attr("x2", X(1)).attr("y1", Y(v)).attr("y2", Y(v)).attr("stroke", "#e6e9ec");
+    g.append("text").attr("x", 34).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#777").text(num(v, 1));
+  });
+  g.append("line").attr("x1", X(0)).attr("x2", X(1)).attr("y1", Y(Math.E)).attr("y2", Y(Math.E)).attr("stroke", "#999").attr("stroke-dasharray", "5,4");
+  g.append("text").attr("x", 34).attr("y", Y(Math.E) + 4).attr("text-anchor", "end").attr("font-size", 13).attr("font-style", "italic").attr("fill", "#444").text("e");
+  [0, 0.5, 1].forEach(v => g.append("text").attr("x", X(v)).attr("y", H - 8).attr("text-anchor", v === 1 ? "end" : "middle").attr("font-size", 11).attr("fill", "#777").text(v === 1 ? "1 έτος" : num(v, v ? 1 : 0)));
+  g.append("path").attr("d", d3.line().x(t => X(t)).y(t => Y(Math.exp(t)))(d3.range(0, 1.0001, 0.01))).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.5).attr("stroke-dasharray", "6,4");
+  // πάνω από 400 σκαλοπάτια δεν ξεχωρίζουν στην οθόνη
+  const m = Math.min(n, 400), pts = [[0, 1]];
+  for (let j = 1; j <= m; j++) { const a = Math.exp(j * n / m * Math.log1p(1 / n)); pts.push([j / m, pts[pts.length - 1][1]], [j / m, a]); }
+  g.append("path").attr("d", d3.line().x(d => X(d[0])).y(d => Y(d[1]))(pts)).attr("fill", "none").attr("stroke", "#f28e2b").attr("stroke-width", 3);
+  g.append("circle").attr("cx", X(1)).attr("cy", Y(an)).attr("r", 6).attr("fill", "#f28e2b").attr("stroke", "#fff").attr("stroke-width", 1.5);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><th>(1 + 1/n)<sup>n</sup></th><td><b style="color:#c0702a">${num(an, 7)}</b></td></tr>
+    <tr><th>e</th><td>${num(Math.E, 7)}</td></tr>
+    <tr><th>e − (1 + 1/n)<sup>n</sup></th><td>${num(Math.E - an, 7)}</td></tr>
+    <tr><th>n · (e − (1 + 1/n)<sup>n</sup>)</th><td>${num(n * (Math.E - an), 4)}</td></tr>`;
+  const nt = html`<div class="ix-note">Πορτοκαλί: το ποσό με n ανατοκισμούς. Μπλε: η καμπύλη e<sup>t</sup>.</div>`;
+  return html`<div class="ix-row"><div style="flex:1 1 300px">${g.node()}</div><div style="flex:1 1 220px">${tb}${nt}</div></div>`;
+}
+```
+:::
+
+Το γινόμενο του $n$ με το σφάλμα σταθεροποιείται κοντά στο $\frac{e}{2} \approx `r tex(exp(1) / 2, 3)`$. Άρα το σφάλμα είναι περίπου $\frac{e}{2n}$: για κάθε επιπλέον σωστό δεκαδικό ψηφίο χρειαζόμαστε δεκαπλάσιο $n$. Ο ορισμός εξηγεί τι είναι ο $e$, αλλά δεν είναι καλός τρόπος για να τον υπολογίσουμε.
+
+## Η εκθετική και η αντίστροφή της
+
+Η συνάρτηση $e^x$ ορίζεται σε όλο το $\mathbb{R}$, είναι γνησίως αύξουσα και έχει σύνολο τιμών το $(0, +\infty)$. Ισχύουν
+
+$$
+e^0 = 1, \qquad e^x e^y = e^{x + y}, \qquad \lim_{x \to -\infty} e^x = 0, \qquad \lim_{x \to +\infty} e^x = +\infty .
+$$
+
+Αφού είναι 1–1, αντιστρέφεται, και μάλιστα χωρίς περιορισμό του πεδίου ορισμού, σε αντίθεση με τις [τριγωνομετρικές](../inverse-trig-functions/index.qmd). Η αντίστροφή της είναι ο **φυσικός λογάριθμος**:
+
+$$
+\ln x = y \iff x = e^y, \qquad x > 0 .
+$$
+
+Κάθε ιδιότητα της $e^x$ διαβάζεται και ως ιδιότητα του λογαρίθμου:
+
+| Εκθετική | Λογάριθμος |
+|---|---|
+| $e^0 = 1$ | $\ln 1 = 0$ |
+| $e^x e^y = e^{x+y}$ | $\ln(xy) = \ln x + \ln y$ |
+| $\dfrac{e^x}{e^y} = e^{x-y}$ | $\ln\dfrac{x}{y} = \ln x - \ln y$ |
+| $\lim\limits_{x \to -\infty} e^x = 0$ | $\lim\limits_{x \to 0^+} \ln x = -\infty$ |
+| $\lim\limits_{x \to +\infty} e^x = +\infty$ | $\lim\limits_{x \to +\infty} \ln x = +\infty$ |
+
+Στη δεξιά στήλη, στις ιδιότητες του γινομένου και του πηλίκου, είναι $x, y > 0$.
+
+## Η παράγωγος του ln x
+
+Ξεκινάμε από τον ορισμό της παραγώγου, για $x > 0$:
+
+$$
+\frac{\ln(x + h) - \ln x}{h} = \frac1h \ln\left(1 + \frac hx\right) = \ln\left(1 + \frac hx\right)^{1/h} .
+$$
+
+Θέτουμε $u = \dfrac xh$, οπότε $\dfrac hx = \dfrac1u$ και $\dfrac1h = \dfrac ux$. Η παράσταση γράφεται
+
+$$
+\ln\left(1 + \frac hx\right)^{1/h} = \ln\left[\left(1 + \frac1u\right)^{u}\right]^{1/x} = \frac1x \ln\left(1 + \frac1u\right)^{u} .
+$$
+
+Όταν $h \to 0^+$, το $u$ τείνει στο $+\infty$, και όταν $h \to 0^-$, στο $-\infty$. Και στις δύο περιπτώσεις $\left(1 + \frac1u\right)^u \to e$: το όριο του ορισμού ισχύει και όταν ο $u$ είναι πραγματικός, και στο $-\infty$. Επειδή ο λογάριθμος είναι συνεχής, παίρνουμε $\frac1x \ln e = \frac1x$:
+
+$$
+(\ln x)' = \frac1x, \qquad x > 0 .
+$$
+
+Ο $e$ εμφανίστηκε μόνος του μέσα στον υπολογισμό. Με λογάριθμο άλλης βάσης θα έμενε μια σταθερά διαφορετική από το $1$.
+
+## Η παράγωγος της eˣ
+
+Θέτουμε $y = e^x$, οπότε $\ln y = x$. Παραγωγίζουμε ως προς $x$, όπως κάναμε στο [προηγούμενο άρθρο](../inverse-trig-derivatives/index.qmd):
+
+$$
+\frac1y \cdot y' = 1 \quad\Longrightarrow\quad y' = y \quad\Longrightarrow\quad (e^x)' = e^x .
+$$
+
+Σε κάθε σημείο η κλίση είναι ίση με το ύψος. Για άλλη βάση $b > 0$, γράφουμε $b^x = e^{x \ln b}$ και ο κανόνας της αλυσίδας δίνει
+
+$$
+(b^x)' = b^x \ln b .
+$$
+
+Η κλίση είναι πάντα ανάλογη του ύψους, με σταθερά $\ln b$. Μόνο για $b = e$ η σταθερά αυτή είναι $1$, και γι' αυτό ο $e$ λέγεται φυσική βάση.
+
+## Δοκιμάστε το: ποια βάση δίνει κλίση ίση με το ύψος;
+
+Η εφαπτομένη, το κόκκινο ύψος και ο άξονας των $x$ σχηματίζουν ένα ορθογώνιο τρίγωνο. Κρατήστε σταθερή τη βάση και μετακινήστε το $x$: το ύψος αλλάζει, η πράσινη πλευρά όχι. Μετά βρείτε τη βάση για την οποία η πράσινη πλευρά έχει μήκος $1$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Η εφαπτομένη της $b^x$
+:::
+
+```{ojs}
+//| echo: false
+viewof b2 = Inputs.range([1.6, 4], {step: 0.01, value: 2, label: "βάση b"})
+viewof x2 = Inputs.range([-1.5, 1], {step: 0.05, value: 0.5, label: "σημείο x"})
+viewof e2 = {
+  const btn = html`<button type="button">b = e (≈ 2,72)</button>`;
+  btn.onclick = () => { viewof b2.value = 2.72; viewof b2.dispatchEvent(new Event("input", {bubbles: true})); };
+  return btn;
+}
+```
+
+```{ojs}
+//| echo: false
+{
+  // η θέση 2,72 του δείκτη αντιστοιχεί στον ακριβή e
+  const b = Math.abs(b2 - 2.72) < 0.001 ? Math.E : b2;
+  // ίσες κλίμακες στους δύο άξονες
+  const W = 400, H = 400, s = W / 6.2, X = v => s * (v + 3.9), Y = v => H - s * (v + 0.7);
+  const y0 = b ** x2, L = Math.log(b), m = y0 * L, foot = x2 - 1 / L;
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#aaa");
+  g.append("line").attr("x1", X(0)).attr("x2", X(0)).attr("y1", 0).attr("y2", H).attr("stroke", "#ccc");
+  [-3, -2, -1, 1, 2].forEach(v => g.append("text").attr("x", X(v)).attr("y", Y(0) + 34).attr("text-anchor", "middle").attr("font-size", 11).attr("fill", "#888").text(String(v).replace("-", "−")));
+  [1, 2, 3, 4, 5].forEach(v => g.append("line").attr("x1", X(0) - 4).attr("x2", X(0) + 4).attr("y1", Y(v)).attr("y2", Y(v)).attr("stroke", "#999"));
+  [1, 2, 3, 4, 5].forEach(v => g.append("text").attr("x", X(0) - 8).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#888").text(v));
+  g.append("path").attr("d", d3.line().x(t => X(t)).y(t => Y(b ** t))(d3.range(-3.9, 2.31, 0.02).filter(t => b ** t < 6))).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 3);
+  // τρίγωνο: ύψος b^x, βάση 1 / ln b
+  g.append("path").attr("d", `M${X(foot)},${Y(0)}L${X(x2)},${Y(0)}L${X(x2)},${Y(y0)}Z`).attr("fill", "#59a14f").attr("opacity", 0.18);
+  g.append("line").attr("x1", X(foot)).attr("x2", X(x2)).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#59a14f").attr("stroke-width", 4);
+  g.append("line").attr("x1", X(x2)).attr("x2", X(x2)).attr("y1", Y(0)).attr("y2", Y(y0)).attr("stroke", "#e15759").attr("stroke-width", 4);
+  g.append("line").attr("x1", X(foot)).attr("y1", Y(0)).attr("x2", X(x2 + 0.5)).attr("y2", Y(y0 + 0.5 * m)).attr("stroke", "#f28e2b").attr("stroke-width", 2.5);
+  g.append("circle").attr("cx", X(x2)).attr("cy", Y(y0)).attr("r", 6).attr("fill", "#f28e2b").attr("stroke", "#fff").attr("stroke-width", 1.5);
+  g.append("text").attr("x", X((foot + x2) / 2)).attr("y", Y(0) + 17).attr("text-anchor", "middle").attr("font-size", 13).attr("font-weight", 700).attr("fill", "#3b7d33").text(num(1 / L, 2));
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><th>ύψος b<sup>x</sup></th><td><b style="color:#c23b3d">${num(y0, 3)}</b></td></tr>
+    <tr><th>κλίση</th><td><b style="color:#c0702a">${num(m, 3)}</b></td></tr>
+    <tr><th>κλίση / ύψος</th><td><b>${num(m / y0, 3)}</b></td></tr>
+    <tr><th>πράσινη πλευρά</th><td><b style="color:#3b7d33">${num(1 / L, 3)}</b></td></tr>`;
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = b === Math.E ? "<b>Η κλίση είναι ίση με το ύψος, και η πράσινη πλευρά έχει μήκος 1. Μετακινήστε το x: δεν αλλάζει.</b>" : b < Math.E ? "Η κλίση είναι μικρότερη από το ύψος, σε κάθε x." : "Η κλίση είναι μεγαλύτερη από το ύψος, σε κάθε x.";
+  return html`<div class="ix-row"><div style="flex:1 1 300px">${g.node()}</div><div style="flex:1 1 220px">${tb}${nt}</div></div>`;
+}
+```
+:::
+
+Η πράσινη πλευρά είναι το πηλίκο ύψος προς κλίση, δηλαδή $\dfrac{1}{\ln b}$. Για την $e^x$ προκύπτει ένας απλός τρόπος να σχεδιάζετε εφαπτομένες: από το $x$ πηγαίνετε μία μονάδα αριστερά πάνω στον άξονα, και ενώνετε με το σημείο της καμπύλης.
+
+## Και για αρνητικά x;
+
+Ο $\ln x$ ορίζεται μόνο για $x > 0$, ενώ η $\frac1x$ ορίζεται και για $x < 0$. Εκεί παραγωγίζουμε τον $\ln(-x)$:
+
+$$
+\bigl(\ln(-x)\bigr)' = \frac{1}{-x} \cdot (-1) = \frac1x .
+$$
+
+Οι δύο περιπτώσεις γράφονται μαζί ως $(\ln|x|)' = \dfrac1x$ για κάθε $x \ne 0$. Από εδώ προέρχεται η απόλυτη τιμή στον τύπο $\displaystyle\int \frac1x\,dx = \ln|x| + c$, σε κάθε διάστημα που δεν περιέχει το $0$.
+
+## Στην R
+
+Ο ορισμός, αριθμητικά:
+
+```{r}
+#| label: sequence
+n <- 10^(0:6)
+data.frame(n = n, a_n = (1 + 1 / n)^n, error = exp(1) - (1 + 1 / n)^n)
+```
+
+Κάθε γραμμή κερδίζει περίπου ένα σωστό ψηφίο. Αν όμως το παρακάνουμε με το $n$, συμβαίνει κάτι απρόσμενο:
+
+```{r}
+#| label: rounding
+n <- 1e16
+(1 + 1 / n)^n
+exp(n * log1p(1 / n))
+```
+
+Ο υπολογιστής κρατά περίπου 16 σημαντικά ψηφία, οπότε το $1 + 10^{-16}$ στρογγυλοποιείται στο $1$, και $1^n = 1$. Η `log1p(x)` υπολογίζει το $\ln(1 + x)$ χωρίς αυτή την απώλεια. Ελέγχουμε και τις παραγώγους (στην R η `log` είναι ο φυσικός λογάριθμος):
+
+```{r}
+#| label: symbolic
+D(quote(log(x)), "x")
+D(quote(exp(x)), "x")
+D(quote(2^x), "x")
+```
+
+## Σύνοψη
+
+- $e = \lim\limits_{n \to +\infty} \left(1 + \frac1n\right)^n \approx 2{,}71828$.
+- Ο $\ln x$, με $x > 0$, είναι η αντίστροφη της $e^x$, και μετατρέπει τα γινόμενα σε αθροίσματα.
+- $(\ln x)' = \dfrac1x$, $(e^x)' = e^x$ και $(b^x)' = b^x \ln b$.
+- Ο $e$ είναι η μοναδική βάση για την οποία η κλίση της εκθετικής είναι παντού ίση με το ύψος της.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Ποιο είναι το όριο της (1 + 1/n)<sup>n</sup> όταν n → +∞;", opts: ["1", "+∞", "e", "Δεν υπάρχει"], ans: 2,
+     why: "Η βάση πλησιάζει το 1, αλλά ο εκθέτης μεγαλώνει. Οι δύο τάσεις εξισορροπούνται στο e ≈ 2,71828."},
+    {q: "Ποιο είναι το σύνολο τιμών της e<sup>x</sup>;", opts: ["ℝ", "[0, +∞)", "(0, +∞)", "(1, +∞)"], ans: 2,
+     why: "Το 0 είναι όριο στο −∞, αλλά δεν είναι τιμή: e<sup>x</sup> > 0 για κάθε x."},
+    {q: "Ποια είναι η παράγωγος της 2<sup>x</sup>;", opts: ["2<sup>x</sup>", "x · 2<sup>x−1</sup>", "2<sup>x</sup> ln 2", "2<sup>x</sup> / ln 2"], ans: 2,
+     why: "2<sup>x</sup> = e<sup>x ln 2</sup>, άρα από τον κανόνα της αλυσίδας εμφανίζεται ο παράγοντας ln 2. Ο τύπος x · 2<sup>x−1</sup> θα ίσχυε για δύναμη, όχι για εκθετική."},
+    {q: "Ποια είναι η παράγωγος της ln(5x), για x > 0;", opts: ["1/x", "5/x", "1/(5x)", "5 ln x"], ans: 0,
+     why: "ln(5x) = ln 5 + ln x, και η σταθερά ln 5 έχει παράγωγο 0."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Υπολογίστε το $\displaystyle\lim_{n \to +\infty} \left(1 + \frac3n\right)^n$.
+
+**3.** Βρείτε την παράγωγο της $x^x$, για $x > 0$.
+
+**4.** Ένα ποσό αυξάνεται με συνεχή ανατοκισμό 5% τον χρόνο, δηλαδή ύστερα από $t$ έτη έχει πολλαπλασιαστεί επί $e^{0{,}05t}$. Πότε διπλασιάζεται;
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Θέτουμε $u = \dfrac n3$. Τότε $\left(1 + \dfrac3n\right)^n = \left[\left(1 + \dfrac1u\right)^u\right]^3 \to e^3 \approx `r tex(exp(3))`$.
+3. Ούτε η βάση ούτε ο εκθέτης είναι σταθερά, οπότε δεν εφαρμόζεται κανένας από τους δύο γνωστούς κανόνες. Γράφουμε $x^x = e^{x \ln x}$ και παίρνουμε
+$$(x^x)' = e^{x \ln x}\left(\ln x + x \cdot \frac1x\right) = x^x(\ln x + 1) .$$
+4. Λύνουμε την $e^{0{,}05t} = 2$: $t = \dfrac{\ln 2}{0{,}05} \approx `r tex(log(2) / 0.05, 1)`$ έτη. Ο χρόνος αυτός δεν εξαρτάται από το αρχικό ποσό.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Υπερβολικές συναρτήσεις: από την υπερβολή στην αλυσίδα που κρέμεται.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
