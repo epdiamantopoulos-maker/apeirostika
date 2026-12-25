@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:290px;font-size:120px;white-space:nowrap">cosh <span class="m">y</span> = <span class="red">2</span></div>
+  <div class="mid" id="q1" style="top:450px">Πόσο είναι το <span class="m">y</span>;</div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" id="a1" style="top:290px">Δύο λύσεις, αντίθετες.</div>
+  <div class="mid" id="a2" style="top:390px">Η θετική: <span class="green"><b>argcosh 2</b></span></div>
+</div>
+<svg id="g" width="1080" height="760" style="position:absolute;left:0;top:560px"></svg>
+<div class="scene" id="s3">
+  <div class="mid" id="r0" style="top:240px">Θέτουμε <span class="m">u</span> = <span class="m">e<sup>y</sup></span>:</div>
+  <div class="mid" id="r1" style="top:350px;font-size:72px;white-space:nowrap"><span class="m">u</span> + 1/<span class="m">u</span> = 4</div>
+  <div class="mid" id="r2" style="top:480px;font-size:72px;white-space:nowrap"><span class="m">u</span>² − 4<span class="m">u</span> + 1 = 0</div>
+  <div class="mid" id="r3" style="top:610px;font-size:72px;white-space:nowrap"><span class="m">u</span> = 2 ± √3</div>
+  <div class="mid" id="r4" style="top:760px">Και οι δύο θετικές, με γινόμενο 1. Οι λογάριθμοί τους είναι αντίθετοι.</div>
+  <div class="mid" id="r5" style="top:1030px">Άρα:</div>
+  <div class="big hl" id="r6" style="top:1130px;font-size:80px;white-space:nowrap">argcosh 2 = ln(2 + √3)</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Οι αντίστροφες υπερβολικές ως λογάριθμοι, με διαδραστικό:");
+const s = 175, X = y => 500 + s * y, Y = v => 660 - s * v, R = Math.acosh(2), P = Math.PI;
+const path = (a, b) => "M" + Array.from({length: 121}, (_, i) => { const y = a + (b - a) * i / 120; return X(y).toFixed(1) + "," + Y(Math.cosh(y)).toFixed(1); }).join("L");
+$("g").innerHTML = `<line x1="80" x2="920" y1="${Y(0)}" y2="${Y(0)}" stroke="#9db3b0" stroke-width="3"/><line x1="${X(0)}" x2="${X(0)}" y1="20" y2="740" stroke="#9db3b0" stroke-width="3"/>
+  <path id="lf" d="${path(-1.93, 0)}" fill="none" stroke="#4e79a7" stroke-width="9"/><path d="${path(0, 1.93)}" fill="none" stroke="#4e79a7" stroke-width="9"/>
+  <line id="hl" x1="80" x2="80" y1="${Y(2)}" y2="${Y(2)}" stroke="#c62828" stroke-width="6" stroke-dasharray="16,11"/>
+  <g id="m1"><line x1="${X(-R)}" x2="${X(-R)}" y1="${Y(0)}" y2="${Y(2)}" stroke="#3b8f3b" stroke-width="7"/><circle cx="${X(-R)}" cy="${Y(2)}" r="16" fill="#f28e2b" stroke="#fff" stroke-width="5"/><text x="${X(-R)}" y="${Y(0) + 56}" text-anchor="middle" font-size="44" font-weight="700" fill="#17302e">−1,317</text></g>
+  <g id="m2"><line x1="${X(R)}" x2="${X(R)}" y1="${Y(0)}" y2="${Y(2)}" stroke="#3b8f3b" stroke-width="7"/><circle cx="${X(R)}" cy="${Y(2)}" r="16" fill="#f28e2b" stroke="#fff" stroke-width="5"/><text x="${X(R)}" y="${Y(0) + 56}" text-anchor="middle" font-size="44" font-weight="700" fill="#17302e">1,317</text></g>
+  <text x="100" y="${Y(2) - 18}" id="tx" font-size="46" font-weight="800" fill="#c62828">2</text>`;
+const scenes = [["s1", 0, 6.4], ["s2", 6.4, 14], ["s3", 14, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  $("g").style.opacity = fadeIn(t, 0.1) * (1 - ease((t - 13.6) / 0.4));
+  $("q1").style.opacity = fadeIn(t, 1.6);
+  $("hl").setAttribute("x2", lerp(80, 920, ease((t - 2.8) / 1.6))); $("tx").style.opacity = fadeIn(t, 2.8);
+  const d = fadeIn(t, 10); // μετά το 10ο δευτερόλεπτο η αριστερή λύση ξεθωριάζει
+  $("m2").style.opacity = fadeIn(t, 6.8); $("m1").style.opacity = fadeIn(t, 6.8) * (1 - 0.75 * d); $("lf").style.opacity = 1 - 0.7 * d;
+  $("a1").style.opacity = fadeIn(t, 7); $("a2").style.opacity = d;
+  [["r0", 14.3], ["r1", 15.2], ["r2", 16.7], ["r3", 18.2], ["r4", 19.8], ["r5", 22.9], ["r6", 23.3]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>

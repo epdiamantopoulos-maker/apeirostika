@@ -67,6 +67,17 @@ thumbs[["hyperbolic-functions"]] <- function() {
   points(c(-1, 1), c(0, 0), pch = 19, cex = 3, col = ink)
 }
 
+thumbs[["inverse-hyperbolic"]] <- function() {
+  # η cosh με μια οριζόντια ευθεία: δύο λύσεις, κρατάμε τη θετική
+  axes(c(-3, 3), c(-0.6, 3.4), asp = 1)
+  x <- seq(-2.2, 0, length.out = 300); lines(x, cosh(x), col = a(col["blue"], 0.3), lwd = 11)
+  x <- seq(0, 2.2, length.out = 300); lines(x, cosh(x), col = col["blue"], lwd = 12)
+  y <- acosh(2.4); abline(h = 2.4, col = col["red"], lwd = 6, lty = 2)
+  segments(-y, 0, -y, 2.4, col = a(ink, 0.35), lwd = 5, lty = 3); segments(y, 0, y, 2.4, col = col["green"], lwd = 9)
+  points(-y, 2.4, pch = 21, cex = 3.4, bg = col["grey"], col = "white", lwd = 3)
+  points(y, 2.4, pch = 21, cex = 3.8, bg = col["orange"], col = "white", lwd = 3)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
