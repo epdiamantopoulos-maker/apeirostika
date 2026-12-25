@@ -1,0 +1,285 @@
+---
+title: "Οι αντίστροφες υπερβολικές ως λογάριθμοι"
+description: "Γιατί οι argsinh, argcosh, argtanh και argcoth γράφονται με λογαρίθμους, ποια ρίζα κρατάμε κάθε φορά και γιατί, και οι παράγωγοί τους δίπλα σε αυτές των arcsin και arctan."
+date: 2027-01-27
+image: thumbnail.png
+categories: [Αντίστροφες και υπερβολικές, R, Διαδραστικό]
+keywords: [αντίστροφες υπερβολικές συναρτήσεις, argsinh, argcosh, argtanh, argcoth, λογάριθμος, παράγωγος argsinh, ολοκλήρωμα 1/√(1+x²)]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+fmt <- function(x, d = 2) sub("-", "−", formatC(x, format = "f", digits = d, decimal.mark = ","), fixed = TRUE)
+```
+
+Στο [προηγούμενο άρθρο](../hyperbolic-functions/index.qmd) λύσαμε την εξίσωση $\sinh x = 2$ και βρήκαμε $x = \ln(2 + \sqrt5)$. Με την $\sin$ δεν συμβαίνει κάτι τέτοιο: μια λύση της $\sin x = \tfrac13$ γράφεται $\arcsin\tfrac13$, και δεν έχουμε απλούστερο τύπο με πραγματικούς αριθμούς.
+
+Οι υπερβολικές όμως είναι φτιαγμένες από εκθετικές. Είναι λοιπόν λογικό οι αντίστροφές τους να είναι λογάριθμοι. Ποιοι ακριβώς;
+
+## Ποιες αντιστρέφονται
+
+Οι $\sinh$ και $\tanh$ είναι γνησίως αύξουσες, άρα 1–1. Η $\coth$ είναι επίσης 1–1 στο πεδίο ορισμού της. Η $\cosh$ είναι άρτια, επομένως παίρνει κάθε τιμή μεγαλύτερη του $1$ δύο φορές. Όπως κάναμε με τις [τριγωνομετρικές](../inverse-trig-functions/index.qmd), περιορίζουμε το πεδίο ορισμού της, εδώ στο $[0, +\infty)$.
+
+Οι αντίστροφες συμβολίζονται με $\operatorname{argsinh}$, $\operatorname{argcosh}$, $\operatorname{argtanh}$ και $\operatorname{argcoth}$. Το πρόθεμα είναι «arg», από το argument (όρισμα), και όχι «arc», που σημαίνει τόξο. Στη διεθνή βιβλιογραφία θα δείτε και τα $\operatorname{arsinh}$, $\sinh^{-1}$.
+
+## Ο τύπος της argsinh
+
+Θέτουμε $y = \operatorname{argsinh} x$, δηλαδή $\sinh y = x$, και $u = e^y > 0$. Τότε
+
+$$
+\frac{u - \frac1u}{2} = x \iff u^2 - 2xu - 1 = 0 \iff u = x \pm \sqrt{x^2 + 1} .
+$$
+
+Επειδή $\sqrt{x^2 + 1} > |x|$, η ρίζα με το $-$ είναι αρνητική και απορρίπτεται. Μένει $e^y = x + \sqrt{x^2 + 1}$, άρα
+
+$$
+\operatorname{argsinh} x = \ln\left(x + \sqrt{x^2 + 1}\right), \qquad x \in \mathbb{R} .
+$$
+
+## Ο τύπος της argcosh, και μια παγίδα
+
+Με τον ίδιο τρόπο, η $\cosh y = x$ δίνει $u^2 - 2xu + 1 = 0$, άρα για $x \ge 1$
+
+$$
+u = x \pm \sqrt{x^2 - 1} .
+$$
+
+Αυτή τη φορά **και οι δύο ρίζες είναι θετικές**, οπότε δεν μπορούμε να απορρίψουμε τη μία με το ίδιο επιχείρημα. Το γινόμενό τους είναι
+
+$$
+\left(x + \sqrt{x^2 - 1}\right)\left(x - \sqrt{x^2 - 1}\right) = x^2 - (x^2 - 1) = 1,
+$$
+
+άρα οι λογάριθμοί τους είναι αντίθετοι αριθμοί. Είναι οι δύο λύσεις $\pm y$ που περιμέναμε από μια άρτια συνάρτηση. Η επιλογή γίνεται από τον περιορισμό $y \ge 0$:
+
+$$
+\operatorname{argcosh} x = \ln\left(x + \sqrt{x^2 - 1}\right), \qquad x \ge 1 .
+$$
+
+## Δοκιμάστε το: ποια ρίζα κρατάμε;
+
+Η κόκκινη ευθεία έχει ύψος $x$, και αναζητούμε το $y$ στο οποίο τέμνει την καμπύλη. Ξεκινήστε από τη $\cosh$ και μετά δείτε γιατί στις άλλες δύο η δεύτερη ρίζα χάνεται. Δοκιμάστε και $x < 1$ στη $\cosh$, ή $x > 1$ στην $\tanh$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Από την εξίσωση στον λογάριθμο
+:::
+
+```{ojs}
+//| echo: false
+viewof f1 = Inputs.radio(["sinh", "cosh", "tanh"], {label: "συνάρτηση", value: "cosh"})
+viewof x1 = Inputs.range([-3, 3], {step: 0.05, value: 2, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const x = Math.round(x1 * 100) / 100, f = Math[f1], W = 350, s = W / 5.4, H = 6.6 * s, X = v => s * (v + 2.7), Y = v => H / 2 - s * v;
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#bbb");
+  g.append("line").attr("y1", 0).attr("y2", H).attr("x1", X(0)).attr("x2", X(0)).attr("stroke", "#bbb");
+  [-2, -1, 1, 2].forEach(v => g.append("text").attr("x", X(v)).attr("y", Y(0) + 15).attr("text-anchor", "middle").attr("font-size", 11).attr("fill", "#888").text(String(v).replace("-", "−")));
+  g.append("text").attr("x", W - 6).attr("y", Y(0) - 6).attr("text-anchor", "end").attr("font-size", 13).attr("font-style", "italic").attr("fill", "#666").text("y");
+  const path = (p, q) => d3.line().x(v => X(v)).y(v => Y(f(v)))(d3.range(0, 401).map(i => p + (q - p) * i / 400).filter(v => Math.abs(f(v)) < 3.35));
+  // από τη cosh κρατάμε μόνο το y ≥ 0· το υπόλοιπο φαίνεται αχνά
+  if (f1 === "cosh") g.append("path").attr("d", path(-2.7, 0)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 3).attr("opacity", 0.3);
+  g.append("path").attr("d", path(f1 === "cosh" ? 0 : -2.7, 2.7)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 3);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(x)).attr("y2", Y(x)).attr("stroke", "#e15759").attr("stroke-width", 2).attr("stroke-dasharray", "7,5");
+  g.append("text").attr("x", 6).attr("y", Y(x) - 6).attr("font-size", 12).attr("fill", "#c23b3d").text("x = " + num(x, 2));
+  // ρίζες της εξίσωσης ως προς u = e^y
+  const D = {sinh: x * x + 1, cosh: x * x - 1, tanh: Math.abs(x) < 1 ? (1 + x) / (1 - x) : -1}[f1];
+  const us = D < 0 ? [] : f1 === "tanh" ? [Math.sqrt(D), -Math.sqrt(D)] : D === 0 ? [x] : [x + Math.sqrt(D), x - Math.sqrt(D)];
+  const eq = {sinh: "u² − 2xu − 1 = 0", cosh: "u² − 2xu + 1 = 0", tanh: "(1 − x) u² = 1 + x"}[f1];
+  const rows = us.map(u => {
+    if (u <= 0) return `<tr><td>${num(u, 4)}</td><td>–</td><td style="text-align:left"><span class="ix-no">✗</span> u ≤ 0, αλλά e<sup>y</sup> > 0</td></tr>`;
+    const y = Math.log(u), ok = f1 !== "cosh" || y >= 0;
+    g.append("line").attr("x1", X(y)).attr("x2", X(y)).attr("y1", Y(0)).attr("y2", Y(x)).attr("stroke", ok ? "#59a14f" : "#aaa").attr("stroke-width", ok ? 3 : 2).attr("stroke-dasharray", ok ? null : "4,4");
+    g.append("circle").attr("cx", X(y)).attr("cy", Y(x)).attr("r", 6).attr("fill", ok ? "#f28e2b" : "#bbb").attr("stroke", "#fff").attr("stroke-width", 1.5);
+    return `<tr><td>${num(u, 4)}</td><td>${ok ? "<b>" : ""}${num(y, 4)}${ok ? "</b>" : ""}</td><td style="text-align:left">${ok ? `<span class="ix-ok">✓</span> arg${f1} x` : `<span class="ix-no">✗</span> y < 0, δεν το κρατάμε`}</td></tr>`;
+  });
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = rows.length ? `<tr><th style="text-align:right">u</th><th style="white-space:nowrap">y = ln u</th><th></th></tr>` + rows.join("") : `<tr><td>Καμία λύση: η ευθεία δεν τέμνει την καμπύλη.</td></tr>`;
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = `${f1} y = ${num(x, 2)}, u = e<sup>y</sup>: &nbsp; ${eq}`;
+  return html`<div class="ix-row"><div style="flex:0 1 350px">${g.node()}</div><div style="flex:1 1 240px">${nt}${tb}</div></div>`;
+}
+```
+:::
+
+## Οι argtanh και argcoth
+
+Πολλαπλασιάζοντας αριθμητή και παρονομαστή με $e^y$, η $\tanh y = x$ γράφεται
+
+$$
+\frac{e^{2y} - 1}{e^{2y} + 1} = x \iff e^{2y} = \frac{1 + x}{1 - x} ,
+$$
+
+και για $-1 < x < 1$ το δεξιό μέλος είναι θετικό. Για την $\coth y = x$ προκύπτει ομοίως $e^{2y} = \dfrac{x + 1}{x - 1}$, που είναι θετικό για $|x| > 1$. Άρα:
+
+| Συνάρτηση | Τύπος | Πεδίο ορισμού | Παράγωγος |
+|---|---|---|---|
+| $\operatorname{argsinh} x$ | $\ln\left(x + \sqrt{x^2 + 1}\right)$ | $\mathbb{R}$ | $\dfrac{1}{\sqrt{x^2 + 1}}$ |
+| $\operatorname{argcosh} x$ | $\ln\left(x + \sqrt{x^2 - 1}\right)$ | $[1, +\infty)$ | $\dfrac{1}{\sqrt{x^2 - 1}}$, $\;x > 1$ |
+| $\operatorname{argtanh} x$ | $\dfrac12 \ln\dfrac{1 + x}{1 - x}$ | $(-1, 1)$ | $\dfrac{1}{1 - x^2}$ |
+| $\operatorname{argcoth} x$ | $\dfrac12 \ln\dfrac{x + 1}{x - 1}$ | $(-\infty, -1) \cup (1, +\infty)$ | $\dfrac{1}{1 - x^2}$ |
+
+## Οι παράγωγοι
+
+Εργαζόμαστε όπως στην [παράγωγο της arcsin](../inverse-trig-derivatives/index.qmd). Από την $\sinh y = x$ παίρνουμε $\cosh y \cdot y' = 1$. Από την $\cosh^2 y - \sinh^2 y = 1$, και επειδή $\cosh y > 0$, είναι $\cosh y = \sqrt{1 + x^2}$. Άρα
+
+$$
+(\operatorname{argsinh} x)' = \frac{1}{\sqrt{1 + x^2}} .
+$$
+
+Για την $\operatorname{argtanh}$ είναι $(\tanh y)' = \dfrac{1}{\cosh^2 y} = 1 - \tanh^2 y$, οπότε $(1 - x^2) \cdot y' = 1$. Οι άλλες δύο προκύπτουν με τον ίδιο τρόπο.
+
+Οι $\operatorname{argtanh}$ και $\operatorname{argcoth}$ έχουν τον ίδιο τύπο παραγώγου, αλλά σε διαφορετικά διαστήματα. Γι' αυτό στα ολοκληρώματα γράφουμε με έναν ενιαίο τύπο, σε κάθε διάστημα που δεν περιέχει τα $\pm1$:
+
+$$
+\int \frac{dx}{1 - x^2} = \frac12 \ln\left|\frac{1 + x}{1 - x}\right| + c .
+$$
+
+## Δοκιμάστε το: ένα πρόσημο αλλάζει τη συνάρτηση
+
+Τέσσερις συναρτήσεις που διαφέρουν σε ένα πρόσημο ή μια ρίζα δίνουν τέσσερα διαφορετικά εμβαδά: δύο γωνίες και δύο λογαρίθμους. Κρατήστε το ίδιο $x$ και αλλάξτε συνάρτηση. Μετά συγκρίνετε τη δεύτερη με την τρίτη για $x = 4$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Γωνία ή λογάριθμος;
+:::
+
+```{ojs}
+//| echo: false
+fs2 = [
+  {name: "1 / √(1 − t²)", inv: "arcsin", h: t => 1 / Math.sqrt(1 - t * t), F: Math.asin, lim: 1},
+  {name: "1 / √(1 + t²)", inv: "argsinh", h: t => 1 / Math.sqrt(1 + t * t), F: Math.asinh, lim: Infinity},
+  {name: "1 / (1 + t²)", inv: "arctan", h: t => 1 / (1 + t * t), F: Math.atan, lim: Infinity},
+  {name: "1 / (1 − t²)", inv: "argtanh", h: t => 1 / (1 - t * t), F: Math.atanh, lim: 1}
+]
+viewof k2 = Inputs.radio(d3.range(4), {label: "συνάρτηση", value: 1, format: i => fs2[i].name})
+viewof x2 = Inputs.range([0, 4], {step: 0.05, value: 0.75, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const q = fs2[k2], out = x2 >= q.lim, top = 3.2;
+  const W = 420, H = 270, X = d3.scaleLinear([0, 4.1], [26, W - 8]), Y = d3.scaleLinear([0, top], [H - 24, 8]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", X(0)).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#aaa");
+  g.append("line").attr("x1", X(0)).attr("x2", X(0)).attr("y1", 0).attr("y2", Y(0)).attr("stroke", "#aaa");
+  [0, 1, 2, 3, 4].forEach(v => g.append("text").attr("x", X(v)).attr("y", H - 8).attr("text-anchor", "middle").attr("font-size", 11).attr("fill", "#777").text(v));
+  [1, 2, 3].forEach(v => g.append("text").attr("x", 20).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#777").text(v));
+  const c = t => Math.min(q.h(t), top + 0.2), end = Math.min(4.1, q.lim - 1e-6), xs = d3.range(0, 401).map(i => end * i / 400).filter(t => q.h(t) <= top);
+  if (!out && x2 > 0) g.append("path").attr("d", d3.area().x(t => X(t)).y0(Y(0)).y1(t => Y(c(t)))(d3.range(0, 201).map(i => x2 * i / 200))).attr("fill", "#59a14f").attr("opacity", 0.35);
+  if (q.lim < 4) g.append("line").attr("x1", X(1)).attr("x2", X(1)).attr("y1", 0).attr("y2", Y(0)).attr("stroke", "#999").attr("stroke-dasharray", "5,4");
+  g.append("path").attr("d", d3.line().x(t => X(t)).y(t => Y(q.h(t)))(xs)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 3);
+  const nt = html`<div style="margin-top:8px"></div>`;
+  nt.innerHTML = out ? `Η συνάρτηση δεν ορίζεται στο t = 1, άρα δεν φτάνουμε ως εδώ. Μικρύνετε το x.` : `Εμβαδόν από 0 έως x = ${q.inv}(${num(x2, 2)}) = <b style="color:#3b7d33">${num(q.F(x2), 4)}</b>`;
+  return html`<div class="ix-row"><div style="flex:1 1 300px">${g.node()}</div><div style="flex:1 1 200px">${nt}</div></div>`;
+}
+```
+:::
+
+Όσο μεγαλώνει το $x$, το εμβαδόν κάτω από την $\frac{1}{1 + t^2}$ δεν ξεπερνά το $\frac{\pi}{2}$. Αντίθετα, η $\operatorname{argsinh} x$ μεγαλώνει χωρίς όριο, αλλά αργά, σαν την $\ln(2x)$.
+
+## Στην R
+
+Οι συναρτήσεις ονομάζονται `asinh()`, `acosh()` και `atanh()`. Συγκρίνουμε με τους τύπους μας:
+
+```{r}
+#| label: formulas
+x <- c(0.5, 2, 10)
+rbind(built_in = asinh(x), formula = log(x + sqrt(x^2 + 1)))
+c(acosh(2), log(2 + sqrt(3)))
+c(atanh(0.5), log(3) / 2)
+```
+
+Οι τύποι είναι ακριβείς στα μαθηματικά, αλλά ο υπολογιστής χρειάζεται προσοχή. Για μεγάλα αρνητικά $x$:
+
+```{r}
+#| label: cancellation
+x <- -1e8
+log(x + sqrt(x^2 + 1))
+asinh(x)
+-log(-x + sqrt(x^2 + 1))
+```
+
+Το $\sqrt{x^2 + 1}$ στρογγυλοποιείται στο $|x|$, το άθροισμα γίνεται $0$ και ο λογάριθμος $-\infty$. Επειδή η $\operatorname{argsinh}$ είναι περιττή, υπολογίζουμε την τιμή στο $|x|$ και αλλάζουμε πρόσημο, όπως στην τελευταία γραμμή. Τέλος, ένα ολοκλήρωμα:
+
+```{r}
+#| label: integrals
+integrate(function(x) 1 / sqrt(1 + x^2), 0, 1)
+log(1 + sqrt(2))
+```
+
+## Σύνοψη
+
+- Η αντικατάσταση $u = e^y$ μετατρέπει τις $\sinh y = x$ και $\cosh y = x$ σε δευτεροβάθμιες εξισώσεις.
+- Στην $\operatorname{argsinh}$ η μία ρίζα είναι αρνητική και απορρίπτεται. Στην $\operatorname{argcosh}$ είναι και οι δύο θετικές, και επιλέγουμε από τον περιορισμό $y \ge 0$.
+- $\displaystyle\int \frac{dx}{\sqrt{1 + x^2}} = \ln\left(x + \sqrt{x^2 + 1}\right) + c$, ενώ με $1 - x^2$ κάτω από τη ρίζα προκύπτει $\arcsin x + c$.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Πόσο είναι το argsinh 0;", opts: ["0", "1", "ln 2", "Δεν ορίζεται"], ans: 0,
+     why: "sinh 0 = 0. Και από τον τύπο: ln(0 + √1) = ln 1 = 0."},
+    {q: "Για ποια x ορίζεται η argcosh x;", opts: ["Για κάθε x", "x > 0", "x ≥ 1", "−1 < x < 1"], ans: 2,
+     why: "Το πεδίο ορισμού της argcosh είναι το σύνολο τιμών της cosh, δηλαδή το [1, +∞)."},
+    {q: "Ποια συνάρτηση έχει παράγωγο 1/√(1 + x²);", opts: ["arcsin x", "arctan x", "argcosh x", "argsinh x"], ans: 3,
+     why: "Με 1 − x² κάτω από τη ρίζα έχουμε την arcsin, με x² − 1 την argcosh."},
+    {q: "Ποιο από τα παρακάτω είναι ίσο με −argcosh x, για x ≥ 1;", opts: ["argcosh(−x)", "ln(x − √(x² − 1))", "ln(−x + √(x² − 1))", "1/argcosh x"], ans: 1,
+     why: "Οι αριθμοί x + √(x² − 1) και x − √(x² − 1) έχουν γινόμενο 1, άρα οι λογάριθμοί τους είναι αντίθετοι."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Υπολογίστε τα $\operatorname{argsinh}\dfrac34$ και $\operatorname{argtanh}\dfrac35$.
+
+**3.** Λύστε την εξίσωση $\cosh x = 3$.
+
+**4.** Παραγωγίστε απευθείας τον τύπο $\ln\left(x + \sqrt{x^2 + 1}\right)$ και επιβεβαιώστε την παράγωγο της $\operatorname{argsinh} x$.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. $\operatorname{argsinh}\dfrac34 = \ln\left(\dfrac34 + \sqrt{\dfrac{25}{16}}\right) = \ln\left(\dfrac34 + \dfrac54\right) = \ln 2$. Επίσης $\operatorname{argtanh}\dfrac35 = \dfrac12\ln\dfrac{8/5}{2/5} = \dfrac12\ln 4 = \ln 2$. Δεν είναι σύμπτωση: $\sinh(\ln 2) = \dfrac34$, $\cosh(\ln 2) = \dfrac54$, και το πηλίκο τους είναι $\dfrac35$.
+3. Υπάρχουν δύο λύσεις: $x = \pm\operatorname{argcosh} 3 = \pm\ln(3 + 2\sqrt2) \approx \pm`r sub(",", "{,}", fmt(acosh(3), 3))`$. Η $\operatorname{argcosh}$ δίνει μόνο τη θετική.
+4. Ο κανόνας της αλυσίδας δίνει
+$$\frac{1 + \frac{x}{\sqrt{x^2 + 1}}}{x + \sqrt{x^2 + 1}} = \frac{\frac{\sqrt{x^2 + 1} + x}{\sqrt{x^2 + 1}}}{x + \sqrt{x^2 + 1}} = \frac{1}{\sqrt{x^2 + 1}} .$$
+:::
+
+---
+
+**Επόμενο άρθρο:** *Παράγουσα, και τι σημαίνει το dx.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

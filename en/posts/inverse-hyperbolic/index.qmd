@@ -1,0 +1,285 @@
+---
+title: "The inverse hyperbolic functions as logarithms"
+description: "Why arsinh, arcosh, artanh and arcoth can be written with logarithms, which root to keep each time and why, and their derivatives next to those of arcsin and arctan."
+date: 2027-01-27
+image: thumbnail.png
+categories: [Inverse and hyperbolic functions, R, Interactive]
+keywords: [inverse hyperbolic functions, arsinh, arcosh, artanh, arcoth, logarithm, derivative of arsinh, integral of 1/√(1+x²)]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+fmt <- function(x, d = 2) sub("-", "−", formatC(x, format = "f", digits = d), fixed = TRUE)
+```
+
+In the [previous post](../hyperbolic-functions/index.qmd) we solved $\sinh x = 2$ and found $x = \ln(2 + \sqrt5)$. Nothing like that happens with $\sin$: one solution of $\sin x = \tfrac13$ is written $\arcsin\tfrac13$, and there is no simpler formula using real numbers.
+
+Hyperbolic functions, however, are built from exponentials. So it makes sense for their inverses to be logarithms. Which ones exactly?
+
+## Which ones have an inverse
+
+$\sinh$ and $\tanh$ are strictly increasing, hence one-to-one. $\coth$ is also one-to-one on its domain. $\cosh$ is even, so it takes every value greater than $1$ twice. As we did with the [trigonometric functions](../inverse-trig-functions/index.qmd), we restrict its domain, here to $[0, +\infty)$.
+
+The inverses are written $\operatorname{arsinh}$, $\operatorname{arcosh}$, $\operatorname{artanh}$ and $\operatorname{arcoth}$. The prefix is “ar”, for area, and not “arc”: the number $\operatorname{arcosh} x$ is twice the area of a sector of the hyperbola, as we saw in the previous post, not an arc. You will also meet $\operatorname{argsinh}$ and $\sinh^{-1}$.
+
+## The formula for arsinh
+
+Let $y = \operatorname{arsinh} x$, that is $\sinh y = x$, and $u = e^y > 0$. Then
+
+$$
+\frac{u - \frac1u}{2} = x \iff u^2 - 2xu - 1 = 0 \iff u = x \pm \sqrt{x^2 + 1} .
+$$
+
+Since $\sqrt{x^2 + 1} > |x|$, the root with the $-$ is negative and is rejected. That leaves $e^y = x + \sqrt{x^2 + 1}$, so
+
+$$
+\operatorname{arsinh} x = \ln\left(x + \sqrt{x^2 + 1}\right), \qquad x \in \mathbb{R} .
+$$
+
+## The formula for arcosh, and a trap
+
+In the same way, $\cosh y = x$ gives $u^2 - 2xu + 1 = 0$, so for $x \ge 1$
+
+$$
+u = x \pm \sqrt{x^2 - 1} .
+$$
+
+This time **both roots are positive**, so the same argument cannot rule one of them out. Their product is
+
+$$
+\left(x + \sqrt{x^2 - 1}\right)\left(x - \sqrt{x^2 - 1}\right) = x^2 - (x^2 - 1) = 1,
+$$
+
+so their logarithms are opposite numbers. These are the two solutions $\pm y$ we expect from an even function. The restriction $y \ge 0$ makes the choice:
+
+$$
+\operatorname{arcosh} x = \ln\left(x + \sqrt{x^2 - 1}\right), \qquad x \ge 1 .
+$$
+
+## Try it: which root do we keep?
+
+The red line has height $x$, and we want the $y$ where it meets the curve. Start with $\cosh$, then see why the second root disappears for the other two. Also try $x < 1$ for $\cosh$, or $x > 1$ for $\tanh$.
+
+::: {.ix-panel}
+::: {.ix-title}
+From the equation to the logarithm
+:::
+
+```{ojs}
+//| echo: false
+viewof f1 = Inputs.radio(["sinh", "cosh", "tanh"], {label: "function", value: "cosh"})
+viewof x1 = Inputs.range([-3, 3], {step: 0.05, value: 2, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const x = Math.round(x1 * 100) / 100, f = Math[f1], W = 350, s = W / 5.4, H = 6.6 * s, X = v => s * (v + 2.7), Y = v => H / 2 - s * v;
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#bbb");
+  g.append("line").attr("y1", 0).attr("y2", H).attr("x1", X(0)).attr("x2", X(0)).attr("stroke", "#bbb");
+  [-2, -1, 1, 2].forEach(v => g.append("text").attr("x", X(v)).attr("y", Y(0) + 15).attr("text-anchor", "middle").attr("font-size", 11).attr("fill", "#888").text(String(v).replace("-", "−")));
+  g.append("text").attr("x", W - 6).attr("y", Y(0) - 6).attr("text-anchor", "end").attr("font-size", 13).attr("font-style", "italic").attr("fill", "#666").text("y");
+  const path = (p, q) => d3.line().x(v => X(v)).y(v => Y(f(v)))(d3.range(0, 401).map(i => p + (q - p) * i / 400).filter(v => Math.abs(f(v)) < 3.35));
+  // από τη cosh κρατάμε μόνο το y ≥ 0· το υπόλοιπο φαίνεται αχνά
+  if (f1 === "cosh") g.append("path").attr("d", path(-2.7, 0)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 3).attr("opacity", 0.3);
+  g.append("path").attr("d", path(f1 === "cosh" ? 0 : -2.7, 2.7)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 3);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(x)).attr("y2", Y(x)).attr("stroke", "#e15759").attr("stroke-width", 2).attr("stroke-dasharray", "7,5");
+  g.append("text").attr("x", 6).attr("y", Y(x) - 6).attr("font-size", 12).attr("fill", "#c23b3d").text("x = " + num(x, 2));
+  // ρίζες της εξίσωσης ως προς u = e^y
+  const D = {sinh: x * x + 1, cosh: x * x - 1, tanh: Math.abs(x) < 1 ? (1 + x) / (1 - x) : -1}[f1];
+  const us = D < 0 ? [] : f1 === "tanh" ? [Math.sqrt(D), -Math.sqrt(D)] : D === 0 ? [x] : [x + Math.sqrt(D), x - Math.sqrt(D)];
+  const eq = {sinh: "u² − 2xu − 1 = 0", cosh: "u² − 2xu + 1 = 0", tanh: "(1 − x) u² = 1 + x"}[f1];
+  const rows = us.map(u => {
+    if (u <= 0) return `<tr><td>${num(u, 4)}</td><td>–</td><td style="text-align:left"><span class="ix-no">✗</span> u ≤ 0, but e<sup>y</sup> > 0</td></tr>`;
+    const y = Math.log(u), ok = f1 !== "cosh" || y >= 0;
+    g.append("line").attr("x1", X(y)).attr("x2", X(y)).attr("y1", Y(0)).attr("y2", Y(x)).attr("stroke", ok ? "#59a14f" : "#aaa").attr("stroke-width", ok ? 3 : 2).attr("stroke-dasharray", ok ? null : "4,4");
+    g.append("circle").attr("cx", X(y)).attr("cy", Y(x)).attr("r", 6).attr("fill", ok ? "#f28e2b" : "#bbb").attr("stroke", "#fff").attr("stroke-width", 1.5);
+    return `<tr><td>${num(u, 4)}</td><td>${ok ? "<b>" : ""}${num(y, 4)}${ok ? "</b>" : ""}</td><td style="text-align:left">${ok ? `<span class="ix-ok">✓</span> ar${f1} x` : `<span class="ix-no">✗</span> y < 0, not kept`}</td></tr>`;
+  });
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = rows.length ? `<tr><th style="text-align:right">u</th><th style="white-space:nowrap">y = ln u</th><th></th></tr>` + rows.join("") : `<tr><td>No solution: the line misses the curve.</td></tr>`;
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = `${f1} y = ${num(x, 2)}, u = e<sup>y</sup>: &nbsp; ${eq}`;
+  return html`<div class="ix-row"><div style="flex:0 1 350px">${g.node()}</div><div style="flex:1 1 240px">${nt}${tb}</div></div>`;
+}
+```
+:::
+
+## artanh and arcoth
+
+Multiplying numerator and denominator by $e^y$, the equation $\tanh y = x$ becomes
+
+$$
+\frac{e^{2y} - 1}{e^{2y} + 1} = x \iff e^{2y} = \frac{1 + x}{1 - x} ,
+$$
+
+and for $-1 < x < 1$ the right-hand side is positive. For $\coth y = x$ we similarly get $e^{2y} = \dfrac{x + 1}{x - 1}$, which is positive for $|x| > 1$. So:
+
+| Function | Formula | Domain | Derivative |
+|---|---|---|---|
+| $\operatorname{arsinh} x$ | $\ln\left(x + \sqrt{x^2 + 1}\right)$ | $\mathbb{R}$ | $\dfrac{1}{\sqrt{x^2 + 1}}$ |
+| $\operatorname{arcosh} x$ | $\ln\left(x + \sqrt{x^2 - 1}\right)$ | $[1, +\infty)$ | $\dfrac{1}{\sqrt{x^2 - 1}}$, $\;x > 1$ |
+| $\operatorname{artanh} x$ | $\dfrac12 \ln\dfrac{1 + x}{1 - x}$ | $(-1, 1)$ | $\dfrac{1}{1 - x^2}$ |
+| $\operatorname{arcoth} x$ | $\dfrac12 \ln\dfrac{x + 1}{x - 1}$ | $(-\infty, -1) \cup (1, +\infty)$ | $\dfrac{1}{1 - x^2}$ |
+
+## The derivatives
+
+We work as we did for the [derivative of arcsin](../inverse-trig-derivatives/index.qmd). From $\sinh y = x$ we get $\cosh y \cdot y' = 1$. From $\cosh^2 y - \sinh^2 y = 1$, and because $\cosh y > 0$, we have $\cosh y = \sqrt{1 + x^2}$. So
+
+$$
+(\operatorname{arsinh} x)' = \frac{1}{\sqrt{1 + x^2}} .
+$$
+
+For $\operatorname{artanh}$ we have $(\tanh y)' = \dfrac{1}{\cosh^2 y} = 1 - \tanh^2 y$, so $(1 - x^2) \cdot y' = 1$. The other two follow in the same way.
+
+$\operatorname{artanh}$ and $\operatorname{arcoth}$ have the same formula for the derivative, but on different intervals. That is why, in integrals, we use a single formula on any interval that does not contain $\pm1$:
+
+$$
+\int \frac{dx}{1 - x^2} = \frac12 \ln\left|\frac{1 + x}{1 - x}\right| + c .
+$$
+
+## Try it: one sign changes the function
+
+Four functions that differ by a sign or a root give four different areas: two angles and two logarithms. Keep the same $x$ and switch functions. Then compare the second with the third at $x = 4$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Angle or logarithm?
+:::
+
+```{ojs}
+//| echo: false
+fs2 = [
+  {name: "1 / √(1 − t²)", inv: "arcsin", h: t => 1 / Math.sqrt(1 - t * t), F: Math.asin, lim: 1},
+  {name: "1 / √(1 + t²)", inv: "arsinh", h: t => 1 / Math.sqrt(1 + t * t), F: Math.asinh, lim: Infinity},
+  {name: "1 / (1 + t²)", inv: "arctan", h: t => 1 / (1 + t * t), F: Math.atan, lim: Infinity},
+  {name: "1 / (1 − t²)", inv: "artanh", h: t => 1 / (1 - t * t), F: Math.atanh, lim: 1}
+]
+viewof k2 = Inputs.radio(d3.range(4), {label: "function", value: 1, format: i => fs2[i].name})
+viewof x2 = Inputs.range([0, 4], {step: 0.05, value: 0.75, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const q = fs2[k2], out = x2 >= q.lim, top = 3.2;
+  const W = 420, H = 270, X = d3.scaleLinear([0, 4.1], [26, W - 8]), Y = d3.scaleLinear([0, top], [H - 24, 8]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", X(0)).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#aaa");
+  g.append("line").attr("x1", X(0)).attr("x2", X(0)).attr("y1", 0).attr("y2", Y(0)).attr("stroke", "#aaa");
+  [0, 1, 2, 3, 4].forEach(v => g.append("text").attr("x", X(v)).attr("y", H - 8).attr("text-anchor", "middle").attr("font-size", 11).attr("fill", "#777").text(v));
+  [1, 2, 3].forEach(v => g.append("text").attr("x", 20).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#777").text(v));
+  const c = t => Math.min(q.h(t), top + 0.2), end = Math.min(4.1, q.lim - 1e-6), xs = d3.range(0, 401).map(i => end * i / 400).filter(t => q.h(t) <= top);
+  if (!out && x2 > 0) g.append("path").attr("d", d3.area().x(t => X(t)).y0(Y(0)).y1(t => Y(c(t)))(d3.range(0, 201).map(i => x2 * i / 200))).attr("fill", "#59a14f").attr("opacity", 0.35);
+  if (q.lim < 4) g.append("line").attr("x1", X(1)).attr("x2", X(1)).attr("y1", 0).attr("y2", Y(0)).attr("stroke", "#999").attr("stroke-dasharray", "5,4");
+  g.append("path").attr("d", d3.line().x(t => X(t)).y(t => Y(q.h(t)))(xs)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 3);
+  const nt = html`<div style="margin-top:8px"></div>`;
+  nt.innerHTML = out ? `The function is undefined at t = 1, so we cannot get this far. Make x smaller.` : `Area from 0 to x = ${q.inv}(${num(x2, 2)}) = <b style="color:#3b7d33">${num(q.F(x2), 4)}</b>`;
+  return html`<div class="ix-row"><div style="flex:1 1 300px">${g.node()}</div><div style="flex:1 1 200px">${nt}</div></div>`;
+}
+```
+:::
+
+As $x$ grows, the area under $\frac{1}{1 + t^2}$ never exceeds $\frac{\pi}{2}$. By contrast, $\operatorname{arsinh} x$ grows without bound, but slowly, like $\ln(2x)$.
+
+## In R
+
+The functions are called `asinh()`, `acosh()` and `atanh()`. We compare them with our formulas:
+
+```{r}
+#| label: formulas
+x <- c(0.5, 2, 10)
+rbind(built_in = asinh(x), formula = log(x + sqrt(x^2 + 1)))
+c(acosh(2), log(2 + sqrt(3)))
+c(atanh(0.5), log(3) / 2)
+```
+
+The formulas are exact in mathematics, but the computer needs care. For large negative $x$:
+
+```{r}
+#| label: cancellation
+x <- -1e8
+log(x + sqrt(x^2 + 1))
+asinh(x)
+-log(-x + sqrt(x^2 + 1))
+```
+
+$\sqrt{x^2 + 1}$ is rounded to $|x|$, the sum becomes $0$ and the logarithm $-\infty$. Since $\operatorname{arsinh}$ is odd, we can compute the value at $|x|$ and change the sign, as in the last line. Finally, an integral:
+
+```{r}
+#| label: integrals
+integrate(function(x) 1 / sqrt(1 + x^2), 0, 1)
+log(1 + sqrt(2))
+```
+
+## Summary
+
+- The substitution $u = e^y$ turns $\sinh y = x$ and $\cosh y = x$ into quadratic equations.
+- For $\operatorname{arsinh}$ one root is negative and is rejected. For $\operatorname{arcosh}$ both are positive, and the restriction $y \ge 0$ decides.
+- $\displaystyle\int \frac{dx}{\sqrt{1 + x^2}} = \ln\left(x + \sqrt{x^2 + 1}\right) + c$, while $1 - x^2$ under the root gives $\arcsin x + c$.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "What is arsinh 0?", opts: ["0", "1", "ln 2", "It is undefined"], ans: 0,
+     why: "sinh 0 = 0. The formula agrees: ln(0 + √1) = ln 1 = 0."},
+    {q: "For which x is arcosh x defined?", opts: ["Every x", "x > 0", "x ≥ 1", "−1 < x < 1"], ans: 2,
+     why: "The domain of arcosh is the range of cosh, which is [1, +∞)."},
+    {q: "Which function has derivative 1/√(1 + x²)?", opts: ["arcsin x", "arctan x", "arcosh x", "arsinh x"], ans: 3,
+     why: "With 1 − x² under the root we get arcsin, with x² − 1 we get arcosh."},
+    {q: "Which of these equals −arcosh x, for x ≥ 1?", opts: ["arcosh(−x)", "ln(x − √(x² − 1))", "ln(−x + √(x² − 1))", "1/arcosh x"], ans: 1,
+     why: "The numbers x + √(x² − 1) and x − √(x² − 1) have product 1, so their logarithms are opposite."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Compute $\operatorname{arsinh}\dfrac34$ and $\operatorname{artanh}\dfrac35$.
+
+**3.** Solve the equation $\cosh x = 3$.
+
+**4.** Differentiate the formula $\ln\left(x + \sqrt{x^2 + 1}\right)$ directly and confirm the derivative of $\operatorname{arsinh} x$.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. $\operatorname{arsinh}\dfrac34 = \ln\left(\dfrac34 + \sqrt{\dfrac{25}{16}}\right) = \ln\left(\dfrac34 + \dfrac54\right) = \ln 2$. Also $\operatorname{artanh}\dfrac35 = \dfrac12\ln\dfrac{8/5}{2/5} = \dfrac12\ln 4 = \ln 2$. This is no coincidence: $\sinh(\ln 2) = \dfrac34$, $\cosh(\ln 2) = \dfrac54$, and their quotient is $\dfrac35$.
+3. There are two solutions: $x = \pm\operatorname{arcosh} 3 = \pm\ln(3 + 2\sqrt2) \approx \pm`r fmt(acosh(3), 3)`$. The function $\operatorname{arcosh}$ gives only the positive one.
+4. The chain rule gives
+$$\frac{1 + \frac{x}{\sqrt{x^2 + 1}}}{x + \sqrt{x^2 + 1}} = \frac{\frac{\sqrt{x^2 + 1} + x}{\sqrt{x^2 + 1}}}{x + \sqrt{x^2 + 1}} = \frac{1}{\sqrt{x^2 + 1}} .$$
+:::
+
+---
+
+**Next post:** *Antiderivatives, and what dx means.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
