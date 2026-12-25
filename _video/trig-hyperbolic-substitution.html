@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="mid" style="top:290px">Πώς διώχνεις αυτή τη ρίζα από ένα ολοκλήρωμα;</div>
+  <div class="big" id="q1" style="top:460px;font-size:120px;white-space:nowrap">√(4 − <span class="m">x</span>²)</div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" id="a0" style="top:240px">Η <span class="m">y</span> = √(4 − <span class="m">x</span>²) είναι <span class="blue"><b>ημικύκλιο</b></span>.</div>
+  <svg id="g" width="1080" height="520" style="position:absolute;left:0;top:380px"></svg>
+  <div class="mid" id="a1" style="top:930px;font-size:70px;white-space:nowrap"><span class="red"><b><span class="m">x</span> = 2 sin <span class="m">t</span></b></span></div>
+  <div class="mid" id="a2" style="top:1050px;font-size:70px;white-space:nowrap"><span class="green"><b>ρίζα = 2 cos <span class="m">t</span></b></span></div>
+  <div class="mid" id="a3" style="top:1190px">Η ρίζα έφυγε.</div>
+</div>
+<div class="scene" id="s3">
+  <div class="mid" id="r0" style="top:250px">Κάθε ρίζα έχει τη δική της:</div>
+  <div class="mid" id="r1" style="top:380px;font-size:62px;white-space:nowrap">√(4 − <span class="m">x</span>²)<br><span class="hl"><b><span class="m">x</span> = 2 sin <span class="m">t</span></b></span></div>
+  <div class="mid" id="r2" style="top:600px;font-size:62px;white-space:nowrap">√(4 + <span class="m">x</span>²)<br><span class="hl"><b><span class="m">x</span> = 2 sinh <span class="m">t</span></b></span></div>
+  <div class="mid" id="r3" style="top:820px;font-size:62px;white-space:nowrap">√(<span class="m">x</span>² − 4)<br><span class="hl"><b><span class="m">x</span> = 2 cosh <span class="m">t</span></b></span></div>
+  <div class="mid" id="r4" style="top:1060px">Αλλά πρώτα κοίτα: μήπως υπάρχει ήδη <span class="m">x</span> d<span class="m">x</span>;</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Τριγωνομετρική και υπερβολική αντικατάσταση, με διαδραστικό:");
+const s = 195, X = v => 500 + s * v, Y = v => 450 - s * v, el = x => x.toFixed(2).replace(".", ",");
+$("g").innerHTML = `<line x1="80" x2="920" y1="${Y(0)}" y2="${Y(0)}" stroke="#9db3b0" stroke-width="3"/><line x1="${X(0)}" x2="${X(0)}" y1="20" y2="490" stroke="#9db3b0" stroke-width="3"/>
+  <path d="M${X(-2)},${Y(0)}A${2 * s},${2 * s} 0 0 1 ${X(2)},${Y(0)}" fill="none" stroke="#4e79a7" stroke-width="9"/>
+  <path id="ar" fill="none" stroke="#17302e" stroke-width="4"/><line id="ra" stroke="#17302e" stroke-width="6"/><line id="xs" stroke="#c62828" stroke-width="12"/><line id="ys" stroke="#3b8f3b" stroke-width="12"/>
+  <circle id="po" r="17" fill="#f28e2b" stroke="#fff" stroke-width="5"/><text id="tt" font-size="46" font-style="italic" font-family="DejaVu Serif" fill="#17302e" text-anchor="middle">t</text>
+  <text x="${X(-1.1)}" y="${Y(0.62)}" font-size="46" font-weight="700" fill="#17302e" text-anchor="middle"></text>`;
+const at = (i, o) => { for (const k in o) $(i).setAttribute(k, o[k]); };
+function draw(t) {
+  const a = 2 * Math.sin(t), b = 2 * Math.cos(t), r = 0.55;
+  at("ra", {x1: X(0), y1: Y(0), x2: X(a), y2: Y(b)}); at("xs", {x1: X(0), y1: Y(0), x2: X(a), y2: Y(0)}); at("ys", {x1: X(a), y1: Y(0), x2: X(a), y2: Y(b)});
+  at("po", {cx: X(a), cy: Y(b)}); at("ar", {d: `M${X(0)},${Y(r)}A${r * s},${r * s} 0 0 1 ${X(r * Math.sin(t))},${Y(r * Math.cos(t))}`});
+  at("tt", {x: X(0.78 * Math.sin(t / 2)), y: Y(0.78 * Math.cos(t / 2)) + 8});
+}
+const scenes = [["s1", 0, 5.6], ["s2", 5.6, 16.4], ["s3", 16.4, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  $("q1").style.opacity = fadeIn(t, 1.6);
+  $("a0").style.opacity = fadeIn(t, 5.9);
+  draw(0.75 + 0.45 * Math.sin((t - 6.5) * 0.9));
+  ["ra", "xs", "ys", "po", "ar", "tt"].forEach(i => $(i).style.opacity = fadeIn(t, 7.6));
+  $("a1").style.opacity = fadeIn(t, 9); $("a2").style.opacity = fadeIn(t, 11); $("a3").style.opacity = fadeIn(t, 13.2);
+  [["r0", 16.7], ["r1", 17.4], ["r2", 18.8], ["r3", 20.2], ["r4", 22.4]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>
