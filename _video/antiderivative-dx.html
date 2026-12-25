@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="mid" style="top:290px">Ποια συνάρτηση έχει παράγωγο <span class="m">x</span>;</div>
+  <div class="mid" id="q1" style="top:1240px">Κάθε γραμμή δείχνει την κλίση.</div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" id="a1" style="top:290px;font-size:76px"><span class="hl"><b><span class="m">x</span>²/2 <span id="cc">+ 0</span></b></span></div>
+  <div class="mid" id="a2" style="top:1240px">Άπειρες: διαφέρουν κατά <span class="m">c</span>.</div>
+</div>
+<svg id="g" width="1080" height="760" style="position:absolute;left:0;top:450px"></svg>
+<div class="scene" id="s3">
+  <div class="mid" id="r0" style="top:240px">Και το <span class="hl"><b>d<span class="m">x</span></b></span>, τι δουλειά κάνει;</div>
+  <div class="mid" id="r1" style="top:380px;font-size:70px;white-space:nowrap">∫ 2<span class="m">x</span> cos(<span class="m">x</span>²) d<span class="m">x</span></div>
+  <div class="mid" id="r2" style="top:540px">Το 2<span class="m">x</span> d<span class="m">x</span> είναι το διαφορικό του <span class="m">x</span>²:</div>
+  <div class="mid" id="r3" style="top:730px;font-size:70px;white-space:nowrap">= ∫ cos(<span class="hl"><b><span class="m">x</span>²</b></span>) d(<span class="hl"><b><span class="m">x</span>²</b></span>)</div>
+  <div class="mid" id="r4" style="top:880px;font-size:70px;white-space:nowrap">= sin(<span class="m">x</span>²) + <span class="m">c</span></div>
+  <div class="big" id="r5" style="top:1070px;font-size:80px">Χωρίς το d<span class="m">x</span> δεν θα το βλέπαμε.</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Παράγουσα, και τι σημαίνει το dx, με διαδραστικό:");
+const s = 120, X = x => 500 + s * x, Y = y => 380 - s * y;
+let seg = "";
+for (let x = -3; x <= 3; x += 0.5) for (let y = -2.5; y <= 2.5; y += 0.5) { const k = 0.18 / Math.hypot(1, x); seg += `<line x1="${X(x - k)}" x2="${X(x + k)}" y1="${Y(y - k * x)}" y2="${Y(y + k * x)}"/>`; }
+$("g").innerHTML = `<defs><clipPath id="cp"><rect x="110" y="40" width="790" height="680"/></clipPath></defs><g id="sf" stroke="#7f9694" stroke-width="5" stroke-linecap="round">${seg}</g>
+  <g clip-path="url(#cp)"><g id="gh" fill="none" stroke="#4e79a7" stroke-width="5" opacity="0"></g><path id="cv" fill="none" stroke="#f28e2b" stroke-width="10"/></g>`;
+const path = c => "M" + Array.from({length: 133}, (_, i) => { const x = -3.3 + i * 0.05; return X(x).toFixed(1) + "," + Y(x * x / 2 + c).toFixed(1); }).join("L");
+$("gh").innerHTML = [-3, -2, -1, 0, 1, 2].map(c => `<path d="${path(c)}"/>`).join("");
+const scenes = [["s1", 0, 5.8], ["s2", 5.8, 14.6], ["s3", 14.6, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  $("g").style.opacity = fadeIn(t, 1) * (1 - ease((t - 14.2) / 0.4));
+  $("q1").style.opacity = fadeIn(t, 2);
+  const c = t < 7.5 ? 0 : t < 11.5 ? 1.8 * Math.sin((t - 7.5) * Math.PI / 2) : 0, r = Math.round(c * 10) / 10;
+  $("cv").setAttribute("d", path(c)); $("cv").style.opacity = fadeIn(t, 6);
+  $("cc").textContent = t > 11.7 ? "+ c" : (r < 0 ? "− " : "+ ") + String(Math.abs(r)).replace(".", ",");
+  $("gh").setAttribute("opacity", 0.75 * fadeIn(t, 11.6));
+  $("a2").style.opacity = fadeIn(t, 12);
+  [["r0", 14.9], ["r1", 16.2], ["r2", 17.8], ["r3", 19.6], ["r4", 21.2], ["r5", 23]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>

@@ -78,6 +78,17 @@ thumbs[["inverse-hyperbolic"]] <- function() {
   points(y, 2.4, pch = 21, cex = 3.8, bg = col["orange"], col = "white", lwd = 3)
 }
 
+thumbs[["antiderivative-dx"]] <- function() {
+  # πεδίο κλίσεων της f(x) = x και τρεις παράγουσές της
+  axes(c(-3, 3), c(-1.9, 2.1), asp = 1)
+  g <- expand.grid(x = seq(-3, 3, 0.5), y = seq(-2, 2, 0.5)); k <- 0.17 / sqrt(1 + g$x^2)
+  segments(g$x - k, g$y - k * g$x, g$x + k, g$y + k * g$x, col = "#8aa39f", lwd = 4)
+  x <- seq(-3, 3, length.out = 400)
+  lines(x, x^2 / 2 - 1.5, col = a(col["blue"], 0.7), lwd = 9)
+  lines(x, x^2 / 2 + 1, col = a(col["blue"], 0.7), lwd = 9)
+  lines(x, x^2 / 2 - 0.25, col = col["orange"], lwd = 12)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
