@@ -1,0 +1,262 @@
+---
+title: "Απλά κλάσματα: πώς ολοκληρώνουμε κάθε ρητή συνάρτηση"
+description: "Ανάλυση σε απλά κλάσματα βήμα βήμα: απλές και πολλαπλές ρίζες, δευτεροβάθμιοι παράγοντες, διαίρεση πολυωνύμων, και ένας γρήγορος τρόπος για τις σταθερές."
+date: 2027-02-24
+image: thumbnail.png
+categories: [Αόριστο ολοκλήρωμα, R, Διαδραστικό]
+keywords: [απλά κλάσματα, ανάλυση σε απλά κλάσματα, ολοκλήρωμα ρητής συνάρτησης, μερικά κλάσματα, διαίρεση πολυωνύμων, αόριστο ολοκλήρωμα]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Το $\frac56$ γράφεται $\frac12 + \frac13$, και το $\frac{14}{33}$ γράφεται $\frac13 + \frac1{11}$. Το ίδιο γίνεται και με ρητές συναρτήσεις: ένα δύσκολο κλάσμα γράφεται ως άθροισμα εύκολων, και κάθε εύκολο έχει γνωστό ολοκλήρωμα. Έτσι ολοκληρώνονται και οι ρητές συναρτήσεις στις οποίες καταλήξαμε με τις [άρρητες συναρτήσεις](../irrational-functions/index.qmd).
+
+## Απλές ρίζες στον παρονομαστή
+
+Ζητάμε σταθερές $A$ και $B$ ώστε
+
+$$
+\frac{x-1}{(x+1)(x+2)} = \frac{A}{x+1} + \frac{B}{x+2} .
+$$
+
+Πολλαπλασιάζουμε με $x+1$ και παίρνουμε $\frac{x-1}{x+2} = A + \frac{B\,(x+1)}{x+2}$. Για $x = -1$ ο τελευταίος όρος μηδενίζεται και μένει $A = \frac{-2}{1} = -2$. Με τον ίδιο τρόπο, για $x = -2$, βρίσκουμε $B = \frac{-3}{-1} = 3$.
+
+Στην πράξη **κρύβουμε** τον παράγοντα στον παρονομαστή και βάζουμε τη ρίζα του σε ό,τι μένει. Άρα
+
+$$
+\int \frac{x-1}{(x+1)(x+2)}\,dx = -2\ln|x+1| + 3\ln|x+2| + c .
+$$
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: ανάλυση του (ux + v) / [(x − r)(x − s)]
+:::
+
+```{ojs}
+//| echo: false
+// (u·x + v) / ((x − r)(x − s)): σταθερές ως κλάσματα [αριθμητής, παρονομαστής]
+pfSolve = (u, v, r, s) => {
+  const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+  const fr = (a, b) => { const g = gcd(a, b) || 1, e = b < 0 ? -1 : 1; return [e * a / g || 0, e * b / g]; };
+  return r === s ? {dbl: true, A: [u, 1], B: [u * r + v, 1]} : {dbl: false, A: fr(u * r + v, r - s), B: fr(u * s + v, s - r)};
+}
+```
+
+```{ojs}
+//| echo: false
+viewof u1 = Inputs.range([0, 3], {step: 1, value: 1, label: "u"})
+viewof v1 = Inputs.range([-4, 4], {step: 1, value: -1, label: "v"})
+viewof r1 = Inputs.range([-4, 4], {step: 1, value: -1, label: "ρίζα r"})
+viewof s1 = Inputs.range([-4, 4], {step: 1, value: -2, label: "ρίζα s"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const u = u1, v = v1, r = r1, s = s1, S = pfSolve(u, v, r, s), A = S.A[0] / S.A[1], B = S.B[0] / S.B[1];
+  const W = 360, H = 258, X = d3.scaleLinear([-6, 6], [0, W]), Y = d3.scaleLinear([-4.3, 4.3], [H, 0]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#999");
+  g.append("line").attr("y1", 0).attr("y2", H).attr("x1", X(0)).attr("x2", X(0)).attr("stroke", "#999");
+  [r, s].forEach(c => g.append("line").attr("x1", X(c)).attr("x2", X(c)).attr("y1", 0).attr("y2", H).attr("stroke", "#aaa").attr("stroke-dasharray", "4,4"));
+  const cuts = [-6, ...[...new Set([r, s])].sort((a, b) => a - b), 6];
+  // κάθε κλάδος σχεδιάζεται χωριστά, ώστε να μην ενώνεται πάνω από την ασύμπτωτη
+  const cv = (f, col, w, dash) => d3.pairs(cuts).forEach(([a, b]) => g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(f(x))).defined(x => Math.abs(f(x)) < 9)(d3.range(1, 400).map(i => a + (b - a) * i / 400))).attr("fill", "none").attr("stroke", col).attr("stroke-width", w).attr("stroke-dasharray", dash || null));
+  const f1 = x => A / (x - r), f2 = x => S.dbl ? B / (x - r) ** 2 : B / (x - s);
+  cv(x => f1(x) + f2(x), "#33415c", 4.5); if (A) cv(f1, "#4e79a7", 2.2);
+  if (B) cv(f2, "#f28e2b", 2.2);
+  const lin = c => c === 0 ? "x" : `x ${c > 0 ? "−" : "+"} ${Math.abs(c)}`, par = c => c === 0 ? "x" : `(${lin(c)})`;
+  const nm = u === 0 ? (v < 0 ? "−" : "") + Math.abs(v) : (u === 1 ? "" : u) + "x" + (v ? (v > 0 ? " + " : " − ") + Math.abs(v) : "");
+  const fs = ([a, b]) => (a < 0 ? "−" : "") + Math.abs(a) + (b === 1 ? "" : "/" + b);
+  // άθροισμα όρων c · σώμα, χωρίς όσους έχουν συντελεστή 0
+  const sum = ts => ts.filter(t => t[0][0] !== 0).map(([c, body], i) => (i ? (c[0] < 0 ? " − " : " + ") : (c[0] < 0 ? "−" : "")) + body(Math.abs(c[0]), c[1])).join("") || "0";
+  const over = d => (a, b) => b === 1 ? `${a}/${d}` : `(${a}/${b})/${d}`, coef = t => (a, b) => (a === 1 && b === 1 ? "" : b === 1 ? a + " " : `(${a}/${b}) `) + t;
+  const blue = t => (a, b) => `<b style="color:#4e79a7">${over(t)(a, b)}</b>`, orng = t => (a, b) => `<b style="color:#c0702a">${over(t)(a, b)}</b>`;
+  const den = S.dbl ? `${par(r)}²` : `${par(r)}${par(s)}`;
+  const nmp = u !== 0 && v !== 0 ? `(${nm})` : nm;
+  const dec = sum([[S.A, blue(par(r))], [S.B, orng(S.dbl ? par(r) + "²" : par(s))]]);
+  const neg = [-S.B[0], S.B[1]];
+  const prim = S.dbl ? sum([[S.A, coef(`ln|${lin(r)}|`)], [neg, (a, b) => `${a}/${par(r)}`]]) : sum([[S.A, coef(`ln|${lin(r)}|`)], [S.B, coef(`ln|${lin(s)}|`)]]);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = S.dbl ? `<tr><td>αριθμητής</td><td>${nm} = ${S.A[0]} · ${par(r)} ${S.B[0] < 0 ? "−" : "+"} ${Math.abs(S.B[0])}</td></tr>`
+    : `<tr><td>A = τιμή στο x = ${fs([r, 1])} του ${nmp}/${par(s)}</td><td>${fs(S.A)}</td></tr><tr><td>B = τιμή στο x = ${fs([s, 1])} του ${nmp}/${par(r)}</td><td>${fs(S.B)}</td></tr>`;
+  const nt = html`<div style="margin-top:8px;line-height:1.7"></div>`;
+  nt.innerHTML = `<div style="font-size:1.1em">${nmp}/${S.dbl ? den : "[" + den + "]"} = ${dec}</div><div>∫ = <b>${prim} + c</b></div><div class="ix-note">${S.dbl ? (A && B ? "Διπλή ρίζα: χρειάζονται δύο κλάσματα, και μόνο το πρώτο δίνει λογάριθμο." : "Διπλή ρίζα: γενικά χρειάζονται δύο κλάσματα, αλλά εδώ η μία σταθερά είναι 0.") : S.A[0] === 0 || S.B[0] === 0 ? "Ο αριθμητής μηδενίζεται σε μια ρίζα του παρονομαστή, άρα το κλάσμα απλοποιείται." : "Κοντά σε κάθε ρίζα, η σκούρα καμπύλη ακολουθεί το κλάσμα εκείνης της ρίζας."}</div>`;
+  return html`<div class="ix-row"><div style="flex:1 1 280px">${g.node()}</div><div style="flex:1 1 260px">${tb}${nt}</div></div>`;
+}
+```
+:::
+
+Δοκιμάστε $u = 0$, $v = 1$ και ρίζες $1$, $-1$. Θα βρείτε $\int \frac{dx}{x^2-1} = \frac12\ln|x-1| - \frac12\ln|x+1| + c$. Μετά βάλτε $r = s$.
+
+## Οι κανόνες για κάθε παράγοντα
+
+Έστω ότι ο βαθμός του αριθμητή είναι **μικρότερος** από τον βαθμό του παρονομαστή. Παραγοντοποιούμε τον παρονομαστή και γράφουμε:
+
+- για κάθε απλό παράγοντα $x - r$, ένα κλάσμα $\dfrac{A}{x-r}$,
+- για κάθε παράγοντα $(x-r)^n$, τα $n$ κλάσματα $\dfrac{A_1}{x-r} + \dfrac{A_2}{(x-r)^2} + \dots + \dfrac{A_n}{(x-r)^n}$,
+- για κάθε δευτεροβάθμιο παράγοντα με αρνητική διακρίνουσα, ένα κλάσμα με πρωτοβάθμιο αριθμητή, $\dfrac{Ax+B}{x^2+px+q}$.
+
+Αν ένας δευτεροβάθμιος παράγοντας είναι υψωμένος σε δύναμη, γράφουμε κι εδώ ένα κλάσμα για κάθε δύναμη. Η ανάλυση αυτή [υπάρχει πάντα και είναι μοναδική](https://en.wikipedia.org/wiki/Partial_fraction_decomposition).
+
+**Παράδειγμα με διπλή ρίζα.** Γράφουμε $x = (x-1) + 1$, οπότε
+
+$$
+\int \frac{x}{(x-1)^2}\,dx = \int \left(\frac{1}{x-1} + \frac{1}{(x-1)^2}\right)dx = \ln|x-1| - \frac{1}{x-1} + c .
+$$
+
+**Παράδειγμα με δευτεροβάθμιο παράγοντα.** Στο $\frac{1}{(x-1)(x^2+x+1)}$ κρύβουμε το $x-1$ και βρίσκουμε $A = \frac13$. Από την ισότητα των αριθμητών
+
+$$
+1 = \tfrac13(x^2+x+1) + (Bx+C)(x-1)
+$$
+
+ο συντελεστής του $x^2$ δίνει $B = -\frac13$ και ο σταθερός όρος $C = -\frac23$. Το δεύτερο κλάσμα ολοκληρώνεται αν εμφανίσουμε την παράγωγο $2x+1$ του παρονομαστή και συμπληρώσουμε το τετράγωνο:
+
+$$
+\begin{aligned}
+\int \frac{x+2}{x^2+x+1}\,dx &= \frac12\int \frac{2x+1}{x^2+x+1}\,dx + \frac32\int \frac{dx}{\left(x+\frac12\right)^2+\frac34} \\
+&= \frac12\ln(x^2+x+1) + \sqrt3\,\arctan\frac{2x+1}{\sqrt3} + c .
+\end{aligned}
+$$
+
+Πολλαπλασιάζουμε με $-\frac13$ και προσθέτουμε το πρώτο κλάσμα:
+
+$$
+\begin{aligned}
+\int \frac{dx}{(x-1)(x^2+x+1)} = {}&\frac13\ln|x-1| - \frac16\ln(x^2+x+1) \\
+&- \frac{1}{\sqrt3}\arctan\frac{2x+1}{\sqrt3} + c .
+\end{aligned}
+$$
+
+## Όταν ο αριθμητής έχει μεγάλο βαθμό
+
+Αν ο βαθμός του αριθμητή είναι μεγαλύτερος ή ίσος, κάνουμε πρώτα **διαίρεση** πολυωνύμων:
+
+$$
+\frac{x^2}{x^2-3x+2} = 1 + \frac{3x-2}{(x-1)(x-2)} = 1 - \frac{1}{x-1} + \frac{4}{x-2} .
+$$
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: ποια είναι η σωστή μορφή;
+:::
+
+```{ojs}
+//| echo: false
+// για κάθε κλάσμα: οι τρεις μορφές, η εξήγηση και η κρίση (1 σωστή, 0 λάθος)
+cases2 = [{"name": "1 / [(x − 1)(x − 2)(x − 3)]", "opts": [{"f": "A/(x − 1) + B/[(x − 2)(x − 3)]", "v": 0, "res": "", "why": "Το γινόμενο (x − 2)(x − 3) παραγοντοποιείται και άλλο. Κάθε πρωτοβάθμιος παράγοντας παίρνει το δικό του κλάσμα."}, {"f": "A/(x − 1) + B/(x − 2) + C/(x − 3)", "v": 1, "res": "A = 1/2, &nbsp;B = −1, &nbsp;C = 1/2", "why": "Το ολοκλήρωμα είναι ½ ln|x − 1| − ln|x − 2| + ½ ln|x − 3| + c"}, {"f": "(Ax + B)/(x − 1) + C/(x − 2) + D/(x − 3)", "v": 0, "res": "", "why": "Πάνω από πρωτοβάθμιο παράγοντα αρκεί μια σταθερά. Με παραπάνω αγνώστους η ανάλυση δεν είναι μοναδική."}]}, {"name": "x² / [(x + 1)²(x − 1)]", "opts": [{"f": "A/(x + 1)² + B/(x − 1)", "v": 0, "res": "", "why": "Λείπει ο όρος με το x + 1 στην πρώτη δύναμη. Με δύο σταθερές δεν ταιριάζουν και οι τρεις συντελεστές του αριθμητή."}, {"f": "A/(x + 1) + B/(x − 1)", "v": 0, "res": "", "why": "Ο κοινός παρονομαστής είναι (x + 1)(x − 1). Το (x + 1)² δεν μπορεί να προκύψει."}, {"f": "A/(x + 1) + B/(x + 1)² + C/(x − 1)", "v": 1, "res": "A = 3/4, &nbsp;B = −1/2, &nbsp;C = 1/4", "why": "Το ολοκλήρωμα είναι ¾ ln|x + 1| + 1/[2(x + 1)] + ¼ ln|x − 1| + c"}]}, {"name": "1 / [(x − 1)(x² + x + 1)]", "opts": [{"f": "A/(x − 1) + (Bx + C)/(x² + x + 1)", "v": 1, "res": "A = 1/3, &nbsp;B = −1/3, &nbsp;C = −2/3", "why": "Το x² + x + 1 έχει διακρίνουσα −3, άρα πάνω του μπαίνει πρωτοβάθμιο πολυώνυμο."}, {"f": "A/(x − 1) + B/(x² + x + 1)", "v": 0, "res": "", "why": "Ο δευτεροβάθμιος παράγοντας χρειάζεται αριθμητή Bx + C. Μόνο με σταθερά δεν μηδενίζεται ο συντελεστής του x²."}, {"f": "A/(x − 1) + B/(x + 1) + C/(x + 1)²", "v": 0, "res": "", "why": "Το x² + x + 1 δεν είναι ίσο με (x + 1)² και δεν έχει πραγματικές ρίζες."}]}, {"name": "x² / [(x − 1)(x − 2)]", "opts": [{"f": "A/(x − 1) + B/(x − 2)", "v": 0, "res": "", "why": "Ο αριθμητής έχει τον ίδιο βαθμό με τον παρονομαστή. Για μεγάλα x το κλάσμα πλησιάζει το 1, ενώ το άθροισμα πλησιάζει το 0. Πρώτα κάνουμε διαίρεση."}, {"f": "1 + A/(x − 1) + B/(x − 2)", "v": 1, "res": "A = −1, &nbsp;B = 4", "why": "Το ολοκλήρωμα είναι x − ln|x − 1| + 4 ln|x − 2| + c"}, {"f": "(Ax + B)/(x − 1) + C/(x − 2)²", "v": 0, "res": "", "why": "Ο παράγοντας x − 2 εμφανίζεται μόνο στην πρώτη δύναμη, άρα δεν υπάρχει όρος με (x − 2)²."}]}]
+viewof q2 = Inputs.select(d3.range(cases2.length), {label: "κλάσμα", format: i => cases2[i].name})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases2[q2], out = html`<div style="margin-top:10px"></div>`, row = html`<div style="display:flex;flex-wrap:wrap;gap:8px"></div>`;
+  const btns = c.opts.map(o => {
+    const b = html`<button type="button" class="ix-btn" style="padding:6px 12px;border:1px solid #4e79a7;border-radius:6px;background:#fff;color:#2f5d8a;cursor:pointer"></button>`;
+    b.innerHTML = o.f;
+    b.onclick = () => {
+      btns.forEach(z => { z.style.outline = ""; });
+      b.style.outline = "3px solid #1f6f6b";
+      out.innerHTML = `<div style="font-size:1.1em;margin-bottom:4px">${o.res}</div><div>${o.v === 0 ? '<b class="ix-no">✗</b>' : o.v === 1 ? '<b class="ix-ok">✓</b>' : '<b style="color:#c0702a">↻</b>'} ${o.why}</div>`;
+    };
+    row.append(b);
+    return b;
+  });
+  return html`<div><div style="margin:6px 0">Ποια είναι η σωστή μορφή της ανάλυσης;</div>${row}${out}</div>`;
+}
+```
+:::
+
+## Στην R
+
+Οι άγνωστες σταθερές είναι λύση ενός γραμμικού συστήματος. Για το $\frac{x^2}{(x+1)^2(x-1)}$ διαλέγουμε τρεις τιμές του $x$ που δεν είναι ρίζες και λύνουμε ως προς $A$, $B$, $C$:
+
+```{r}
+#| label: solve
+f <- function(x) x^2 / ((x + 1)^2 * (x - 1))
+x <- c(0, 2, 3)
+M <- cbind(1 / (x + 1), 1 / (x + 1)^2, 1 / (x - 1))
+solve(M, f(x))
+```
+
+Άρα $\frac{x^2}{(x+1)^2(x-1)} = \frac{3/4}{x+1} - \frac{1/2}{(x+1)^2} + \frac{1/4}{x-1}$.
+
+## Σύνοψη
+
+- Πρώτα διαίρεση, αν ο αριθμητής δεν έχει μικρότερο βαθμό. Μετά παραγοντοποίηση.
+- Κάθε δύναμη κάθε παράγοντα δίνει ένα κλάσμα. Πάνω από δευτεροβάθμιο παράγοντα μπαίνει $Ax+B$.
+- Για απλή ρίζα, κρύβουμε τον παράγοντα και αντικαθιστούμε τη ρίζα.
+- Το αποτέλεσμα περιέχει μόνο πολυώνυμα, κλάσματα, λογαρίθμους και τόξα εφαπτομένης.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Ποια είναι η μορφή της ανάλυσης του 1/[x²(x + 1)];", opts: ["A/x² + B/(x + 1)", "A/x + B/x² + C/(x + 1)", "A/x + B/(x + 1)"], ans: 1,
+     why: "Ο παράγοντας x² δίνει δύο κλάσματα, ένα για κάθε δύναμη."},
+    {q: "Στην ανάλυση 5/[(x − 3)(x + 2)] = A/(x − 3) + B/(x + 2), το A είναι:", opts: ["1", "5", "−1"], ans: 0,
+     why: "Κρύβουμε το x − 3 και θέτουμε x = 3: 5/(3 + 2) = 1."},
+    {q: "Ποιο είναι το πρώτο βήμα για το ∫ x²/(x² − 1) dx;", opts: ["Γράφουμε A/(x − 1) + B/(x + 1)", "Κάνουμε τη διαίρεση των πολυωνύμων", "Παραγωγίζουμε τον παρονομαστή"], ans: 1,
+     why: "Ο βαθμός του αριθμητή δεν είναι μικρότερος: x²/(x² − 1) = 1 + 1/(x² − 1)."},
+    {q: "Το ∫ dx/(x − 1)² είναι ίσο με:", opts: ["ln (x − 1)² + c", "2 ln|x − 1| + c", "−1/(x − 1) + c"], ans: 2,
+     why: "Είναι ολοκλήρωμα δύναμης με εκθέτη −2, όχι λογάριθμος."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Υπολογίστε το $\displaystyle\int \frac{x^3}{x^2-x-2}\,dx$.
+
+**3.** Υπολογίστε το $\displaystyle\int \frac{3x+5}{(1-2x)^2}\,dx$.
+
+**4.** Υπολογίστε το $\displaystyle\int \frac{4x^2-8x+16}{x^3-4x^2+8x}\,dx$.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Η διαίρεση δίνει $x + 1 + \frac{3x+2}{(x-2)(x+1)}$. Κρύβοντας τους παράγοντες βρίσκουμε $\frac83$ για το $x-2$ και $\frac13$ για το $x+1$. Άρα
+$$\int \frac{x^3}{x^2-x-2}\,dx = \frac{x^2}{2} + x + \frac83\ln|x-2| + \frac13\ln|x+1| + c .$$
+3. Γράφουμε $3x+5 = -\frac32(1-2x) + \frac{13}{2}$, οπότε
+$$\int \left(\frac{-3/2}{1-2x} + \frac{13/2}{(1-2x)^2}\right)dx = \frac34\ln|1-2x| + \frac{13}{4(1-2x)} + c .$$
+4. Ο παρονομαστής είναι $x(x^2-4x+8)$ και το $x^2-4x+8$ έχει αρνητική διακρίνουσα. Κρύβοντας το $x$ βρίσκουμε $A = 2$, και μένει
+$$\frac{4x^2-8x+16}{x(x^2-4x+8)} = \frac2x + \frac{2x}{x^2-4x+8} .$$
+Με $2x = (2x-4) + 4$ και $x^2-4x+8 = (x-2)^2+4$, το ολοκλήρωμα είναι
+$$2\ln|x| + \ln(x^2-4x+8) + 2\arctan\frac{x-2}{2} + c .$$
+:::
+
+---
+
+**Επόμενο άρθρο:** *Δύσκολα ολοκληρώματα: το ∫√(tan x) dx.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

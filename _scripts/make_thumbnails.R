@@ -159,6 +159,18 @@ thumbs[["irrational-functions"]] <- function() {
   }
 }
 
+thumbs[["partial-fractions"]] <- function() {
+  # η (x − 1)/((x + 1)(x + 2)) και τα δύο απλά κλάσματά της
+  plot.new(); plot.window(c(-5, 3), c(-6, 6)); abline(h = 0, col = "grey60", lwd = 3)
+  abline(v = c(-2, -1), col = "grey70", lwd = 3, lty = 2)
+  for (b in list(c(-5, -2), c(-2, -1), c(-1, 3))) {
+    x <- seq(b[1] + 0.004, b[2] - 0.004, length.out = 600)
+    lines(x, -2 / (x + 1) + 3 / (x + 2), col = ink, lwd = 13)
+    lines(x, -2 / (x + 1), col = col["blue"], lwd = 7)
+    lines(x, 3 / (x + 2), col = col["orange"], lwd = 7)
+  }
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

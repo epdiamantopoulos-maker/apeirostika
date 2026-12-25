@@ -1,0 +1,262 @@
+---
+title: "Partial fractions: how to integrate any rational function"
+description: "Partial fraction decomposition step by step: simple and repeated roots, quadratic factors, polynomial division, and a quick way to find the constants."
+date: 2027-02-24
+image: thumbnail.png
+categories: [Indefinite integral, R, Interactive]
+keywords: [partial fractions, partial fraction decomposition, integral of rational function, cover-up method, polynomial division, indefinite integral]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+The number $\frac56$ is $\frac12 + \frac13$, and $\frac{14}{33}$ is $\frac13 + \frac1{11}$. The same works for rational functions: a hard fraction becomes a sum of easy ones, and each easy one has a known integral. This is also how we integrate the rational functions we reached from [irrational functions](../irrational-functions/index.qmd).
+
+## Simple roots in the denominator
+
+We look for constants $A$ and $B$ such that
+
+$$
+\frac{x-1}{(x+1)(x+2)} = \frac{A}{x+1} + \frac{B}{x+2} .
+$$
+
+Multiply by $x+1$ to get $\frac{x-1}{x+2} = A + \frac{B\,(x+1)}{x+2}$. For $x = -1$ the last term vanishes, leaving $A = \frac{-2}{1} = -2$. In the same way, $x = -2$ gives $B = \frac{-3}{-1} = 3$.
+
+In practice we **cover** the factor in the denominator and put its root into whatever is left. So
+
+$$
+\int \frac{x-1}{(x+1)(x+2)}\,dx = -2\ln|x+1| + 3\ln|x+2| + c .
+$$
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: decomposing (ux + v) / [(x − r)(x − s)]
+:::
+
+```{ojs}
+//| echo: false
+// (u·x + v) / ((x − r)(x − s)): σταθερές ως κλάσματα [αριθμητής, παρονομαστής]
+pfSolve = (u, v, r, s) => {
+  const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+  const fr = (a, b) => { const g = gcd(a, b) || 1, e = b < 0 ? -1 : 1; return [e * a / g || 0, e * b / g]; };
+  return r === s ? {dbl: true, A: [u, 1], B: [u * r + v, 1]} : {dbl: false, A: fr(u * r + v, r - s), B: fr(u * s + v, s - r)};
+}
+```
+
+```{ojs}
+//| echo: false
+viewof u1 = Inputs.range([0, 3], {step: 1, value: 1, label: "u"})
+viewof v1 = Inputs.range([-4, 4], {step: 1, value: -1, label: "v"})
+viewof r1 = Inputs.range([-4, 4], {step: 1, value: -1, label: "root r"})
+viewof s1 = Inputs.range([-4, 4], {step: 1, value: -2, label: "root s"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const u = u1, v = v1, r = r1, s = s1, S = pfSolve(u, v, r, s), A = S.A[0] / S.A[1], B = S.B[0] / S.B[1];
+  const W = 360, H = 258, X = d3.scaleLinear([-6, 6], [0, W]), Y = d3.scaleLinear([-4.3, 4.3], [H, 0]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#999");
+  g.append("line").attr("y1", 0).attr("y2", H).attr("x1", X(0)).attr("x2", X(0)).attr("stroke", "#999");
+  [r, s].forEach(c => g.append("line").attr("x1", X(c)).attr("x2", X(c)).attr("y1", 0).attr("y2", H).attr("stroke", "#aaa").attr("stroke-dasharray", "4,4"));
+  const cuts = [-6, ...[...new Set([r, s])].sort((a, b) => a - b), 6];
+  // κάθε κλάδος σχεδιάζεται χωριστά, ώστε να μην ενώνεται πάνω από την ασύμπτωτη
+  const cv = (f, col, w, dash) => d3.pairs(cuts).forEach(([a, b]) => g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(f(x))).defined(x => Math.abs(f(x)) < 9)(d3.range(1, 400).map(i => a + (b - a) * i / 400))).attr("fill", "none").attr("stroke", col).attr("stroke-width", w).attr("stroke-dasharray", dash || null));
+  const f1 = x => A / (x - r), f2 = x => S.dbl ? B / (x - r) ** 2 : B / (x - s);
+  cv(x => f1(x) + f2(x), "#33415c", 4.5); if (A) cv(f1, "#4e79a7", 2.2);
+  if (B) cv(f2, "#f28e2b", 2.2);
+  const lin = c => c === 0 ? "x" : `x ${c > 0 ? "−" : "+"} ${Math.abs(c)}`, par = c => c === 0 ? "x" : `(${lin(c)})`;
+  const nm = u === 0 ? (v < 0 ? "−" : "") + Math.abs(v) : (u === 1 ? "" : u) + "x" + (v ? (v > 0 ? " + " : " − ") + Math.abs(v) : "");
+  const fs = ([a, b]) => (a < 0 ? "−" : "") + Math.abs(a) + (b === 1 ? "" : "/" + b);
+  // άθροισμα όρων c · σώμα, χωρίς όσους έχουν συντελεστή 0
+  const sum = ts => ts.filter(t => t[0][0] !== 0).map(([c, body], i) => (i ? (c[0] < 0 ? " − " : " + ") : (c[0] < 0 ? "−" : "")) + body(Math.abs(c[0]), c[1])).join("") || "0";
+  const over = d => (a, b) => b === 1 ? `${a}/${d}` : `(${a}/${b})/${d}`, coef = t => (a, b) => (a === 1 && b === 1 ? "" : b === 1 ? a + " " : `(${a}/${b}) `) + t;
+  const blue = t => (a, b) => `<b style="color:#4e79a7">${over(t)(a, b)}</b>`, orng = t => (a, b) => `<b style="color:#c0702a">${over(t)(a, b)}</b>`;
+  const den = S.dbl ? `${par(r)}²` : `${par(r)}${par(s)}`;
+  const nmp = u !== 0 && v !== 0 ? `(${nm})` : nm;
+  const dec = sum([[S.A, blue(par(r))], [S.B, orng(S.dbl ? par(r) + "²" : par(s))]]);
+  const neg = [-S.B[0], S.B[1]];
+  const prim = S.dbl ? sum([[S.A, coef(`ln|${lin(r)}|`)], [neg, (a, b) => `${a}/${par(r)}`]]) : sum([[S.A, coef(`ln|${lin(r)}|`)], [S.B, coef(`ln|${lin(s)}|`)]]);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = S.dbl ? `<tr><td>numerator</td><td>${nm} = ${S.A[0]} · ${par(r)} ${S.B[0] < 0 ? "−" : "+"} ${Math.abs(S.B[0])}</td></tr>`
+    : `<tr><td>A = value at x = ${fs([r, 1])} of ${nmp}/${par(s)}</td><td>${fs(S.A)}</td></tr><tr><td>B = value at x = ${fs([s, 1])} of ${nmp}/${par(r)}</td><td>${fs(S.B)}</td></tr>`;
+  const nt = html`<div style="margin-top:8px;line-height:1.7"></div>`;
+  nt.innerHTML = `<div style="font-size:1.1em">${nmp}/${S.dbl ? den : "[" + den + "]"} = ${dec}</div><div>∫ = <b>${prim} + c</b></div><div class="ix-note">${S.dbl ? (A && B ? "Double root: two fractions are needed, and only the first gives a logarithm." : "Double root: two fractions are needed in general, but here one constant is 0.") : S.A[0] === 0 || S.B[0] === 0 ? "The numerator vanishes at a root of the denominator, so the fraction simplifies." : "Near each root, the dark curve follows the fraction of that root."}</div>`;
+  return html`<div class="ix-row"><div style="flex:1 1 280px">${g.node()}</div><div style="flex:1 1 260px">${tb}${nt}</div></div>`;
+}
+```
+:::
+
+Try $u = 0$, $v = 1$ and roots $1$, $-1$. You will find $\int \frac{dx}{x^2-1} = \frac12\ln|x-1| - \frac12\ln|x+1| + c$. Then set $r = s$.
+
+## The rules for each factor
+
+Suppose the degree of the numerator is **smaller** than the degree of the denominator. Factor the denominator and write:
+
+- for each simple factor $x - r$, one fraction $\dfrac{A}{x-r}$,
+- for each factor $(x-r)^n$, the $n$ fractions $\dfrac{A_1}{x-r} + \dfrac{A_2}{(x-r)^2} + \dots + \dfrac{A_n}{(x-r)^n}$,
+- for each quadratic factor with negative discriminant, one fraction with a linear numerator, $\dfrac{Ax+B}{x^2+px+q}$.
+
+If a quadratic factor is raised to a power, we again write one fraction for each power. This decomposition [always exists and is unique](https://en.wikipedia.org/wiki/Partial_fraction_decomposition).
+
+**Example with a double root.** Write $x = (x-1) + 1$, so
+
+$$
+\int \frac{x}{(x-1)^2}\,dx = \int \left(\frac{1}{x-1} + \frac{1}{(x-1)^2}\right)dx = \ln|x-1| - \frac{1}{x-1} + c .
+$$
+
+**Example with a quadratic factor.** In $\frac{1}{(x-1)(x^2+x+1)}$ cover $x-1$ to find $A = \frac13$. From the equality of numerators
+
+$$
+1 = \tfrac13(x^2+x+1) + (Bx+C)(x-1)
+$$
+
+the coefficient of $x^2$ gives $B = -\frac13$ and the constant term gives $C = -\frac23$. To integrate the second fraction, bring out the derivative $2x+1$ of the denominator and complete the square:
+
+$$
+\begin{aligned}
+\int \frac{x+2}{x^2+x+1}\,dx &= \frac12\int \frac{2x+1}{x^2+x+1}\,dx + \frac32\int \frac{dx}{\left(x+\frac12\right)^2+\frac34} \\
+&= \frac12\ln(x^2+x+1) + \sqrt3\,\arctan\frac{2x+1}{\sqrt3} + c .
+\end{aligned}
+$$
+
+Multiply by $-\frac13$ and add the first fraction:
+
+$$
+\begin{aligned}
+\int \frac{dx}{(x-1)(x^2+x+1)} = {}&\frac13\ln|x-1| - \frac16\ln(x^2+x+1) \\
+&- \frac{1}{\sqrt3}\arctan\frac{2x+1}{\sqrt3} + c .
+\end{aligned}
+$$
+
+## When the numerator has a large degree
+
+If the degree of the numerator is greater or equal, first carry out the polynomial **division**:
+
+$$
+\frac{x^2}{x^2-3x+2} = 1 + \frac{3x-2}{(x-1)(x-2)} = 1 - \frac{1}{x-1} + \frac{4}{x-2} .
+$$
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: which form is correct?
+:::
+
+```{ojs}
+//| echo: false
+// για κάθε κλάσμα: οι τρεις μορφές, η εξήγηση και η κρίση (1 σωστή, 0 λάθος)
+cases2 = [{"name": "1 / [(x − 1)(x − 2)(x − 3)]", "opts": [{"f": "A/(x − 1) + B/[(x − 2)(x − 3)]", "v": 0, "res": "", "why": "The product (x − 2)(x − 3) factors further. Each linear factor gets its own fraction."}, {"f": "A/(x − 1) + B/(x − 2) + C/(x − 3)", "v": 1, "res": "A = 1/2, &nbsp;B = −1, &nbsp;C = 1/2", "why": "The integral is ½ ln|x − 1| − ln|x − 2| + ½ ln|x − 3| + c"}, {"f": "(Ax + B)/(x − 1) + C/(x − 2) + D/(x − 3)", "v": 0, "res": "", "why": "A constant is enough above a linear factor. With extra unknowns the decomposition is not unique."}]}, {"name": "x² / [(x + 1)²(x − 1)]", "opts": [{"f": "A/(x + 1)² + B/(x − 1)", "v": 0, "res": "", "why": "The term with x + 1 to the first power is missing. Two constants cannot match all three coefficients of the numerator."}, {"f": "A/(x + 1) + B/(x − 1)", "v": 0, "res": "", "why": "Their common denominator is (x + 1)(x − 1). The square (x + 1)² cannot appear."}, {"f": "A/(x + 1) + B/(x + 1)² + C/(x − 1)", "v": 1, "res": "A = 3/4, &nbsp;B = −1/2, &nbsp;C = 1/4", "why": "The integral is ¾ ln|x + 1| + 1/[2(x + 1)] + ¼ ln|x − 1| + c"}]}, {"name": "1 / [(x − 1)(x² + x + 1)]", "opts": [{"f": "A/(x − 1) + (Bx + C)/(x² + x + 1)", "v": 1, "res": "A = 1/3, &nbsp;B = −1/3, &nbsp;C = −2/3", "why": "x² + x + 1 has discriminant −3, so its numerator is a linear polynomial."}, {"f": "A/(x − 1) + B/(x² + x + 1)", "v": 0, "res": "", "why": "The quadratic factor needs a numerator Bx + C. With a constant alone the coefficient of x² does not vanish."}, {"f": "A/(x − 1) + B/(x + 1) + C/(x + 1)²", "v": 0, "res": "", "why": "x² + x + 1 is not equal to (x + 1)² and has no real roots."}]}, {"name": "x² / [(x − 1)(x − 2)]", "opts": [{"f": "A/(x − 1) + B/(x − 2)", "v": 0, "res": "", "why": "The numerator has the same degree as the denominator. For large x the fraction approaches 1, while the sum approaches 0. Divide first."}, {"f": "1 + A/(x − 1) + B/(x − 2)", "v": 1, "res": "A = −1, &nbsp;B = 4", "why": "The integral is x − ln|x − 1| + 4 ln|x − 2| + c"}, {"f": "(Ax + B)/(x − 1) + C/(x − 2)²", "v": 0, "res": "", "why": "The factor x − 2 appears only to the first power, so there is no term with (x − 2)²."}]}]
+viewof q2 = Inputs.select(d3.range(cases2.length), {label: "fraction", format: i => cases2[i].name})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases2[q2], out = html`<div style="margin-top:10px"></div>`, row = html`<div style="display:flex;flex-wrap:wrap;gap:8px"></div>`;
+  const btns = c.opts.map(o => {
+    const b = html`<button type="button" class="ix-btn" style="padding:6px 12px;border:1px solid #4e79a7;border-radius:6px;background:#fff;color:#2f5d8a;cursor:pointer"></button>`;
+    b.innerHTML = o.f;
+    b.onclick = () => {
+      btns.forEach(z => { z.style.outline = ""; });
+      b.style.outline = "3px solid #1f6f6b";
+      out.innerHTML = `<div style="font-size:1.1em;margin-bottom:4px">${o.res}</div><div>${o.v === 0 ? '<b class="ix-no">✗</b>' : o.v === 1 ? '<b class="ix-ok">✓</b>' : '<b style="color:#c0702a">↻</b>'} ${o.why}</div>`;
+    };
+    row.append(b);
+    return b;
+  });
+  return html`<div><div style="margin:6px 0">Which is the correct form of the decomposition?</div>${row}${out}</div>`;
+}
+```
+:::
+
+## In R
+
+The unknown constants solve a linear system. For $\frac{x^2}{(x+1)^2(x-1)}$ choose three values of $x$ that are not roots and solve for $A$, $B$, $C$:
+
+```{r}
+#| label: solve
+f <- function(x) x^2 / ((x + 1)^2 * (x - 1))
+x <- c(0, 2, 3)
+M <- cbind(1 / (x + 1), 1 / (x + 1)^2, 1 / (x - 1))
+solve(M, f(x))
+```
+
+So $\frac{x^2}{(x+1)^2(x-1)} = \frac{3/4}{x+1} - \frac{1/2}{(x+1)^2} + \frac{1/4}{x-1}$.
+
+## Summary
+
+- Divide first, unless the numerator has smaller degree. Then factor.
+- Every power of every factor gives one fraction. Above a quadratic factor we write $Ax+B$.
+- For a simple root, cover the factor and substitute the root.
+- The result contains only polynomials, fractions, logarithms and arctangents.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "What is the form of the decomposition of 1/[x²(x + 1)]?", opts: ["A/x² + B/(x + 1)", "A/x + B/x² + C/(x + 1)", "A/x + B/(x + 1)"], ans: 1,
+     why: "The factor x² gives two fractions, one for each power."},
+    {q: "In 5/[(x − 3)(x + 2)] = A/(x − 3) + B/(x + 2), A is:", opts: ["1", "5", "−1"], ans: 0,
+     why: "Cover x − 3 and set x = 3: 5/(3 + 2) = 1."},
+    {q: "What is the first step for ∫ x²/(x² − 1) dx?", opts: ["Write A/(x − 1) + B/(x + 1)", "Carry out the polynomial division", "Differentiate the denominator"], ans: 1,
+     why: "The degree of the numerator is not smaller: x²/(x² − 1) = 1 + 1/(x² − 1)."},
+    {q: "∫ dx/(x − 1)² equals:", opts: ["ln (x − 1)² + c", "2 ln|x − 1| + c", "−1/(x − 1) + c"], ans: 2,
+     why: "It is the integral of a power with exponent −2, not a logarithm."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Compute $\displaystyle\int \frac{x^3}{x^2-x-2}\,dx$.
+
+**3.** Compute $\displaystyle\int \frac{3x+5}{(1-2x)^2}\,dx$.
+
+**4.** Compute $\displaystyle\int \frac{4x^2-8x+16}{x^3-4x^2+8x}\,dx$.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. Division gives $x + 1 + \frac{3x+2}{(x-2)(x+1)}$. Covering the factors we find $\frac83$ for $x-2$ and $\frac13$ for $x+1$. So
+$$\int \frac{x^3}{x^2-x-2}\,dx = \frac{x^2}{2} + x + \frac83\ln|x-2| + \frac13\ln|x+1| + c .$$
+3. Write $3x+5 = -\frac32(1-2x) + \frac{13}{2}$, so
+$$\int \left(\frac{-3/2}{1-2x} + \frac{13/2}{(1-2x)^2}\right)dx = \frac34\ln|1-2x| + \frac{13}{4(1-2x)} + c .$$
+4. The denominator is $x(x^2-4x+8)$, and $x^2-4x+8$ has negative discriminant. Covering $x$ gives $A = 2$, which leaves
+$$\frac{4x^2-8x+16}{x(x^2-4x+8)} = \frac2x + \frac{2x}{x^2-4x+8} .$$
+With $2x = (2x-4) + 4$ and $x^2-4x+8 = (x-2)^2+4$, the integral is
+$$2\ln|x| + \ln(x^2-4x+8) + 2\arctan\frac{x-2}{2} + c .$$
+:::
+
+---
+
+**Next post:** *Hard integrals: ∫√(tan x) dx.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
