@@ -1,0 +1,281 @@
+---
+title: "Antiderivatives, and what dx means"
+description: "What an antiderivative is and what the indefinite integral is, why the constant c depends on the interval, and what job dx does. With an interactive slope field and R."
+date: 2027-01-29
+image: thumbnail.png
+categories: [Indefinite integral, R, Interactive]
+keywords: [antiderivative, indefinite integral, constant of integration, differential, what does dx mean, basic integrals, slope field]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+fmt <- function(x, d = 2) sub("-", "−", formatC(x, format = "f", digits = d), fixed = TRUE)
+```
+
+Which function has derivative $2x$? The function $x^2$. But so do $x^2 + 5$ and $x^2 - \pi$. When we write
+
+$$
+\int 2x\,dx = x^2 + c ,
+$$
+
+we answer with all of them at once. So the $c$ has a job to do. What is the job of $dx$? Many people see it as a full stop at the end of the sentence, and leave it out.
+
+## Antiderivative and indefinite integral
+
+Let $f$ be a function defined on an **interval** $I$.
+
+- An **antiderivative** of $f$ on $I$ is any function $F$ with $F'(x) = f(x)$ for every $x \in I$.
+- The **indefinite integral** of $f$ on $I$ is the set of all its antiderivatives, written $\int f(x)\,dx$.
+
+So an antiderivative is one function, while the indefinite integral is a set of functions. Finding one member is enough to know them all. Indeed, if $F$ and $G$ are antiderivatives of $f$ on $I$, then $(G - F)' = f - f = 0$ on the whole interval, so by the Mean Value Theorem $G - F$ is constant. That is why we write
+
+$$
+\int f(x)\,dx = F(x) + c, \qquad c \in \mathbb{R} .
+$$
+
+## Try it: the slope field
+
+Each short segment shows the slope $f(x)$ that an antiderivative must have when it passes through that point. Move $c$ and watch the curve follow the segments everywhere. Then choose $\frac1x$.
+
+::: {.ix-panel}
+::: {.ix-title}
+One function, infinitely many antiderivatives
+:::
+
+```{ojs}
+//| echo: false
+viewof f1 = Inputs.radio(["x", "cos x", "1/x"], {label: "f(x) =", value: "x"})
+viewof c1 = Inputs.range([-2.5, 2.5], {step: 0.1, value: 0.5, label: "c"})
+viewof c2 = Inputs.range([-2.5, 2.5], {step: 0.1, value: 0.5, label: html`<span>c for x &lt; 0</span>`, disabled: f1 !== "1/x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const W = 520, s = W / 8.4, H = 6.4 * s, X = v => s * (v + 4.2), Y = v => H / 2 - s * v;
+  const f = {"x": x => x, "cos x": Math.cos, "1/x": x => 1 / x}[f1], F = {"x": x => x * x / 2, "cos x": Math.sin, "1/x": x => Math.log(Math.abs(x))}[f1];
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#bbb");
+  g.append("line").attr("y1", 0).attr("y2", H).attr("x1", X(0)).attr("x2", X(0)).attr("stroke", "#bbb");
+  [-4, -3, -2, -1, 1, 2, 3, 4].forEach(v => g.append("text").attr("x", X(v)).attr("y", Y(0) + 14).attr("text-anchor", "middle").attr("font-size", 11).attr("fill", "#888").text(String(v).replace("-", "−")));
+  // πεδίο κλίσεων: σε κάθε στήλη όλα τα τμήματα έχουν κλίση f(x)
+  for (let x = -4; x <= 4.01; x += 0.5) for (let y = -3; y <= 3.01; y += 0.5) {
+    if (f1 === "1/x" && Math.abs(x) < 0.01) continue;
+    const m = f(x), k = 0.17 / Math.hypot(1, m);
+    g.append("line").attr("x1", X(x - k)).attr("x2", X(x + k)).attr("y1", Y(y - k * m)).attr("y2", Y(y + k * m)).attr("stroke", "#8aa39f").attr("stroke-width", 1.6);
+  }
+  const curve = (p, q, c, col, w) => g.append("path").attr("d", d3.line().x(v => X(v)).y(v => Y(F(v) + c)).defined(v => Math.abs(F(v) + c) < 3.4)(d3.range(0, 401).map(i => p + (q - p) * i / 400))).attr("fill", "none").attr("stroke", col).attr("stroke-width", w);
+  if (f1 === "1/x") { curve(0.01, 4.2, c1, "#f28e2b", 3.5); curve(-4.2, -0.01, c2, "#4e79a7", 3.5); }
+  else curve(-4.2, 4.2, c1, "#f28e2b", 3.5);
+  const cs = c => c === 0 ? "" : (c > 0 ? " + " : " − ") + num(Math.abs(c), 1);
+  const nm = {"x": "x²/2", "cos x": "sin x"}[f1], r = c => Math.round(c * 10) / 10;
+  const nt = html`<div style="margin-top:6px"></div>`;
+  nt.innerHTML = f1 === "1/x" ? `<b style="color:#c0702a">F(x) = ln x${cs(r(c1))}</b> for x > 0, &nbsp; <b style="color:#4e79a7">F(x) = ln(−x)${cs(r(c2))}</b> for x < 0. The two constants are independent.` : `<b style="color:#c0702a">F(x) = ${nm}${cs(r(c1))}</b>. A vertical shift does not change the slopes.`;
+  return html`<div>${g.node()}${nt}</div>`;
+}
+```
+:::
+
+For $\frac1x$ there are two curves that move independently. Its domain is not an interval but a union of two, and the constant can be different on each. So in the formula $\int \frac1x\,dx = \ln|x| + c$ we mean that we are working on an interval that does not contain $0$.
+
+## First job of dx: it names the variable
+
+$dx$ says which variable we must differentiate with respect to in order to get $f$ back. With only one letter around, this is obvious. With two, it changes the result:
+
+$$
+\int (x^2 + y^2)\,dx = \frac{x^3}{3} + x y^2 + c, \qquad \int (x^2 + y^2)\,dy = x^2 y + \frac{y^3}{3} + c .
+$$
+
+In the first, $y$ is treated as a constant; in the second, $x$ is.
+
+## Second job of dx: the differential
+
+For a differentiable function $y = f(x)$ we define its **differential** as
+
+$$
+dy = f'(x)\,dx .
+$$
+
+For example, $d(x^3) = 3x^2\,dx$, $\;d(\ln x) = \dfrac{dx}{x}\;$ and $\;d(\sin x) = \cos x\,dx$. Geometrically, if we move horizontally by $dx$, then $dy$ is the rise along the **tangent**. The rise along the curve is $\Delta y = f(x + dx) - f(x)$, which in general is a different number.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: dy and Δy
+:::
+
+```{ojs}
+//| echo: false
+viewof f2 = Inputs.radio(["x²", "√x", "ln x"], {label: "y =", value: "x²"})
+viewof x0 = Inputs.range([0.5, 1.5], {step: 0.05, value: 1, label: "x"})
+viewof dx2 = Inputs.range([0.01, 1], {step: 0.01, value: 0.8, label: "dx"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const f = {"x²": x => x * x, "√x": Math.sqrt, "ln x": Math.log}[f2], df = {"x²": x => 2 * x, "√x": x => 1 / (2 * Math.sqrt(x)), "ln x": x => 1 / x}[f2];
+  const W = 380, H = 330, lo = f2 === "ln x" ? -1 : -0.3, hi = f2 === "x²" ? 6.4 : f2 === "√x" ? 2 : 1.5;
+  const X = d3.scaleLinear([0, 2.7], [14, W - 10]), Y = d3.scaleLinear([lo, hi], [H - 8, 8]);
+  const a = x0, b = f(a), m = df(a), dy = m * dx2, Dy = f(a + dx2) - b;
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#bbb");
+  g.append("line").attr("y1", 0).attr("y2", H).attr("x1", X(0)).attr("x2", X(0)).attr("stroke", "#bbb");
+  g.append("path").attr("d", d3.line().x(v => X(v)).y(v => Y(f(v))).defined(v => f(v) > lo && f(v) < hi)(d3.range(0.01, 2.7, 0.01))).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 3);
+  const seg = (x1, y1, x2, y2, col, w, dash) => g.append("line").attr("x1", X(x1)).attr("y1", Y(y1)).attr("x2", X(x2)).attr("y2", Y(y2)).attr("stroke", col).attr("stroke-width", w).attr("stroke-dasharray", dash || null);
+  seg(a - 0.35, b - 0.35 * m, a + dx2 + 0.12, b + (dx2 + 0.12) * m, "#f28e2b", 2.5);
+  seg(a, b, a + dx2, b, "#59a14f", 4);
+  // dy στην εφαπτομένη, Δy στην καμπύλη, λίγο δεξιότερα για να φαίνονται και τα δύο
+  const e = 5 / (X(1) - X(0));
+  seg(a + dx2, b, a + dx2, b + dy, "#f28e2b", 5); seg(a + dx2 + 2 * e, b, a + dx2 + 2 * e, b + Dy, "#4e79a7", 5);
+  g.append("circle").attr("cx", X(a)).attr("cy", Y(b)).attr("r", 5.5).attr("fill", "#33415c").attr("stroke", "#fff").attr("stroke-width", 1.5);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><b style="color:#3b7d33">dx</b></td><td>${num(dx2, 2)}</td></tr>
+    <tr><td><b style="color:#c0702a">dy</b> = f′(x) dx</td><td>${num(dy, 4)}</td></tr>
+    <tr><td><b style="color:#4e79a7">Δy</b> = f(x + dx) − f(x)</td><td>${num(Dy, 4)}</td></tr>
+    <tr><td>Δy − dy</td><td>${num(Dy - dy, 5)}</td></tr>
+    <tr><td>(Δy − dy) / dx</td><td><b>${num((Dy - dy) / dx2, 4)}</b></td></tr>`;
+  const nt = html`<div class="ix-note">Orange: the rise of the tangent. Blue: the rise of the curve.</div>`;
+  return html`<div class="ix-row"><div style="flex:1 1 300px">${g.node()}</div><div style="flex:1 1 230px">${tb}${nt}</div></div>`;
+}
+```
+:::
+
+Make $dx$ smaller. The difference $\Delta y - dy$ does not merely become small: it becomes small **even compared with $dx$**, as the last row shows. This is exactly the definition of the derivative, since $\dfrac{\Delta y - dy}{dx} = \dfrac{\Delta y}{dx} - f'(x) \to 0$.
+
+The rules of differentiation can also be written with differentials:
+
+$$
+d(f + g) = df + dg, \qquad d(k f) = k\,df, \qquad d(f g) = f\,dg + g\,df .
+$$
+
+## Why the differential helps with integrals
+
+If $F' = f$, the chain rule gives $\bigl(F(g(x))\bigr)' = f(g(x))\,g'(x)$. Therefore
+
+$$
+\int f(g(x))\,g'(x)\,dx = F(g(x)) + c .
+$$
+
+With differentials we write $g'(x)\,dx = dg(x)$, and the left side becomes $\int f(g(x))\,dg(x)$. It has the form $\int f(u)\,du$, with $u = g(x)$. In other words, $dx$ tells us what will take the place of $du$. For example:
+
+$$
+\int 2x\cos(x^2)\,dx = \int \cos(x^2)\,d(x^2) = \sin(x^2) + c .
+$$
+
+The two basic techniques of the next posts rest on this observation.
+
+## The basic integrals
+
+Every differentiation formula we know gives an integral. On every interval where the functions are defined:
+
+| $f(x)$ | $\int f(x)\,dx$ | $f(x)$ | $\int f(x)\,dx$ |
+|---|---|---|---|
+| $x^r$, $r \ne -1$ | $\dfrac{x^{r+1}}{r + 1} + c$ | $\cosh x$ | $\sinh x + c$ |
+| $\dfrac1x$ | $\ln\lvert x\rvert + c$ | $\sinh x$ | $\cosh x + c$ |
+| $e^x$ | $e^x + c$ | $\dfrac{1}{1 + x^2}$ | $\arctan x + c$ |
+| $\cos x$ | $\sin x + c$ | $\dfrac{1}{\sqrt{1 - x^2}}$ | $\arcsin x + c$ |
+| $\sin x$ | $-\cos x + c$ | $\dfrac{1}{\sqrt{x^2 + 1}}$ | $\operatorname{arsinh} x + c$ |
+| $\dfrac{1}{\cos^2 x}$ | $\tan x + c$ | $\dfrac{1}{\cosh^2 x}$ | $\tanh x + c$ |
+
+The integral of a sum is the sum of the integrals, and a constant $k \ne 0$ can be taken outside. So, for $x > 0$,
+
+$$
+\int \left(x^3 + \frac1x\right) dx = \frac{x^4}{4} + \ln x + c .
+$$
+
+One constant is enough, since the sum of two constants is again a constant. There is **no** such rule for the product of two functions.
+
+## In R
+
+An indefinite integral can always be checked: differentiate the result.
+
+```{r}
+#| label: check
+F <- quote(x^4 / 4 + log(x))
+D(F, "x")
+x <- c(0.5, 1, 2)
+rbind(derivative = eval(D(F, "x")), f = x^3 + 1 / x)
+```
+
+Two people often find different answers and both are right. For $\sin 2x$, three correct antiderivatives are $\sin^2 x$, $-\cos^2 x$ and $-\frac12\cos 2x$:
+
+```{r}
+#| label: three-forms
+x <- c(0, 0.5, 1, 2)
+rbind(A = sin(x)^2, B = -cos(x)^2, C = -cos(2 * x) / 2)
+```
+
+In every column the first value exceeds the second by $1$ and the third by $0.5$. So they differ by constants.
+
+## Summary
+
+- An antiderivative is one function. The indefinite integral is the set of all of them, and on an **interval** it has the form $F(x) + c$.
+- $dx$ names the variable of integration.
+- The differential $dg(x) = g'(x)\,dx$ lets us recognise integrals of the form $\int f(u)\,du$.
+- Every result can be checked by differentiating.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Which of these is <b>not</b> an antiderivative of 2x on ℝ?", opts: ["x²", "x² − 7", "(x + 1)²", "x² + π"], ans: 2,
+     why: "We have (x + 1)² = x² + 2x + 1, with derivative 2x + 2. The other three differ from x² by a constant."},
+    {q: "What is ∫ x² dy, when x does not depend on y?", opts: ["x³/3 + c", "x² y + c", "2x + c", "x² + c"], ans: 1,
+     why: "The dy says that the variable is y. Here x² plays the role of a constant."},
+    {q: "What does d(ln x) equal?", opts: ["1/x", "dx / x", "ln x dx", "x dx"], ans: 1,
+     why: "The differential is the derivative times dx. Without the dx we have the derivative, not the differential."},
+    {q: "Is it always true that ∫ f(x) g(x) dx = ∫ f(x) dx · ∫ g(x) dx?", opts: ["Yes", "No"], ans: 1,
+     why: "With f(x) = g(x) = x the left side is x³/3 + c, while the right side contains x⁴/4. Products need another technique."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Compute $\displaystyle\int \frac{dx}{\sqrt x}$ and $\displaystyle\int (\sqrt x + 1)(x + \sqrt x + 1)\,dx$, for $x > 0$.
+
+**3.** Find the antiderivative of $f(x) = \cos x + 2x$ on $\mathbb{R}$ that takes the value $3$ at $x = 0$.
+
+**4.** Compute $\displaystyle\int \frac{dx}{\sqrt{x^2 + 9}}$.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. We have $\displaystyle\int x^{-1/2}\,dx = 2\sqrt x + c$. For the second, expand first: $(\sqrt x + 1)(x + \sqrt x + 1) = x^{3/2} + 2x + 2x^{1/2} + 1$, so the integral is $\dfrac25 x^{5/2} + x^2 + \dfrac43 x^{3/2} + x + c$.
+3. $F(x) = \sin x + x^2 + c$ with $F(0) = c = 3$, so $F(x) = \sin x + x^2 + 3$. An initial value singles out exactly one antiderivative.
+4. Write $\sqrt{x^2 + 9} = 3\sqrt{\left(\frac x3\right)^2 + 1}$ and $dx = 3\,d\!\left(\frac x3\right)$:
+$$\int \frac{dx}{\sqrt{x^2 + 9}} = \int \frac{d\left(\frac x3\right)}{\sqrt{\left(\frac x3\right)^2 + 1}} = \operatorname{arsinh}\frac x3 + c .$$
+By the [logarithmic formula](../inverse-hyperbolic/index.qmd) this can also be written $\ln\left(x + \sqrt{x^2 + 9}\right) + c$, with a different constant: the $-\ln 3$ is absorbed into $c$.
+:::
+
+---
+
+**Next post:** *Integration by parts.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
