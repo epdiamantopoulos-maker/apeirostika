@@ -1,0 +1,314 @@
+---
+title: "The number e and the natural logarithm"
+description: "From compound interest to the limit of (1 + 1/n)ⁿ, and from there to the derivatives of ln x and eˣ. Why e is the “natural” base, with proofs, interactive examples and R."
+date: 2027-01-20
+image: thumbnail.png
+categories: [Inverse and hyperbolic functions, R, Interactive]
+keywords: [number e, exponential function, natural logarithm, derivative of ln x, derivative of eˣ, compound interest, limit of (1+1/n)ⁿ]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+fmt <- function(x, d = 2) sub("-", "−", formatC(x, format = "f", digits = d), fixed = TRUE)
+```
+
+You deposit €1 in an imaginary bank that pays 100% interest a year. At the end of the year you have €2. But if the interest is added in two instalments, 50% every six months, the second one is also earned on the first, and you have $1.5^2 = 2.25$ euros. With monthly instalments you reach €`r fmt((1 + 1/12)^12)`.
+
+If interest were added every second, would you get rich?
+
+## The definition of e
+
+With $n$ instalments, the amount at the end of the year is $\left(1 + \frac1n\right)^n$. As $n$ grows the exponent grows, but the base approaches $1$. It can be shown that this sequence is increasing and bounded, so it has a limit. We call that limit $e$:
+
+$$
+e = \lim_{n \to +\infty} \left(1 + \frac1n\right)^n \approx 2.71828 .
+$$
+
+So you will not get rich. However often the interest is added, the amount never reaches €`r fmt(exp(1))`.
+
+## Try it: compounding more and more often
+
+Increase $n$ and watch the orange steps. Keep an eye on the last row of the table too.
+
+::: {.ix-panel}
+::: {.ix-title}
+From steps to a curve
+:::
+
+```{ojs}
+//| echo: false
+ns = [1, 2, 3, 4, 6, 12, 24, 52, 100, 365, 1000, 10000, 100000, 1000000]
+viewof k1 = {
+  // ο δείκτης της λίστας ns· δίπλα γράφεται το αντίστοιχο n
+  const out = html`<b style="min-width:7em"></b>`;
+  const inp = html`<input type="range" min="0" max="${ns.length - 1}" step="1" value="1" aria-label="times per year" style="flex:1 1 160px;max-width:300px">`;
+  const root = html`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0"><span style="min-width:8em">times per year</span>${inp}${out}</div>`;
+  const upd = () => { root.value = +inp.value; out.textContent = "n = " + num(ns[root.value], 0); };
+  inp.oninput = ev => { ev.stopPropagation(); upd(); root.dispatchEvent(new Event("input", {bubbles: true})); };
+  upd();
+  return root;
+}
+```
+
+```{ojs}
+//| echo: false
+{
+  const n = ns[k1], W = 420, H = 290, X = d3.scaleLinear([0, 1], [40, W - 14]), Y = d3.scaleLinear([0.9, 2.85], [H - 26, 10]);
+  // log1p, ώστε ο υπολογισμός να μένει ακριβής και για μεγάλα n
+  const an = Math.exp(n * Math.log1p(1 / n));
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  [1, 1.5, 2, 2.5].forEach(v => {
+    g.append("line").attr("x1", X(0)).attr("x2", X(1)).attr("y1", Y(v)).attr("y2", Y(v)).attr("stroke", "#e6e9ec");
+    g.append("text").attr("x", 34).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#777").text(num(v, 1));
+  });
+  g.append("line").attr("x1", X(0)).attr("x2", X(1)).attr("y1", Y(Math.E)).attr("y2", Y(Math.E)).attr("stroke", "#999").attr("stroke-dasharray", "5,4");
+  g.append("text").attr("x", 34).attr("y", Y(Math.E) + 4).attr("text-anchor", "end").attr("font-size", 13).attr("font-style", "italic").attr("fill", "#444").text("e");
+  [0, 0.5, 1].forEach(v => g.append("text").attr("x", X(v)).attr("y", H - 8).attr("text-anchor", v === 1 ? "end" : "middle").attr("font-size", 11).attr("fill", "#777").text(v === 1 ? "1 year" : num(v, v ? 1 : 0)));
+  g.append("path").attr("d", d3.line().x(t => X(t)).y(t => Y(Math.exp(t)))(d3.range(0, 1.0001, 0.01))).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.5).attr("stroke-dasharray", "6,4");
+  // πάνω από 400 σκαλοπάτια δεν ξεχωρίζουν στην οθόνη
+  const m = Math.min(n, 400), pts = [[0, 1]];
+  for (let j = 1; j <= m; j++) { const a = Math.exp(j * n / m * Math.log1p(1 / n)); pts.push([j / m, pts[pts.length - 1][1]], [j / m, a]); }
+  g.append("path").attr("d", d3.line().x(d => X(d[0])).y(d => Y(d[1]))(pts)).attr("fill", "none").attr("stroke", "#f28e2b").attr("stroke-width", 3);
+  g.append("circle").attr("cx", X(1)).attr("cy", Y(an)).attr("r", 6).attr("fill", "#f28e2b").attr("stroke", "#fff").attr("stroke-width", 1.5);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><th>(1 + 1/n)<sup>n</sup></th><td><b style="color:#c0702a">${num(an, 7)}</b></td></tr>
+    <tr><th>e</th><td>${num(Math.E, 7)}</td></tr>
+    <tr><th>e − (1 + 1/n)<sup>n</sup></th><td>${num(Math.E - an, 7)}</td></tr>
+    <tr><th>n · (e − (1 + 1/n)<sup>n</sup>)</th><td>${num(n * (Math.E - an), 4)}</td></tr>`;
+  const nt = html`<div class="ix-note">Orange: the amount with interest added n times. Blue: the curve e<sup>t</sup>.</div>`;
+  return html`<div class="ix-row"><div style="flex:1 1 300px">${g.node()}</div><div style="flex:1 1 220px">${tb}${nt}</div></div>`;
+}
+```
+:::
+
+The product of $n$ and the error settles near $\frac{e}{2} \approx `r fmt(exp(1) / 2, 3)`$. So the error is roughly $\frac{e}{2n}$: each extra correct decimal place needs an $n$ ten times larger. The definition explains what $e$ is, but it is not a good way to compute it.
+
+## The exponential and its inverse
+
+The function $e^x$ is defined on all of $\mathbb{R}$, is strictly increasing, and has range $(0, +\infty)$. We have
+
+$$
+e^0 = 1, \qquad e^x e^y = e^{x + y}, \qquad \lim_{x \to -\infty} e^x = 0, \qquad \lim_{x \to +\infty} e^x = +\infty .
+$$
+
+Being one-to-one, it has an inverse, and with no need to restrict the domain, unlike the [trigonometric functions](../inverse-trig-functions/index.qmd). Its inverse is the **natural logarithm**:
+
+$$
+\ln x = y \iff x = e^y, \qquad x > 0 .
+$$
+
+Every property of $e^x$ can be read as a property of the logarithm:
+
+| Exponential | Logarithm |
+|---|---|
+| $e^0 = 1$ | $\ln 1 = 0$ |
+| $e^x e^y = e^{x+y}$ | $\ln(xy) = \ln x + \ln y$ |
+| $\dfrac{e^x}{e^y} = e^{x-y}$ | $\ln\dfrac{x}{y} = \ln x - \ln y$ |
+| $\lim\limits_{x \to -\infty} e^x = 0$ | $\lim\limits_{x \to 0^+} \ln x = -\infty$ |
+| $\lim\limits_{x \to +\infty} e^x = +\infty$ | $\lim\limits_{x \to +\infty} \ln x = +\infty$ |
+
+In the right-hand column, the product and quotient rules require $x, y > 0$.
+
+## The derivative of ln x
+
+We start from the definition of the derivative, for $x > 0$:
+
+$$
+\frac{\ln(x + h) - \ln x}{h} = \frac1h \ln\left(1 + \frac hx\right) = \ln\left(1 + \frac hx\right)^{1/h} .
+$$
+
+Let $u = \dfrac xh$, so that $\dfrac hx = \dfrac1u$ and $\dfrac1h = \dfrac ux$. The expression becomes
+
+$$
+\ln\left(1 + \frac hx\right)^{1/h} = \ln\left[\left(1 + \frac1u\right)^{u}\right]^{1/x} = \frac1x \ln\left(1 + \frac1u\right)^{u} .
+$$
+
+As $h \to 0^+$, $u$ tends to $+\infty$; as $h \to 0^-$, it tends to $-\infty$. In both cases $\left(1 + \frac1u\right)^u \to e$: the limit in the definition also holds for real $u$, and at $-\infty$. Since the logarithm is continuous, we get $\frac1x \ln e = \frac1x$:
+
+$$
+(\ln x)' = \frac1x, \qquad x > 0 .
+$$
+
+The number $e$ turned up by itself in the calculation. With a logarithm to any other base, a constant different from $1$ would be left over.
+
+## The derivative of eˣ
+
+Let $y = e^x$, so that $\ln y = x$. Differentiate with respect to $x$, as we did in the [previous post](../inverse-trig-derivatives/index.qmd):
+
+$$
+\frac1y \cdot y' = 1 \quad\Longrightarrow\quad y' = y \quad\Longrightarrow\quad (e^x)' = e^x .
+$$
+
+At every point the slope equals the height. For another base $b > 0$, write $b^x = e^{x \ln b}$, and the chain rule gives
+
+$$
+(b^x)' = b^x \ln b .
+$$
+
+The slope is always proportional to the height, with constant $\ln b$. Only for $b = e$ is that constant $1$, which is why $e$ is called the natural base.
+
+## Try it: which base makes the slope equal the height?
+
+The tangent, the red height and the $x$-axis form a right triangle. Keep the base fixed and move $x$: the height changes, the green side does not. Then find the base for which the green side has length $1$.
+
+::: {.ix-panel}
+::: {.ix-title}
+The tangent to $b^x$
+:::
+
+```{ojs}
+//| echo: false
+viewof b2 = Inputs.range([1.6, 4], {step: 0.01, value: 2, label: "base b"})
+viewof x2 = Inputs.range([-1.5, 1], {step: 0.05, value: 0.5, label: "point x"})
+viewof e2 = {
+  const btn = html`<button type="button">b = e (≈ 2.72)</button>`;
+  btn.onclick = () => { viewof b2.value = 2.72; viewof b2.dispatchEvent(new Event("input", {bubbles: true})); };
+  return btn;
+}
+```
+
+```{ojs}
+//| echo: false
+{
+  // η θέση 2,72 του δείκτη αντιστοιχεί στον ακριβή e
+  const b = Math.abs(b2 - 2.72) < 0.001 ? Math.E : b2;
+  // ίσες κλίμακες στους δύο άξονες
+  const W = 400, H = 400, s = W / 6.2, X = v => s * (v + 3.9), Y = v => H - s * (v + 0.7);
+  const y0 = b ** x2, L = Math.log(b), m = y0 * L, foot = x2 - 1 / L;
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#aaa");
+  g.append("line").attr("x1", X(0)).attr("x2", X(0)).attr("y1", 0).attr("y2", H).attr("stroke", "#ccc");
+  [-3, -2, -1, 1, 2].forEach(v => g.append("text").attr("x", X(v)).attr("y", Y(0) + 34).attr("text-anchor", "middle").attr("font-size", 11).attr("fill", "#888").text(String(v).replace("-", "−")));
+  [1, 2, 3, 4, 5].forEach(v => g.append("line").attr("x1", X(0) - 4).attr("x2", X(0) + 4).attr("y1", Y(v)).attr("y2", Y(v)).attr("stroke", "#999"));
+  [1, 2, 3, 4, 5].forEach(v => g.append("text").attr("x", X(0) - 8).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#888").text(v));
+  g.append("path").attr("d", d3.line().x(t => X(t)).y(t => Y(b ** t))(d3.range(-3.9, 2.31, 0.02).filter(t => b ** t < 6))).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 3);
+  // τρίγωνο: ύψος b^x, βάση 1 / ln b
+  g.append("path").attr("d", `M${X(foot)},${Y(0)}L${X(x2)},${Y(0)}L${X(x2)},${Y(y0)}Z`).attr("fill", "#59a14f").attr("opacity", 0.18);
+  g.append("line").attr("x1", X(foot)).attr("x2", X(x2)).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#59a14f").attr("stroke-width", 4);
+  g.append("line").attr("x1", X(x2)).attr("x2", X(x2)).attr("y1", Y(0)).attr("y2", Y(y0)).attr("stroke", "#e15759").attr("stroke-width", 4);
+  g.append("line").attr("x1", X(foot)).attr("y1", Y(0)).attr("x2", X(x2 + 0.5)).attr("y2", Y(y0 + 0.5 * m)).attr("stroke", "#f28e2b").attr("stroke-width", 2.5);
+  g.append("circle").attr("cx", X(x2)).attr("cy", Y(y0)).attr("r", 6).attr("fill", "#f28e2b").attr("stroke", "#fff").attr("stroke-width", 1.5);
+  g.append("text").attr("x", X((foot + x2) / 2)).attr("y", Y(0) + 17).attr("text-anchor", "middle").attr("font-size", 13).attr("font-weight", 700).attr("fill", "#3b7d33").text(num(1 / L, 2));
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><th>height b<sup>x</sup></th><td><b style="color:#c23b3d">${num(y0, 3)}</b></td></tr>
+    <tr><th>slope</th><td><b style="color:#c0702a">${num(m, 3)}</b></td></tr>
+    <tr><th>slope / height</th><td><b>${num(m / y0, 3)}</b></td></tr>
+    <tr><th>green side</th><td><b style="color:#3b7d33">${num(1 / L, 3)}</b></td></tr>`;
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = b === Math.E ? "<b>The slope equals the height, and the green side has length 1. Move x: nothing changes.</b>" : b < Math.E ? "The slope is smaller than the height, at every x." : "The slope is larger than the height, at every x.";
+  return html`<div class="ix-row"><div style="flex:1 1 300px">${g.node()}</div><div style="flex:1 1 220px">${tb}${nt}</div></div>`;
+}
+```
+:::
+
+The green side is height divided by slope, that is $\dfrac{1}{\ln b}$. For $e^x$ this gives an easy way to draw tangents: from $x$, go one unit to the left along the axis, and join that point to the point on the curve.
+
+## What about negative x?
+
+$\ln x$ is defined only for $x > 0$, while $\frac1x$ also makes sense for $x < 0$. There we differentiate $\ln(-x)$:
+
+$$
+\bigl(\ln(-x)\bigr)' = \frac{1}{-x} \cdot (-1) = \frac1x .
+$$
+
+The two cases combine into $(\ln|x|)' = \dfrac1x$ for every $x \ne 0$. This is where the absolute value in $\displaystyle\int \frac1x\,dx = \ln|x| + c$ comes from, on any interval that does not contain $0$.
+
+## In R
+
+The definition, numerically:
+
+```{r}
+#| label: sequence
+n <- 10^(0:6)
+data.frame(n = n, a_n = (1 + 1 / n)^n, error = exp(1) - (1 + 1 / n)^n)
+```
+
+Each row gains about one correct digit. But if we overdo it with $n$, something unexpected happens:
+
+```{r}
+#| label: rounding
+n <- 1e16
+(1 + 1 / n)^n
+exp(n * log1p(1 / n))
+```
+
+The computer keeps about 16 significant digits, so $1 + 10^{-16}$ is rounded to $1$, and $1^n = 1$. The function `log1p(x)` computes $\ln(1 + x)$ without that loss. We also check the derivatives (in R, `log` is the natural logarithm):
+
+```{r}
+#| label: symbolic
+D(quote(log(x)), "x")
+D(quote(exp(x)), "x")
+D(quote(2^x), "x")
+```
+
+## Summary
+
+- $e = \lim\limits_{n \to +\infty} \left(1 + \frac1n\right)^n \approx 2.71828$.
+- $\ln x$, for $x > 0$, is the inverse of $e^x$, and turns products into sums.
+- $(\ln x)' = \dfrac1x$, $(e^x)' = e^x$ and $(b^x)' = b^x \ln b$.
+- $e$ is the only base for which the slope of the exponential equals its height everywhere.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "What is the limit of (1 + 1/n)<sup>n</sup> as n → +∞?", opts: ["1", "+∞", "e", "It does not exist"], ans: 2,
+     why: "The base approaches 1 while the exponent grows. The two effects balance at e ≈ 2.71828."},
+    {q: "What is the range of e<sup>x</sup>?", opts: ["ℝ", "[0, +∞)", "(0, +∞)", "(1, +∞)"], ans: 2,
+     why: "0 is the limit at −∞ but not a value: e<sup>x</sup> > 0 for every x."},
+    {q: "What is the derivative of 2<sup>x</sup>?", opts: ["2<sup>x</sup>", "x · 2<sup>x−1</sup>", "2<sup>x</sup> ln 2", "2<sup>x</sup> / ln 2"], ans: 2,
+     why: "2<sup>x</sup> = e<sup>x ln 2</sup>, so the chain rule produces the factor ln 2. The formula x · 2<sup>x−1</sup> would be the rule for powers, not for exponentials."},
+    {q: "What is the derivative of ln(5x), for x > 0?", opts: ["1/x", "5/x", "1/(5x)", "5 ln x"], ans: 0,
+     why: "ln(5x) = ln 5 + ln x, and the constant ln 5 has derivative 0."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Compute $\displaystyle\lim_{n \to +\infty} \left(1 + \frac3n\right)^n$.
+
+**3.** Find the derivative of $x^x$, for $x > 0$.
+
+**4.** An amount grows with continuous compounding at 5% a year, so after $t$ years it has been multiplied by $e^{0.05t}$. When does it double?
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. Let $u = \dfrac n3$. Then $\left(1 + \dfrac3n\right)^n = \left[\left(1 + \dfrac1u\right)^u\right]^3 \to e^3 \approx `r fmt(exp(3))`$.
+3. Neither the base nor the exponent is constant, so neither of the two familiar rules applies. Write $x^x = e^{x \ln x}$ to get
+$$(x^x)' = e^{x \ln x}\left(\ln x + x \cdot \frac1x\right) = x^x(\ln x + 1) .$$
+4. Solve $e^{0.05t} = 2$: $t = \dfrac{\ln 2}{0.05} \approx `r fmt(log(2) / 0.05, 1)`$ years. The time does not depend on the initial amount.
+:::
+
+---
+
+**Next post:** *Hyperbolic functions: from the hyperbola to the hanging chain.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

@@ -41,6 +41,18 @@ thumbs[["inverse-trig-derivatives"]] <- function() {
   points(1.5, atan(1.5), pch = 21, cex = 3.6, bg = col["orange"], col = "white", lwd = 3)
 }
 
+thumbs[["number-e-logarithm"]] <- function() {
+  # οι eˣ και ln x, συμμετρικές ως προς την y = x, και η εφαπτομένη με υποεφαπτομένη 1
+  axes(c(-4, 4), c(-2.2, 3.6), asp = 1)
+  abline(0, 1, col = a(ink, 0.35), lwd = 3, lty = 3)
+  polygon(c(0, 1, 1), c(0, 0, exp(1)), col = a(col["green"], 0.3), border = NA)
+  x <- seq(-6, 2, length.out = 500)
+  lines(x, exp(x), col = col["blue"], lwd = 12); lines(exp(x), x, col = col["orange"], lwd = 12)
+  segments(0, 0, 1.25, 1.25 * exp(1), col = col["red"], lwd = 7)
+  segments(0, 0, 1, 0, col = col["green"], lwd = 10)
+  points(1, exp(1), pch = 21, cex = 3.6, bg = col["red"], col = "white", lwd = 3)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

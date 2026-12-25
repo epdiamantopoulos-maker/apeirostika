@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="mid" style="top:300px">Μια φανταστική τράπεζα δίνει τόκο <b>100%</b> τον χρόνο.</div>
+  <div class="mid" id="q1" style="top:490px">Το 1 € γίνεται 2 €.</div>
+  <div class="mid" id="q2" style="top:640px">Αν ο τόκος προστίθεται <span class="hl"><b>κάθε δευτερόλεπτο</b></span>;</div>
+  <div class="big" id="q3" style="top:850px">Θα γίνεις πλούσιος;</div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" id="a1" style="top:220px">Δόσεις: <b><span id="nn">1</span></b></div>
+  <div class="big hl" id="a2" style="top:310px;font-size:120px;white-space:nowrap"><span id="vv">2,00000</span> €</div>
+  <svg id="g" width="1080" height="800" style="position:absolute;left:0;top:480px"></svg>
+  <div class="mid" id="a3" style="top:1290px">Δεν ξεπερνά ποτέ το <span class="m">e</span>.</div>
+</div>
+<div class="scene" id="s3">
+  <div class="mid" id="r0" style="top:240px">Και η <span class="m">e<sup>x</sup></span> έχει κάτι μοναδικό:</div>
+  <div class="mid" id="r1" style="top:340px"><span class="hl"><b>κλίση</b></span> = <span class="red"><b>ύψος</b></span>, παντού.</div>
+  <svg id="h" width="1080" height="800" style="position:absolute;left:0;top:460px"></svg>
+  <div class="mid" id="r2" style="top:1280px">Πράσινη πλευρά: πάντα <span class="green"><b>1</b></span>.</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Ο αριθμός e και ο λογάριθμος, με διαδραστικό:");
+const el = (x, d) => x.toFixed(d).replace(".", ",");
+const ns = [1, 2, 4, 12, 52, 365, 31536000], lab = ["1", "2", "4", "12", "52", "365", "31.536.000"];
+const val = n => Math.exp(n * Math.log1p(1 / n));
+const X = t => 170 + 730 * t, Y = v => 730 - 370 * (v - 1);
+$("g").innerHTML = `<line x1="170" x2="910" y1="${Y(1)}" y2="${Y(1)}" stroke="#9db3b0" stroke-width="3"/>
+  ${[1, 2].map(v => `<text x="150" y="${Y(v) + 14}" text-anchor="end" font-size="40" fill="#4d6664">${v} €</text>`).join("")}
+  <line x1="170" x2="910" y1="${Y(Math.E)}" y2="${Y(Math.E)}" stroke="#1f6f6b" stroke-width="5" stroke-dasharray="14,11"/>
+  <text x="150" y="${Y(Math.E) + 14}" text-anchor="end" font-size="54" font-style="italic" font-family="DejaVu Serif" fill="#1f6f6b">e</text>
+  <path id="ex" fill="none" stroke="#4e79a7" stroke-width="5" stroke-dasharray="12,9"/><path id="st" fill="none" stroke="#f28e2b" stroke-width="9" stroke-linejoin="round"/><circle id="pt" r="16" fill="#f28e2b" stroke="#fff" stroke-width="5"/>`;
+$("ex").setAttribute("d", "M" + Array.from({length: 101}, (_, i) => X(i / 100) + "," + Y(Math.exp(i / 100))).join("L"));
+function steps(n) {
+  const m = Math.min(n, 365); let v = 1, d = `M${X(0)},${Y(1)}`;
+  for (let j = 1; j <= m; j++) { d += `L${X(j / m)},${Y(v)}`; v = Math.exp(j * n / m * Math.log1p(1 / n)); d += `L${X(j / m)},${Y(v)}`; }
+  $("st").setAttribute("d", d); $("pt").setAttribute("cx", X(1)); $("pt").setAttribute("cy", Y(v));
+}
+// ίσες κλίμακες· το τρίγωνο έχει βάση 1 και ύψος e^x
+const s = 170, U = x => 590 + s * x, V = y => 720 - s * y;
+$("h").innerHTML = `<line x1="80" x2="930" y1="${V(0)}" y2="${V(0)}" stroke="#9db3b0" stroke-width="3"/><line x1="${U(0)}" x2="${U(0)}" y1="20" y2="790" stroke="#9db3b0" stroke-width="3"/>
+  <path id="cv" fill="none" stroke="#4e79a7" stroke-width="8"/><path id="tr" fill="#59a14f" opacity="0.2"/><line id="ta" stroke="#f28e2b" stroke-width="7"/>
+  <line id="hi" stroke="#c62828" stroke-width="10"/><line id="ba" stroke="#3b8f3b" stroke-width="12"/><circle id="po" r="16" fill="#f28e2b" stroke="#fff" stroke-width="5"/>
+  <text id="b1" text-anchor="middle" font-size="48" font-weight="800" fill="#3b8f3b">1</text>`;
+$("cv").setAttribute("d", "M" + Array.from({length: 221}, (_, i) => { const x = -3 + i * 0.02; return U(x) + "," + V(Math.exp(x)); }).join("L"));
+const at = (i, o) => { for (const k in o) $(i).setAttribute(k, o[k]); };
+function tri(x) {
+  const y = Math.exp(x);
+  at("tr", {d: `M${U(x - 1)},${V(0)}L${U(x)},${V(0)}L${U(x)},${V(y)}Z`});
+  at("ta", {x1: U(x - 1), y1: V(0), x2: U(x + 0.25), y2: V(1.25 * y)});
+  at("hi", {x1: U(x), x2: U(x), y1: V(0), y2: V(y)}); at("ba", {x1: U(x - 1), x2: U(x), y1: V(0), y2: V(0)});
+  at("po", {cx: U(x), cy: V(y)}); at("b1", {x: U(x - 0.5), y: V(0) + 56});
+}
+const scenes = [["s1", 0, 7.2], ["s2", 7.2, 18.6], ["s3", 18.6, 27], ["s4", 27, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.6 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  $("q1").style.opacity = fadeIn(t, 1.8); $("q2").style.opacity = fadeIn(t, 3); $("q3").style.opacity = fadeIn(t, 4.8);
+  const k = Math.max(0, Math.min(ns.length - 1, Math.floor((t - 7.6) / 1.15)));
+  steps(ns[k]); $("nn").textContent = lab[k]; $("vv").textContent = el(val(ns[k]), 5);
+  $("a3").style.opacity = fadeIn(t, 15.3);
+  $("r0").style.opacity = fadeIn(t, 18.9); $("r1").style.opacity = fadeIn(t, 19.8); $("r2").style.opacity = fadeIn(t, 22);
+  tri(lerp(-1.4, 1.1, ease((t - 20.6) / 4.6)));
+};
+render(0);
+</script>
+</body></html>
