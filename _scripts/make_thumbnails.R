@@ -127,6 +127,15 @@ thumbs[["trig-hyperbolic-substitution"]] <- function() {
   points(2 * sin(t), 2 * cos(t), pch = 21, cex = 3.4, bg = col["orange"], col = "white", lwd = 3)
 }
 
+thumbs[["trig-powers"]] <- function() {
+  # η sin²x χωρίζει το ορθογώνιο ύψους 1 σε δύο ίσα εμβαδά
+  plot.new(); plot.window(c(-0.1, 2 * pi + 0.1), c(-0.5, 1.5))
+  x <- seq(0, 2 * pi, length.out = 500); y <- sin(x)^2
+  polygon(c(x, rev(x)), c(y, 0 * x), col = a(col["orange"], 0.6), border = NA)
+  polygon(c(x, rev(x)), c(y, 0 * x + 1), col = a(col["blue"], 0.45), border = NA)
+  rect(0, 0, 2 * pi, 1, border = ink, lwd = 7); lines(x, y, col = ink, lwd = 12)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

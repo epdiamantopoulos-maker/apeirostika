@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="mid" style="top:290px">Πόσο είναι το εμβαδόν κάτω από την <span class="hl"><b>sin²<span class="m">x</span></b></span>, από 0 έως π;</div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" id="a0" style="top:270px;font-size:72px;white-space:nowrap"><span class="hl"><b>sin²<span class="m">x</span></b></span> + <span class="blue"><b>cos²<span class="m">x</span></b></span> = 1</div>
+  <div class="mid" id="a1" style="top:1010px">Ίσα εμβαδά, μαζί ένα ορθογώνιο π × 1.</div>
+  <div class="big hl" id="a2" style="top:1180px">Άρα: π/2</div>
+</div>
+<svg id="g" width="1080" height="420" style="position:absolute;left:0;top:560px"></svg>
+<div class="scene" id="s3">
+  <div class="mid" id="r0" style="top:260px;font-size:66px;white-space:nowrap">∫ cos<sup>n</sup><span class="m">x</span> sin<sup>m</sup><span class="m">x</span> d<span class="m">x</span></div>
+  <div class="mid" id="r1" style="top:420px"><b>Περιττή δύναμη;</b><br>Αντικατάσταση.</div>
+  <div class="mid" id="r2" style="top:600px">cos³<span class="m">x</span>: <span class="hl"><b><span class="m">t</span> = sin <span class="m">x</span></b></span></div>
+  <div class="mid" id="r3" style="top:760px"><b>Και οι δύο άρτιες;</b><br>Διπλάσιο τόξο.</div>
+  <div class="mid" id="r4" style="top:940px;white-space:nowrap">sin²<span class="m">x</span> = <span class="hl"><b>(1 − cos 2<span class="m">x</span>)/2</b></span></div>
+  <div class="mid" id="r5" style="top:1090px">Η μικρότερη δύναμη δεν είναι πάντα η ευκολότερη.</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Δυνάμεις τριγωνομετρικών, με διαδραστικό:");
+// ίσες κλίμακες: ορθογώνιο π × 1
+const s = 250, X = v => 105 + s * v, Y = v => 330 - s * v, xs = Array.from({length: 161}, (_, i) => Math.PI * i / 160);
+const P = f => xs.map(x => X(x).toFixed(1) + "," + Y(f(x)).toFixed(1)).join("L"), S = x => Math.sin(x) ** 2;
+$("g").innerHTML = `<path d="M${P(S)}L${X(Math.PI)},${Y(0)}L${X(0)},${Y(0)}Z" fill="#f28e2b" opacity="0.6"/><path id="up" d="M${P(S)}L${X(Math.PI)},${Y(1)}L${X(0)},${Y(1)}Z" fill="#4e79a7" opacity="0"/>
+  <rect id="re" x="${X(0)}" y="${Y(1)}" width="${s * Math.PI}" height="${s}" fill="none" stroke="#17302e" stroke-width="6" opacity="0"/><path id="cv" fill="none" stroke="#17302e" stroke-width="9"/>
+  <line x1="80" x2="920" y1="${Y(0)}" y2="${Y(0)}" stroke="#17302e" stroke-width="4"/>
+  <text x="${X(0)}" y="${Y(0) + 58}" font-size="46" text-anchor="middle" fill="#4d6664">0</text><text x="${X(Math.PI)}" y="${Y(0) + 58}" font-size="46" text-anchor="middle" fill="#4d6664">π</text>`;
+$("cv").setAttribute("d", "M" + P(S));
+const scenes = [["s1", 0, 5.8], ["s2", 5.8, 15.4], ["s3", 15.4, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  $("g").style.opacity = fadeIn(t, 1.6) * (1 - ease((t - 15) / 0.4));
+  $("a0").style.opacity = fadeIn(t, 6.2); $("re").setAttribute("opacity", fadeIn(t, 7.4)); $("up").setAttribute("opacity", 0.5 * fadeIn(t, 8));
+  $("a1").style.opacity = fadeIn(t, 9.4); $("a2").style.opacity = fadeIn(t, 12);
+  [["r0", 15.7], ["r1", 16.7], ["r2", 18.2], ["r3", 19.6], ["r4", 21.1], ["r5", 23]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>

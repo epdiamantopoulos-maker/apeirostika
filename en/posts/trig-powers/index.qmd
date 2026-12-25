@@ -1,0 +1,286 @@
+---
+title: "Powers and products of trigonometric functions"
+description: "How to compute any integral of the form ∫ cosⁿx sinᵐx dx: an odd power means substitution, two even powers mean double angles. With an interactive tool that solves yours."
+date: 2027-02-12
+image: thumbnail.png
+categories: [Indefinite integral, R, Interactive]
+keywords: [integral of sin²x, integral of cos²x, integral of cos³x, powers of trig functions, double-angle formula, trigonometric integrals]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Which of these integrals is easier, $\int \cos^2 x\,dx$ or $\int \cos^3 x\,dx$? The smaller power looks simpler. In fact the second yields to a [substitution](../substitution/index.qmd), while the first needs a trigonometric formula.
+
+For integrals of the form $\int \cos^n x\,\sin^m x\,dx$, with $n, m$ natural numbers, all that matters is whether the powers are odd or even.
+
+## If there is an odd power
+
+In $\int \cos^3 x\,dx$ we set one $\cos x$ aside and give it to the differential: $\cos x\,dx = d(\sin x)$. That leaves $\cos^2 x$, an even power, which can be written $1 - \sin^2 x$. With $t = \sin x$:
+
+$$
+\int \cos^3 x\,dx = \int (1 - \sin^2 x)\cos x\,dx = \int (1 - t^2)\,dt = \sin x - \frac{\sin^3 x}{3} + c .
+$$
+
+The same works whatever the power of the other factor:
+
+$$
+\int \cos^3 x\,\sin^4 x\,dx = \int (1 - t^2)\,t^4\,dt = \frac{\sin^5 x}{5} - \frac{\sin^7 x}{7} + c .
+$$
+
+So the rule is:
+
+- if the power of $\cos x$ is odd, let $t = \sin x$,
+- if the power of $\sin x$ is odd, let $t = \cos x$, so $dt = -\sin x\,dx$.
+
+In other words, $t$ is the function that does **not** carry the odd power. If both are odd, choose whichever you like.
+
+## If both are even
+
+In $\int \cos^2 x\,dx$, if we give one $\cos x$ to the differential, a single one is left, which is $\pm\sqrt{1 - t^2}$. Instead of substituting, we use the double-angle formulas, which halve the power:
+
+$$
+\cos^2 x = \frac{1 + \cos 2x}{2}, \qquad \sin^2 x = \frac{1 - \cos 2x}{2} .
+$$
+
+At once we get
+
+$$
+\int \cos^2 x\,dx = \frac x2 + \frac{\sin 2x}{4} + c, \qquad \int \sin^2 x\,dx = \frac x2 - \frac{\sin 2x}{4} + c .
+$$
+
+For the product we use the formulas twice:
+
+$$
+\cos^2 x\,\sin^2 x = \frac{(1 + \cos 2x)(1 - \cos 2x)}{4} = \frac{1 - \cos^2 2x}{4} = \frac{1 - \cos 4x}{8},
+$$
+
+so $\displaystyle\int \cos^2 x\,\sin^2 x\,dx = \frac x8 - \frac{\sin 4x}{32} + c$.
+
+## Try it: your own integral
+
+Choose the powers and decide how to proceed. If your choice leads to a solution, you will see the steps.
+
+::: {.ix-panel}
+::: {.ix-title}
+Substitution or double angle?
+:::
+
+```{ojs}
+//| echo: false
+trigSolve = (n, m, method) => {
+  // ∫ cosⁿx sinᵐx dx με ακέραια αριθμητική. method: "sin" (t = sin x), "cos" (t = cos x), "dbl" (διπλάσιο τόξο)
+  const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a), C = (a, b) => { let r = 1; for (let i = 1; i <= b; i++) r = r * (a - b + i) / i; return r; };
+  const fr = (a, b) => { const g = gcd(a, b); return [a / g, b / g]; };
+  if (method !== "dbl") {
+    const odd = method === "sin" ? n : m, other = method === "sin" ? m : n, sg = method === "sin" ? 1 : -1, j = (odd - 1) / 2;
+    const poly = d3.range(0, j + 1).map(i => [sg * (i % 2 ? -1 : 1) * C(j, i), other + 2 * i]);
+    return {poly, terms: poly.map(([c, p]) => ({c: fr(c, p + 1), fn: method, pow: p + 1, k: 1}))};
+  }
+  // συντελεστές του (e + e⁻¹)ⁿ (e − e⁻¹)ᵐ
+  const N = n + m, a = Array(2 * N + 1).fill(0);
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) a[N + n - 2 * i + m - 2 * j] += C(n, i) * C(m, j) * (j % 2 ? -1 : 1);
+  const s = m % 4 === 2 ? -1 : 1, D = 2 ** N, four = [], terms = [];
+  for (let k = 0; k <= N; k += 2) {
+    const c = s * a[N + k] * (k ? 2 : 1);
+    if (c) { four.push({c: fr(c, D), k}); terms.push({c: fr(c, D * (k || 1)), fn: k ? "sin" : "x", pow: 1, k}); }
+  }
+  return {four, terms};
+}
+```
+
+```{ojs}
+//| echo: false
+viewof n1 = Inputs.range([0, 6], {step: 1, value: 3, label: html`<span>cos: n</span>`})
+viewof m1 = Inputs.range([0, 6], {step: 1, value: 4, label: html`<span>sin: m</span>`})
+```
+
+```{ojs}
+//| echo: false
+{
+  const n = n1, m = m1, P = (f, p) => p === 0 ? "" : p === 1 ? `${f} x` : `${f}<sup>${p}</sup> x`, T = p => p === 0 ? "" : p === 1 ? "t" : `t<sup>${p}</sup>`;
+  const f0 = [P("cos", n), P("sin", m)].filter(d => d).join(" · ") || "1";
+  // άθροισμα όρων με σωστά πρόσημα
+  const join = ts => ts.map(([neg, b], i) => (i ? (neg ? " − " : " + ") : (neg ? "−" : "")) + b).join("");
+  const over = (num_, body, den) => `<span style="white-space:nowrap">${num_ === 1 && body ? "" : num_ + (body ? " " : "")}${body}${den === 1 ? "" : " / " + den}</span>`;
+  const res = r => join(r.terms.map(t => [t.c[0] < 0, over(Math.abs(t.c[0]), t.fn === "x" ? "x" : t.k > 1 ? `sin ${t.k}x` : P(t.fn, t.pow), t.c[1])])) + " + c";
+  const out = html`<div style="margin-top:10px;line-height:1.75"></div>`, row = html`<div style="display:flex;flex-wrap:wrap;gap:8px"></div>`;
+  const opts = [["sin", "t = sin x"], ["cos", "t = cos x"], ["dbl", "double angle"]];
+  const show = me => {
+    const bad = t => `<b class="ix-no">✗</b> ${t}`, ok = '<b class="ix-ok">✓</b> ';
+    if (me === "dbl") {
+      if (n % 2 || m % 2) return bad("Not needed: there is an odd power, and substitution is shorter.");
+      const r = trigSolve(n, m, me);
+      return ok + "Both powers are even.<br>" + `${f0} = ` + join(r.four.map(q => [q.c[0] < 0, over(Math.abs(q.c[0]), q.k ? `cos ${q.k}x` : "", q.c[1])])) + `<br>∫ ${f0} dx = <b>${res(r)}</b>`;
+    }
+    const odd = me === "sin" ? n : m, oth = me === "sin" ? m : n, g = me === "sin" ? "cos" : "sin";
+    if (odd % 2 === 0) return bad((me === "sin" ? "For dt = cos x dx we need an odd power of cos x, so that what remains is an even power and can be written with sin x." : "For dt = −sin x dx we need an odd power of sin x, so that what remains is an even power and can be written with cos x."));
+    const r = trigSolve(n, m, me), j = (odd - 1) / 2, sg = me === "sin" ? "" : "−";
+    const pre = [P(g, odd - 1), P(me, oth)].filter(d => d).join(" · ");
+    const br = j === 0 ? "" : j === 1 ? "(1 − t²)" : `(1 − t²)<sup>${j}</sup>`;
+    return ok + `dt = ${sg}${g} x dx<br>∫ ${pre ? pre + " · " : ""}${g} x dx = ${sg}∫ ${[br, T(oth)].filter(d => d).join(" ")} dt` + (j ? ` = ∫ (${join(r.poly.map(([c, p]) => [c < 0, over(Math.abs(c), T(p), 1)]))}) dt` : "") + `<br>= <b>${res(r)}</b>`;
+  };
+  const btns = opts.map(([me, lab]) => {
+    const b = html`<button type="button" class="ix-btn" style="padding:6px 12px;border:1px solid #4e79a7;border-radius:6px;background:#fff;color:#2f5d8a;cursor:pointer">${lab}</button>`;
+    b.onclick = () => { btns.forEach(z => { z.style.outline = ""; }); b.style.outline = "3px solid #1f6f6b"; out.innerHTML = show(me); };
+    row.append(b);
+    return b;
+  });
+  const head = html`<div style="margin:6px 0"></div>`;
+  head.innerHTML = `<span style="font-size:1.15em">∫ ${f0} dx</span> &nbsp; What will you try?`;
+  return html`<div>${head}${row}${out}</div>`;
+}
+```
+:::
+
+Make both powers odd and try the two substitutions. You will get two results that look nothing alike.
+
+## Try it: two correct answers
+
+In $\int \cos x\,\sin x\,dx$ the choice $t = \sin x$ gives $\frac12\sin^2 x + c$ and $t = \cos x$ gives $-\frac12\cos^2 x + c$. Which one is correct?
+
+::: {.ix-panel}
+::: {.ix-title}
+Two antiderivatives of the same function
+:::
+
+```{ojs}
+//| echo: false
+pairs2 = [
+  {n: "cos x sin x", A: "½ sin²x", B: "−½ cos²x", a: x => Math.sin(x) ** 2 / 2, b: x => -(Math.cos(x) ** 2) / 2, y: [-0.62, 0.62], d: "1/2"},
+  {n: "cos³x sin⁵x", A: "sin⁶x / 6 − sin⁸x / 8", B: "−cos⁴x / 4 + cos⁶x / 3 − cos⁸x / 8", a: x => Math.sin(x) ** 6 / 6 - Math.sin(x) ** 8 / 8, b: x => -(Math.cos(x) ** 4) / 4 + Math.cos(x) ** 6 / 3 - Math.cos(x) ** 8 / 8, y: [-0.052, 0.052], d: "1/24"}
+]
+viewof k2 = Inputs.radio([0, 1], {label: "integral", value: 0, format: i => pairs2[i].n})
+viewof x2 = Inputs.range([0, 6.25], {step: 0.05, value: 2, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const q = pairs2[k2], W = 460, H = 250, X = d3.scaleLinear([0, 6.4], [10, W - 6]), Y = d3.scaleLinear(q.y, [H - 6, 6]), a = q.a(x2), b = q.b(x2);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#bbb");
+  [["π", Math.PI], ["2π", 2 * Math.PI]].forEach(([t, v]) => g.append("text").attr("x", X(v)).attr("y", Y(0) + 15).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#777").text(t));
+  const cv = (f, c) => g.append("path").attr("d", d3.line().x(v => X(v)).y(v => Y(f(v)))(d3.range(0, 6.401, 0.02))).attr("fill", "none").attr("stroke", c).attr("stroke-width", 3);
+  cv(q.a, "#f28e2b"); cv(q.b, "#4e79a7");
+  g.append("line").attr("x1", X(x2)).attr("x2", X(x2)).attr("y1", Y(a)).attr("y2", Y(b)).attr("stroke", "#59a14f").attr("stroke-width", 4);
+  [[a, "#f28e2b"], [b, "#4e79a7"]].forEach(([v, c]) => g.append("circle").attr("cx", X(x2)).attr("cy", Y(v)).attr("r", 5.5).attr("fill", c).attr("stroke", "#fff").attr("stroke-width", 1.5));
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>t = sin x</td><td><b style="color:#c0702a">${q.A}</b></td><td>${num(a, 4)}</td></tr>
+    <tr><td>t = cos x</td><td><b style="color:#4e79a7">${q.B}</b></td><td>${num(b, 4)}</td></tr>
+    <tr><td><b style="color:#3b7d33">difference</b></td><td>${q.d}</td><td><b>${num(a - b, 4)}</b></td></tr>`;
+  return html`<div>${g.node()}<div style="overflow-x:auto">${tb}</div></div>`;
+}
+```
+:::
+
+The two curves are the same distance apart everywhere. They [differ by a constant](../antiderivative-dx/index.qmd), so both are antiderivatives. When your result does not look like the one in the book, subtract them before hunting for a mistake.
+
+## Hyperbolic functions follow the same rule
+
+For $\int \cosh^n x\,\sinh^m x\,dx$ only some signs change. With an odd power we use $\cosh^2 x = 1 + \sinh^2 x$, and with two even powers the formulas
+
+$$
+\cosh^2 x = \frac{\cosh 2x + 1}{2}, \qquad \sinh^2 x = \frac{\cosh 2x - 1}{2} .
+$$
+
+## In R
+
+On the interval $[0, \pi]$ the areas under $\sin^2 x$ and $\cos^2 x$ are equal. Since $\sin^2 x + \cos^2 x = 1$, each is half of the rectangle with base $\pi$ and height $1$:
+
+```{r}
+#| label: half
+integrate(function(x) sin(x)^2, 0, pi)$value
+integrate(function(x) cos(x)^2, 0, pi)$value
+pi / 2
+```
+
+This is also what the term $\frac x2$ in their integrals says: on average the two functions equal $\frac12$. We also check two results by differentiating:
+
+```{r}
+#| label: check
+x <- c(0.3, 1, 2)
+F <- quote(sin(x)^5 / 5 - sin(x)^7 / 7)
+rbind(derivative = eval(D(F, "x")), f = cos(x)^3 * sin(x)^4)
+F <- quote(x / 8 - sin(4 * x) / 32)
+rbind(derivative = eval(D(F, "x")), f = cos(x)^2 * sin(x)^2)
+```
+
+## Summary
+
+- Odd power of $\cos x$: $t = \sin x$. Odd power of $\sin x$: $t = \cos x$.
+- Two even powers: double-angle formulas, as many times as needed.
+- Different methods give results of different form, which differ by a constant.
+- Hyperbolic functions follow the same rule, with different signs.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Which integral needs the double-angle formulas?", opts: ["∫ cos³x sin⁴x dx", "∫ cos²x sin⁴x dx", "∫ cos²x sin³x dx", "∫ cos⁵x dx"], ans: 1,
+     why: "It is the only one where both powers are even. The others contain an odd power."},
+    {q: "What is ∫ sin²x dx?", opts: ["⅓ sin³x + c", "x/2 + ¼ sin 2x + c", "x/2 − ¼ sin 2x + c", "−½ cos²x + c"], ans: 2,
+     why: "sin²x = (1 − cos 2x)/2. The derivative of ⅓ sin³x is sin²x cos x, not sin²x."},
+    {q: "With t = sin x, the integral ∫ cos⁵x dx becomes:", opts: ["∫ (1 − t²)² dt", "∫ (1 − t²)⁵ dt", "∫ t⁵ dt", "−∫ (1 − t²)² dt"], ans: 0,
+     why: "cos⁵x dx = (cos²x)² cos x dx = (1 − t²)² dt."},
+    {q: "Two students found ½ sin²x + c and −½ cos²x + c for the same integral. Who is right?", opts: ["The first", "The second", "Both", "Neither"], ans: 2,
+     why: "½ sin²x − (−½ cos²x) = ½. They differ by a constant, so they describe the same set of antiderivatives."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Compute $\displaystyle\int \cos^3 x\,\sin^5 x\,dx$ with whichever substitution gives fewer terms.
+
+**3.** Compute $\displaystyle\int \cosh^5 x\,\sinh^4 x\,dx$.
+
+**4.** Compute $\displaystyle\int \sin 3x\,\cos x\,dx$, using
+
+$$
+\sin A\cos B = \frac12\bigl(\sin(A + B) + \sin(A - B)\bigr) .
+$$
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. With $t = \sin x$ we are left with $\cos^2 x = 1 - t^2$, that is, two terms:
+$$\int (1 - t^2)\,t^5\,dt = \frac{\sin^6 x}{6} - \frac{\sin^8 x}{8} + c .$$
+With $t = \cos x$ we would need $(1 - t^2)^2$, hence three terms.
+3. The power of $\cosh x$ is odd, so let $t = \sinh x$, with $dt = \cosh x\,dx$ and $\cosh^4 x = (1 + t^2)^2$:
+$$\int (1 + 2t^2 + t^4)\,t^4\,dt = \frac{\sinh^5 x}{5} + \frac{2\sinh^7 x}{7} + \frac{\sinh^9 x}{9} + c .$$
+4. We have $\sin 3x\cos x = \frac12(\sin 4x + \sin 2x)$, so the integral equals $-\dfrac{\cos 4x}{8} - \dfrac{\cos 2x}{4} + c$.
+:::
+
+---
+
+**Next post:** *A “proof” that 0 = 1: find the mistake.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
