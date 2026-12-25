@@ -1,0 +1,268 @@
+---
+title: "Integration by substitution"
+description: "The chain rule read backwards: how to recognise u, why dx changes too, and when we are allowed to set x = g(t)."
+date: 2027-02-05
+image: thumbnail.png
+categories: [Indefinite integral, R, Interactive]
+keywords: [integration by substitution, u-substitution, change of variable, chain rule, integral of tan x, integral of f'/f, indefinite integral]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+[Integration by parts](../integration-by-parts/index.qmd) is the product rule read backwards. There is a second great rule of differentiation, the chain rule. What do we get if we read that one backwards too?
+
+## First case: recognise the differential
+
+If $F' = f$, then $\bigl(F(g(x))\bigr)' = f(g(x))\,g'(x)$. Let $u = g(x)$, so that $du = g'(x)\,dx$, and we get
+
+$$
+\int f(g(x))\,g'(x)\,dx = \int f(u)\,du .
+$$
+
+There are four steps:
+
+1. Spot a function $g(x)$ whose differential $g'(x)\,dx$ is already in the integral.
+2. Substitute $u = g(x)$ and $du = g'(x)\,dx$. No $x$ may be left over.
+3. Compute the integral with respect to $u$.
+4. Go back to $x$.
+
+In $\int 6x\cos(x^2)\,dx$ let $u = x^2$. Then $du = 2x\,dx$, so $6x\,dx = 3\,du$ and
+
+$$
+\int 6x\cos(x^2)\,dx = 3\int \cos u\,du = 3\sin u + c = 3\sin(x^2) + c .
+$$
+
+Constant factors, like the $3$, can be adjusted freely. A missing $x$ **cannot** be added. That is why the same substitution does not help with $\int \cos(x^2)\,dx$.
+
+## Try it: why dx changes too
+
+On the left is the area under the original function, cut into strips of equal width. On the right are the same strips after the substitution $u = x^2$. Choose a strip and compare.
+
+::: {.ix-panel}
+::: {.ix-title}
+The same strips in two variables
+:::
+
+```{ojs}
+//| echo: false
+viewof f1 = Inputs.radio(["2x cos(x²)", "2x / (x² + 1)"], {label: "function", value: "2x cos(x²)"})
+viewof k1 = Inputs.range([1, 8], {step: 1, value: 7, label: "strip"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const co = f1 === "2x cos(x²)", f = co ? Math.cos : u => 1 / (1 + u), F = co ? Math.sin : u => Math.log(1 + u), n = 8, top = 1.2;
+  // ίδια κλίμακα παντού, ώστε τα εμβαδά να συγκρίνονται με το μάτι
+  const s = 150, H = s * 1.62, Y = v => H - 22 - s * v, xs = d3.range(0, n + 1).map(i => top * i / n);
+  const panel = (w, h, edges, lab) => {
+    const W = s * w, X = v => 16 + s * v, g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+    for (let i = 0; i < n; i++) {
+      const p = edges[i], q = edges[i + 1], on = i === k1 - 1;
+      g.append("path").attr("d", d3.area().x(v => X(v)).y0(Y(0)).y1(v => Y(h(v)))(d3.range(0, 21).map(j => p + (q - p) * j / 20))).attr("fill", on ? "#f28e2b" : i % 2 ? "#4e79a7" : "#9ecae1").attr("opacity", on ? 0.95 : 0.45);
+    }
+    g.append("path").attr("d", d3.line().x(v => X(v)).y(v => Y(h(v)))(d3.range(0, 121).map(j => edges[n] * j / 120))).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.5);
+    g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#999");
+    g.append("line").attr("x1", X(0)).attr("x2", X(0)).attr("y1", 0).attr("y2", Y(0)).attr("stroke", "#999");
+    [0.5, 1].forEach(v => g.append("text").attr("x", X(v)).attr("y", H - 7).attr("text-anchor", "middle").attr("font-size", 11).attr("fill", "#777").text(num(v, 1)));
+    g.append("text").attr("x", W - 4).attr("y", H - 7).attr("text-anchor", "end").attr("font-size", 14).attr("font-style", "italic").attr("fill", "#444").text(lab);
+    return g.node();
+  };
+  const us = xs.map(x => x * x), p = xs[k1 - 1], q = xs[k1], A = num(F(q * q) - F(p * p), 4);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><th></th><th>x</th><th>u = x²</th></tr>
+    <tr><td>interval</td><td>${num(p, 2)} … ${num(q, 2)}</td><td>${num(p * p, 4)} … ${num(q * q, 4)}</td></tr>
+    <tr><td>width</td><td>${num(q - p, 2)}</td><td>${num(q * q - p * p, 4)}</td></tr>
+    <tr><td>area</td><td><b style="color:#c0702a">${A}</b></td><td><b style="color:#c0702a">${A}</b></td></tr>`;
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = `The width was multiplied by <b>${num((q * q - p * p) / (q - p), 2)}</b>, roughly the derivative 2x there. The height was divided by the same factor.`;
+  return html`<div><div class="ix-row"><div style="flex:0 1 ${s * 1.4}px">${panel(1.4, x => 2 * x * f(x * x), xs, "x")}</div><div style="flex:0 1 ${s * 1.65}px">${panel(1.65, f, us, "u")}</div></div>${tb}${nt}</div>`;
+}
+```
+:::
+
+Each strip changes shape but keeps its area. Its width is multiplied by roughly $g'(x)$, which is why $g'(x)$ disappears from the height. This is exactly what the equality $du = g'(x)\,dx$ says. If we replace only $x$ and forget $dx$, we change the height without changing the width.
+
+## Try it: what is u?
+
+::: {.ix-panel}
+::: {.ix-title}
+Choose the substitution
+:::
+
+```{ojs}
+//| echo: false
+// για κάθε ολοκλήρωμα: οι δύο επιλογές του u, τι προκύπτει, και η κρίση (1 βοηθά, 0 δεν βοηθά)
+cases2 = [
+  {name: "∫ x / (x² + 1) dx", opts: [
+    {u: "x² + 1", res: "½ ∫ du / u = ½ ln(x² + 1) + c", v: 1, why: "The numerator x dx is half of du = 2x dx. The constant ½ comes outside."},
+    {u: "1 / (x² + 1)", res: "du = −2x / (x² + 1)² dx", v: 0, why: "This differential appears nowhere in the integral."}]},
+  {name: "∫ √(sin x) · cos x dx", opts: [
+    {u: "cos x", res: "du = −sin x dx", v: 0, why: "The integral contains cos x dx, not sin x dx. The differential does not match."},
+    {u: "sin x", res: "∫ √u du = ⅔ (sin x)<sup>3/2</sup> + c", v: 1, why: "cos x dx is exactly du."}]},
+  {name: "∫ e^(cos x) · sin x dx", opts: [
+    {u: "cos x", res: "−∫ e<sup>u</sup> du = −e<sup>cos x</sup> + c", v: 1, why: "sin x dx is −du."},
+    {u: "sin x", res: "du = cos x dx", v: 0, why: "The integral contains sin x dx, not cos x dx."}]},
+  {name: "∫ √(tan x) / cos²x dx", opts: [
+    {u: "cos x", res: "du = −sin x dx", v: 0, why: "There is no sin x dx in the integral."},
+    {u: "tan x", res: "∫ √u du = ⅔ (tan x)<sup>3/2</sup> + c", v: 1, why: "dx / cos²x is exactly du."}]},
+  {name: "∫ (ln x) / x dx", opts: [
+    {u: "ln x", res: "∫ u du = ½ (ln x)² + c", v: 1, why: "dx / x is exactly du."},
+    {u: "1 / x", res: "−∫ ln(1/u) / u du = ∫ (ln u) / u du", v: 0, why: "The computation is correct, but the new integral has the same form as the original."}]}
+]
+viewof q2 = Inputs.select(d3.range(cases2.length), {label: "integral", format: i => cases2[i].name})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases2[q2], out = html`<div style="margin-top:10px"></div>`, row = html`<div style="display:flex;flex-wrap:wrap;gap:8px"></div>`;
+  const btns = c.opts.map(o => {
+    const b = html`<button type="button" class="ix-btn" style="padding:6px 12px;border:1px solid #4e79a7;border-radius:6px;background:#fff;color:#2f5d8a;cursor:pointer"></button>`;
+    b.innerHTML = `u = ${o.u}`;
+    b.onclick = () => {
+      btns.forEach(z => { z.style.outline = ""; });
+      b.style.outline = "3px solid #1f6f6b";
+      out.innerHTML = `<div style="font-size:1.1em;margin-bottom:4px">${o.res}</div><div>${o.v === 0 ? '<b class="ix-no">✗</b>' : o.v === 1 ? '<b class="ix-ok">✓</b>' : '<b style="color:#c0702a">↻</b>'} ${o.why}</div>`;
+    };
+    row.append(b);
+    return b;
+  });
+  return html`<div><div style="margin:6px 0">What will you call u?</div>${row}${out}</div>`;
+}
+```
+:::
+
+These forms come up often and are worth recognising:
+
+| Form | Let | Result |
+|---|---|---|
+| $\int f(x^2)\,x\,dx$ | $u = x^2$ | $\frac12\int f(u)\,du$ |
+| $\int f(\sin x)\cos x\,dx$ | $u = \sin x$ | $\int f(u)\,du$ |
+| $\int f(\cos x)\sin x\,dx$ | $u = \cos x$ | $-\int f(u)\,du$ |
+| $\int \dfrac{f(\tan x)}{\cos^2 x}\,dx$ | $u = \tan x$ | $\int f(u)\,du$ |
+| $\int \dfrac{f'(x)}{f(x)}\,dx$ | $u = f(x)$ | $\ln\lvert f(x)\rvert + c$ |
+
+The last one gives the integral of the tangent at once:
+
+$$
+\int \tan x\,dx = \int \frac{\sin x}{\cos x}\,dx = -\int \frac{(\cos x)'}{\cos x}\,dx = -\ln|\cos x| + c .
+$$
+
+## Second case: we change the variable ourselves
+
+Sometimes the differential we want is not in the integral, but some expression, such as a root, gets in the way. Then we set $x = g(t)$, so that $dx = g'(t)\,dt$ and
+
+$$
+\int f(x)\,dx = \int f(g(t))\,g'(t)\,dt .
+$$
+
+At the end we return to $x$ with $t = g^{-1}(x)$. For all this to be valid, it is enough that $f$ is continuous and that $g$ is
+
+- **differentiable**, with continuous derivative, so that $dx = g'(t)\,dt$ makes sense,
+- **strictly monotonic**, so that $g^{-1}$ exists,
+- with **range** the whole interval we are working on, so that no $x$ is lost.
+
+For example, in $\int \dfrac{dx}{1 + \sqrt x}$, with $x > 0$, let $x = t^2$ with $t > 0$. Then $\sqrt x = t$ and $dx = 2t\,dt$:
+
+$$
+\int \frac{dx}{1 + \sqrt x} = \int \frac{2t}{1 + t}\,dt = \int \left(2 - \frac{2}{1 + t}\right) dt = 2t - 2\ln(1 + t) + c .
+$$
+
+With $t = \sqrt x$ this is $2\sqrt x - 2\ln(1 + \sqrt x) + c$. The restriction $t > 0$ is essential: without it $t^2$ is not monotonic, and $\sqrt{t^2}$ is not $t$ but $|t|$.
+
+## In R
+
+The two areas before and after the substitution $u = x^2$, for $x$ from $0$ to $1$:
+
+```{r}
+#| label: same-area
+integrate(function(x) 6 * x * cos(x^2), 0, 1)$value
+integrate(function(u) 3 * cos(u), 0, 1)$value
+```
+
+And a check of the second example by differentiating:
+
+```{r}
+#| label: check
+F <- quote(2 * sqrt(x) - 2 * log(1 + sqrt(x)))
+x <- c(0.25, 1, 4)
+rbind(derivative = eval(D(F, "x")), f = 1 / (1 + sqrt(x)))
+```
+
+## Summary
+
+- If $g'(x)\,dx$ is in the integral, set $u = g(x)$, leaving $\int f(u)\,du$.
+- $dx$ changes together with the variable. Only constant factors can be fixed afterwards.
+- $\int \dfrac{f'(x)}{f(x)}\,dx = \ln|f(x)| + c$.
+- We may set $x = g(t)$ if $g$ is differentiable, strictly monotonic and covers the whole interval.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "What is ∫ cos(5x) dx?", opts: ["sin(5x) + c", "5 sin(5x) + c", "⅕ sin(5x) + c", "−⅕ sin(5x) + c"], ans: 2,
+     why: "With u = 5x we have dx = ⅕ du. Differentiating shows at once whether we forgot the ⅕."},
+    {q: "What is ∫ tan x dx?", opts: ["1/cos²x + c", "−ln|cos x| + c", "ln|sin x| + c", "ln|cos x| + c"], ans: 1,
+     why: "tan x = sin x / cos x, and sin x dx = −d(cos x). The function 1/cos²x is the derivative of tan x."},
+    {q: "What should u be in ∫ x² e<sup>x³</sup> dx?", opts: ["x²", "x³", "e<sup>x</sup>"], ans: 1,
+     why: "With u = x³ we have x² dx = ⅓ du, leaving ⅓ ∫ e<sup>u</sup> du."},
+    {q: "We want a change of variable x = g(t) that covers all of ℝ. Which one is suitable?", opts: ["x = t²", "x = sin t", "x = e<sup>t</sup>", "x = t³"], ans: 3,
+     why: "t³ is differentiable and strictly increasing with range ℝ. The others do not take every real value."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Compute $\displaystyle\int (x + 1)^3\,dx$ and $\displaystyle\int x\tan(x^2)\,dx$.
+
+**3.** Compute $\displaystyle\int x\sqrt{x + 1}\,dx$, for $x > -1$.
+
+**4.** Compute $\displaystyle\int \frac{dx}{1 + e^x}$.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. With $u = x + 1$ we have $du = dx$ and the first equals $\dfrac{(x + 1)^4}{4} + c$. In the second let $u = x^2$:
+$$\int x\tan(x^2)\,dx = \frac12\int\tan u\,du = -\frac12\ln\left|\cos(x^2)\right| + c .$$
+3. Let $u = x + 1$, so $x = u - 1$:
+$$\int (u - 1)\sqrt u\,du = \int \left(u^{3/2} - u^{1/2}\right) du = \frac25(x + 1)^{5/2} - \frac23(x + 1)^{3/2} + c .$$
+4. Multiply numerator and denominator by $e^{-x}$ to bring out the form $\frac{f'}{f}$:
+$$\int \frac{e^{-x}}{e^{-x} + 1}\,dx = -\ln(1 + e^{-x}) + c .$$
+This can also be written $x - \ln(1 + e^x) + c$.
+:::
+
+---
+
+**Next post:** *Trigonometric and hyperbolic substitution.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

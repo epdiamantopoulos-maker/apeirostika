@@ -100,6 +100,21 @@ thumbs[["integration-by-parts"]] <- function() {
   points(b, 1.4, pch = 21, cex = 3.6, bg = col["orange"], col = "white", lwd = 3)
 }
 
+thumbs[["substitution"]] <- function() {
+  # οι ίδιες λωρίδες πριν και μετά την u = x²: ίσα εμβαδά ανά χρώμα
+  plot.new(); plot.window(c(-0.1, 3.05), c(-0.15, 1.55), asp = 1)
+  e <- seq(0, 1.2, length.out = 7); cols <- rep(c("#4e79a7", "#9ecae1"), 3); cols[5] <- "#f28e2b"
+  for (i in 1:6) {
+    x <- seq(e[i], e[i + 1], length.out = 40)
+    polygon(c(x, rev(x)), c(2 * x * cos(x^2), 0 * x), col = cols[i], border = "white", lwd = 3)
+    u <- x^2
+    polygon(1.55 + c(u, rev(u)), c(cos(u), 0 * u), col = cols[i], border = "white", lwd = 3)
+  }
+  x <- seq(0, 1.2, length.out = 200)
+  lines(x, 2 * x * cos(x^2), col = ink, lwd = 9); lines(1.55 + x^2, cos(x^2), col = ink, lwd = 9)
+  segments(c(-0.08, 1.47), 0, c(1.28, 3.05), 0, col = ink, lwd = 5)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

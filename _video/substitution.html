@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:290px;font-size:104px;white-space:nowrap">∫ 2<span class="m">x</span> cos(<span class="m">x</span>²) d<span class="m">x</span></div>
+  <div class="mid" id="q1" style="top:440px">Μοιάζει δύσκολο.</div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" id="a0" style="top:250px;font-size:76px">Θέτουμε <span class="hl"><b><span class="m">u</span> = <span class="m">x</span>²</b></span></div>
+  <div class="mid" id="a1" style="top:380px">Κάθε λωρίδα αλλάζει σχήμα…</div>
+  <div class="mid" id="a2" style="top:1210px">…αλλά όχι <span class="hl"><b>εμβαδόν</b></span>.</div>
+</div>
+<svg id="g" width="1080" height="640" style="position:absolute;left:0;top:540px"></svg>
+<div class="scene" id="s3">
+  <div class="mid" id="r1" style="top:280px;font-size:70px;white-space:nowrap">2<span class="m">x</span> d<span class="m">x</span> = d<span class="m">u</span></div>
+  <div class="mid" id="r2" style="top:430px;font-size:70px;white-space:nowrap">∫ cos <span class="m">u</span> d<span class="m">u</span> = sin <span class="m">u</span> + <span class="m">c</span></div>
+  <div class="big hl" id="r3" style="top:590px;font-size:96px;white-space:nowrap">sin(<span class="m">x</span>²) + <span class="m">c</span></div>
+  <div class="mid" id="r4" style="top:830px">Μαζί με το <span class="m">x</span> αλλάζει και το d<span class="m">x</span>. Μην το ξεχνάς.</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Ολοκλήρωση με αντικατάσταση, με διαδραστικό:");
+// μετάβαση w = (1 − m)·x + m·x²: το ύψος είναι f / w′, άρα κάθε λωρίδα κρατά ακριβώς το εμβαδόν της
+const s = 380, X = v => 150 + s * v, Y = v => 580 - s * v, n = 8, top_ = 1.2, cols = ["#4e79a7", "#9ecae1"];
+let h = ""; for (let i = 0; i < n; i++) h += `<path id="p${i}" fill="${i === 6 ? "#f28e2b" : cols[i % 2]}" stroke="#f5faf9" stroke-width="3"/>`;
+$("g").innerHTML = h + `<path id="cv" fill="none" stroke="#17302e" stroke-width="8" stroke-linejoin="round"/>
+  <line x1="110" x2="900" y1="${Y(0)}" y2="${Y(0)}" stroke="#17302e" stroke-width="4"/><text id="ax" x="885" y="${Y(0) + 50}" font-size="46" font-style="italic" font-family="DejaVu Serif" fill="#17302e"></text>`;
+function draw(m) {
+  const w = x => (1 - m) * x + m * x * x, d = x => (1 - m) + 2 * m * x, v = x => m > 0.999 ? Math.cos(x * x) : 2 * x * Math.cos(x * x) / d(x);
+  const P = x => X(w(x)).toFixed(1) + "," + Y(v(x)).toFixed(1);
+  for (let i = 0; i < n; i++) {
+    const a = top_ * i / n, b = top_ * (i + 1) / n, pts = Array.from({length: 25}, (_, j) => P(a + (b - a) * j / 24));
+    $("p" + i).setAttribute("d", `M${X(w(a))},${Y(0)}L${pts.join("L")}L${X(w(b))},${Y(0)}Z`);
+  }
+  $("cv").setAttribute("d", "M" + Array.from({length: 161}, (_, j) => P(top_ * j / 160)).join("L"));
+  $("ax").textContent = m < 0.5 ? "x" : "u";
+}
+const scenes = [["s1", 0, 5.6], ["s2", 5.6, 17], ["s3", 17, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  $("g").style.opacity = fadeIn(t, 1) * (1 - ease((t - 16.6) / 0.4));
+  $("q1").style.opacity = fadeIn(t, 2);
+  $("a0").style.opacity = fadeIn(t, 5.9); $("a1").style.opacity = fadeIn(t, 7.4); $("a2").style.opacity = fadeIn(t, 12.4);
+  draw(ease((t - 8) / 4));
+  [["r1", 17.4], ["r2", 18.8], ["r3", 20.4], ["r4", 22.6]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>
