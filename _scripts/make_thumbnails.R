@@ -136,6 +136,16 @@ thumbs[["trig-powers"]] <- function() {
   rect(0, 0, 2 * pi, 1, border = ink, lwd = 7); lines(x, y, col = ink, lwd = 12)
 }
 
+thumbs[["zero-equals-one"]] <- function() {
+  # 0 = 1 πάνω στην οικογένεια ln x + c
+  plot.new(); plot.window(c(0, 5), c(-1.6, 1.6))
+  x <- seq(0.01, 5, length.out = 500)
+  for (k in seq(-5, 3, 0.5)) lines(x, log(x) + k, col = a(col["blue"], 0.35), lwd = 6)
+  text(1.25, 0, "0", cex = 13, font = 2, col = ink); text(3.75, 0, "1", cex = 13, font = 2, col = ink)
+  text(2.5, 0.03, "=", cex = 11, font = 2, col = ink)
+  segments(2.2, -0.75, 2.8, 0.75, col = col["red"], lwd = 20)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

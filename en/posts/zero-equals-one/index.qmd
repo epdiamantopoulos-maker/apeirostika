@@ -1,0 +1,217 @@
+---
+title: "A “proof” that 0 = 1: find the mistake"
+description: "Three “proofs” with integrals that end in nonsense. Where exactly is the mistake, and what does it teach us about the constant c and about changing variables?"
+date: 2027-02-17
+image: thumbnail.png
+categories: [Indefinite integral, R, Interactive]
+keywords: [0 = 1 proof, mathematical fallacy, false proof, constant of integration, integration by parts paradox, indefinite integral]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Let $f$ be a function with continuous derivative that is never zero. We compute $I = \displaystyle\int \frac{f'(x)}{f(x)}\,dx$ using [integration by parts](../integration-by-parts/index.qmd):
+
+$$
+\begin{aligned}
+I = \int f'(x)\,\frac{1}{f(x)}\,dx &= f(x)\,\frac{1}{f(x)} - \int f(x)\left(\frac{1}{f(x)}\right)' dx \\
+&= 1 + \int \frac{f'(x)}{f(x)}\,dx = 1 + I .
+\end{aligned}
+$$
+
+From $I = 1 + I$ it follows that $0 = 1$. Where is the mistake?
+
+## Try it: find the wrong step
+
+Before reading on, examine the lines one by one. There are three “proofs”, and each contains exactly one mistake.
+
+::: {.ix-panel}
+::: {.ix-title}
+Which line does not hold?
+:::
+
+```{ojs}
+//| echo: false
+// κάθε γραμμή: [κείμενο, 0 το λάθος, 1 σωστή, 2 συνέπεια του λάθους, εξήγηση]
+proofs1 = [{"name": "1. By parts", "lines": [["Let I = ∫ f′(x) / f(x) dx, with f(x) ≠ 0.", 1, "Every continuous function on an interval has an indefinite integral."], ["By parts: I = f(x) · 1/f(x) − ∫ f(x) · (1/f(x))′ dx", 1, "The formula was applied correctly: we integrated f′ and differentiated 1/f."], ["(1/f)′ = −f′/f², so I = 1 + ∫ f′(x) / f(x) dx", 1, "The algebra is correct. For example, ln x and 1 + ln x are both antiderivatives of 1/x."], ["That is, I = 1 + I", 1, "True, if we read it as an equality of sets: adding 1 to all the antiderivatives gives all the antiderivatives again."], ["Subtract I from both sides: 0 = 1", 0, "I is neither a number nor a single function, but a set of functions. Sets cannot be cancelled from the two sides of an equality."]]}, {"name": "2. By substitution", "lines": [["Let I = ∫ (1/x) dx, for x > 0.", 1, "The set of functions ln x + c."], ["Let x = 1/t, so dx = −(1/t²) dt", 1, "1/t is differentiable and strictly monotonic for t > 0, with range (0, +∞)."], ["I = ∫ t · (−1/t²) dt = −∫ (1/t) dt", 1, "Correct, as long as we return to x at the end with t = 1/x."], ["But ∫ (1/t) dt = I, so I = −I + c", 0, "∫ (1/t) dt is ln t + c, and here t = 1/x. So it is ln(1/x) + c = −ln x + c, not ln x + c. We cannot freely rename the variable when t is already tied to x."], ["So 2I = c, meaning that ln x is constant", 2, "The conclusion follows, but from a wrong equality."]]}, {"name": "3. By two methods", "lines": [["With t = sin x: ∫ sin x cos x dx = ½ sin²x + c", 1, "Correct: the derivative of ½ sin²x is sin x cos x."], ["With t = cos x: ∫ sin x cos x dx = −½ cos²x + c", 1, "This is correct too."], ["So ½ sin²x + c = −½ cos²x + c", 1, "True as an equality of sets. But the c on the two sides is not the same number."], ["Cancel c: ½ sin²x = −½ cos²x", 0, "Call the constants c₁ and c₂ and you see that they do not cancel. The two functions differ by ½."], ["So sin²x + cos²x = 0, that is 1 = 0", 2, "The conclusion follows, but from a wrong equality."]]}]
+viewof p1 = Inputs.select(d3.range(proofs1.length), {label: "“proof”", format: i => proofs1[i].name})
+```
+
+```{ojs}
+//| echo: false
+{
+  const out = html`<div style="margin-top:10px;min-height:3.2em"></div>`, box = html`<div></div>`;
+  proofs1[p1].lines.forEach(([t, ok, why]) => {
+    const b = html`<button type="button" class="ix-step" style="display:block;width:100%;text-align:left;margin:5px 0;padding:8px 12px;border:1px solid #c9d3d2;border-radius:6px;background:#fff;color:#22313f;cursor:pointer;font-size:1.02em"></button>`;
+    b.innerHTML = t;
+    b.onclick = () => {
+      b.style.borderColor = ["#c62828", "#2e7d32", "#c0702a"][ok];
+      b.style.background = ["#fdecec", "#eef7ee", "#fdf3e6"][ok];
+      out.innerHTML = ['<b class="ix-no">✗ You found it!</b> ', '<b class="ix-ok">✓ This line holds.</b> ', '<b style="color:#c0702a">↑ The mistake is further up.</b> '][ok] + why;
+    };
+    box.append(b);
+  });
+  return html`<div><div style="margin:6px 0">Click the line you think is wrong.</div>${box}${out}</div>`;
+}
+```
+:::
+
+## The first: a set cannot be cancelled
+
+All the computations are correct. The mistake is in the last move. As we saw in the post on [antiderivatives](../antiderivative-dx/index.qmd), the indefinite integral is a **set** of functions:
+
+$$
+I = \{F + c : c \in \mathbb{R}\}, \qquad 1 + I = \{F + c + 1 : c \in \mathbb{R}\} .
+$$
+
+The two sets are equal, because $c + 1$ also runs through all the real numbers. So the equality $I = 1 + I$ is true, but it does not mean that $0 = 1$. The same happens with the integers: add $1$ to all of them and you get all the integers again. Nobody concludes from $\mathbb{Z} = \mathbb{Z} + 1$ that $0 = 1$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: one function and the whole family
+:::
+
+```{ojs}
+//| echo: false
+viewof s2 = Inputs.range([0, 1], {step: 0.05, value: 0.3, label: "shift"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const W = 460, H = 300, X = d3.scaleLinear([0, 5], [10, W - 8]), Y = d3.scaleLinear([-3, 3], [H - 6, 6]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#bbb");
+  const cv = (c, col, w, dash) => g.append("path").attr("d", d3.line().x(d => X(d)).y(d => Y(Math.log(d) + c)).defined(d => Math.abs(Math.log(d) + c) < 3)(d3.range(0.004, 5.001, 0.012))).attr("fill", "none").attr("stroke", col).attr("stroke-width", w).attr("stroke-dasharray", dash || null);
+  // αρχική οικογένεια γκρι, μετατοπισμένη οικογένεια μπλε, μία συνάρτηση πορτοκαλί
+  d3.range(-9, 10).forEach(i => cv(i / 2, "#c5cdd0", 5));
+  d3.range(-9, 10).forEach(i => { if (i !== 0) cv(i / 2 + s2, "#4e79a7", 1.8); });
+  cv(0, "#e15759", 3, "6,5");
+  cv(s2, "#f28e2b", 3.5);
+  g.append("line").attr("x1", X(4.4)).attr("x2", X(4.4)).attr("y1", Y(Math.log(4.4))).attr("y2", Y(Math.log(4.4) + s2)).attr("stroke", "#59a14f").attr("stroke-width", 4);
+  const same = Math.abs(s2 * 2 - Math.round(s2 * 2)) < 0.01;
+  const nt = html`<div style="margin-top:6px"></div>`;
+  nt.innerHTML = `<b style="color:#c0702a">F(x) + ${num(s2, 2)}</b> and <b style="color:#c23b3d">F(x) = ln x</b>: ${s2 < 0.01 ? "the same function." : "different functions."}<br><b style="color:#4e79a7">The whole family ln x + c</b>: ${same ? "coincides with the original again." : "the blue curves lie between the grey ones we drew, but they belong to the family too."}`;
+  return html`<div>${g.node()}${nt}</div>`;
+}
+```
+:::
+
+Each curve on its own changes position, and the orange one never meets the red one again. But the family, with every $c$, stays the same under any shift.
+
+## Then why was it allowed for eˣ cos x?
+
+In integration by parts we found $I = e^x(\sin x + \cos x) - I$ and solved for $I$. Was that not the same mistake?
+
+No, because there we kept the constant. The safe way is to work with **one** antiderivative $F$ and remember that two antiderivatives of the same function differ by a constant:
+
+- For $e^x\cos x$: $F = e^x(\sin x + \cos x) - F + c$, so $F = \frac12 e^x(\sin x + \cos x) + \frac c2$. We found $F$.
+- In the “proof”: $F = 1 + F + c$, so $c = -1$. We did not find $F$, but there is no contradiction either.
+
+## The second: t is not another name for x
+
+In $\int \frac1x\,dx$ with $x > 0$ let $x = \frac1t$, which gives $-\int \frac1t\,dt$. The integral $\int \frac1t\,dt$ **looks like** the original, but $t$ depends on $x$. If we return to $x$, as [substitution](../substitution/index.qmd) requires, everything is fine:
+
+$$
+-\int \frac1t\,dt = -\ln t + c = -\ln\frac1x + c = \ln x + c .
+$$
+
+In an indefinite integral the result is a function of that particular variable. That is why the last step of the method, going back to $x$, is never skipped.
+
+## The third: two different c's
+
+From $\frac12\sin^2 x + c$ and $-\frac12\cos^2 x + c$ we cancelled $c$ as if it were the same number. With two names the mistake cannot happen: $\frac12\sin^2 x + c_1 = -\frac12\cos^2 x + c_2$ simply gives $c_2 - c_1 = \frac12$.
+
+## In R
+
+With definite integrals we have numbers, and then cancelling is allowed. For $f(x) = x$ on $[1, 2]$, the term $f(x) \cdot \frac{1}{f(x)}$ contributes the difference of its values at the ends, $1 - 1 = 0$, and the paradox disappears:
+
+```{r}
+#| label: definite
+I <- integrate(function(x) 1 / x, 1, 2)$value
+boundary <- 1 - 1
+c(I = I, right_side = boundary + I)
+```
+
+In the second “proof”, when $x$ goes from $1$ to $2$, $t = \frac1x$ goes from $1$ to $\frac12$. The limits remember the relation that we forgot:
+
+```{r}
+#| label: limits
+-integrate(function(t) 1 / t, 1, 1 / 2)$value
+log(2)
+```
+
+## Summary
+
+- The indefinite integral is a set. $I = 1 + I$ is true, but $I$ cannot be cancelled.
+- When the same integral appears twice, write one antiderivative $F$ and a constant $c$.
+- After a substitution always return to the original variable.
+- Constants from different computations get different names.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "If I is the set of all antiderivatives of a function, what set is 1 + I?", opts: ["I itself", "A larger set", "A set with nothing in common with I"], ans: 0,
+     why: "If F + c is an antiderivative, so is F + c + 1, and conversely."},
+    {q: "With x = 1/t and t > 0, −ln t + c in terms of x is:", opts: ["−ln x + c", "ln x + c", "1/ln x + c"], ans: 1,
+     why: "−ln(1/x) = ln x. The substitution gives the right result, as long as we go back to x."},
+    {q: "From ½ sin²x + c₁ = −½ cos²x + c₂, for every x, it follows that:", opts: ["c₁ = c₂", "c₂ − c₁ = ½", "c₁ = c₂ = 0", "1 = 0"], ans: 1,
+     why: "½ sin²x + ½ cos²x = ½, so c₂ − c₁ = ½."},
+    {q: "If we write the first “proof” with definite integrals from 1 to 2, what does the term f(x) · 1/f(x) become?", opts: ["1", "2", "0"], ans: 2,
+     why: "We take the difference of the values at the ends: 1 − 1 = 0. The equality becomes I = 0 + I, with no problem."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Write $\tan x = \sin x \cdot \dfrac{1}{\cos x}$ and integrate by parts. What “equality” do you reach, and what does it mean?
+
+**3.** For $x > 1$, apply integration by parts to $\displaystyle\int \frac{1}{\ln x}\cdot\frac1x\,dx$. Then compute it properly.
+
+**4.** In $I = \displaystyle\int \frac{dx}{1 + x^2}$, with $x > 0$, let $x = \dfrac1t$ to get $I = -\displaystyle\int \frac{dt}{1 + t^2}$. So $I = -I$, and $\arctan x$ is constant? Find the mistake, and the true relation hiding here.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. With $g'(x) = \sin x$ and $\left(\frac{1}{\cos x}\right)' = \frac{\sin x}{\cos^2 x}$ we get
+$$\int \tan x\,dx = -\cos x\cdot\frac{1}{\cos x} + \int \cos x\cdot\frac{\sin x}{\cos^2 x}\,dx = -1 + \int \tan x\,dx .$$
+This does not say $0 = -1$, but that the set of antiderivatives is unchanged when we subtract $1$. It is the first “proof” with $f(x) = \cos x$, with opposite signs.
+3. With $g'(x) = \frac1x$ we again get $I = 1 + I$, which does not help. With $u = \ln x$, however: $\displaystyle\int \frac{du}{u} = \ln|u| + c = \ln(\ln x) + c$.
+4. $\displaystyle\int \frac{dt}{1 + t^2}$ is $\arctan t + c$ with $t = \frac1x$, not $\arctan x + c$. So the correct statement is $\arctan x = -\arctan\frac1x + c$. For $x = 1$ we find $c = \frac\pi4 + \frac\pi4 = \frac\pi2$, hence
+$$\arctan x + \arctan\frac1x = \frac\pi2, \qquad x > 0 .$$
+:::
+
+---
+
+**Next post:** *Integrating irrational functions.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
