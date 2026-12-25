@@ -1,0 +1,268 @@
+---
+title: "Αντικατάσταση"
+description: "Ο κανόνας της αλυσίδας διαβασμένος ανάποδα: πώς αναγνωρίζουμε το u, γιατί αλλάζει και το dx, και πότε επιτρέπεται να θέσουμε x = g(t)."
+date: 2027-02-05
+image: thumbnail.png
+categories: [Αόριστο ολοκλήρωμα, R, Διαδραστικό]
+keywords: [ολοκλήρωση με αντικατάσταση, αλλαγή μεταβλητής, κανόνας της αλυσίδας, ολοκλήρωμα tan x, ολοκλήρωμα f'/f, αόριστο ολοκλήρωμα]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Η [ολοκλήρωση κατά παράγοντες](../integration-by-parts/index.qmd) είναι ο κανόνας του γινομένου διαβασμένος ανάποδα. Υπάρχει και ένας δεύτερος μεγάλος κανόνας παραγώγισης, ο κανόνας της αλυσίδας. Τι παίρνουμε αν διαβάσουμε κι αυτόν ανάποδα;
+
+## Πρώτη περίπτωση: αναγνωρίζουμε το διαφορικό
+
+Αν $F' = f$, τότε $\bigl(F(g(x))\bigr)' = f(g(x))\,g'(x)$. Θέτουμε $u = g(x)$, οπότε $du = g'(x)\,dx$, και παίρνουμε
+
+$$
+\int f(g(x))\,g'(x)\,dx = \int f(u)\,du .
+$$
+
+Τα βήματα είναι τέσσερα:
+
+1. Αναγνωρίζουμε μια συνάρτηση $g(x)$ που το διαφορικό της $g'(x)\,dx$ υπάρχει ήδη στο ολοκλήρωμα.
+2. Αντικαθιστούμε $u = g(x)$ και $du = g'(x)\,dx$. Δεν πρέπει να μείνει κανένα $x$.
+3. Υπολογίζουμε το ολοκλήρωμα ως προς $u$.
+4. Επιστρέφουμε στο $x$.
+
+Στο $\int 6x\cos(x^2)\,dx$ θέτουμε $u = x^2$. Είναι $du = 2x\,dx$, άρα $6x\,dx = 3\,du$ και
+
+$$
+\int 6x\cos(x^2)\,dx = 3\int \cos u\,du = 3\sin u + c = 3\sin(x^2) + c .
+$$
+
+Σταθερούς παράγοντες, όπως το $3$, μπορούμε να τους προσαρμόζουμε ελεύθερα. Ένα $x$ που λείπει **δεν** μπορούμε να το προσθέσουμε. Γι' αυτό η ίδια αντικατάσταση δεν βοηθά στο $\int \cos(x^2)\,dx$.
+
+## Δοκιμάστε το: γιατί αλλάζει και το dx
+
+Αριστερά βλέπετε το εμβαδόν κάτω από την αρχική συνάρτηση, χωρισμένο σε λωρίδες ίσου πλάτους. Δεξιά είναι οι ίδιες λωρίδες μετά την αντικατάσταση $u = x^2$. Διαλέξτε μια λωρίδα και συγκρίνετε.
+
+::: {.ix-panel}
+::: {.ix-title}
+Οι ίδιες λωρίδες σε δύο μεταβλητές
+:::
+
+```{ojs}
+//| echo: false
+viewof f1 = Inputs.radio(["2x cos(x²)", "2x / (x² + 1)"], {label: "συνάρτηση", value: "2x cos(x²)"})
+viewof k1 = Inputs.range([1, 8], {step: 1, value: 7, label: "λωρίδα"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const co = f1 === "2x cos(x²)", f = co ? Math.cos : u => 1 / (1 + u), F = co ? Math.sin : u => Math.log(1 + u), n = 8, top = 1.2;
+  // ίδια κλίμακα παντού, ώστε τα εμβαδά να συγκρίνονται με το μάτι
+  const s = 150, H = s * 1.62, Y = v => H - 22 - s * v, xs = d3.range(0, n + 1).map(i => top * i / n);
+  const panel = (w, h, edges, lab) => {
+    const W = s * w, X = v => 16 + s * v, g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+    for (let i = 0; i < n; i++) {
+      const p = edges[i], q = edges[i + 1], on = i === k1 - 1;
+      g.append("path").attr("d", d3.area().x(v => X(v)).y0(Y(0)).y1(v => Y(h(v)))(d3.range(0, 21).map(j => p + (q - p) * j / 20))).attr("fill", on ? "#f28e2b" : i % 2 ? "#4e79a7" : "#9ecae1").attr("opacity", on ? 0.95 : 0.45);
+    }
+    g.append("path").attr("d", d3.line().x(v => X(v)).y(v => Y(h(v)))(d3.range(0, 121).map(j => edges[n] * j / 120))).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.5);
+    g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#999");
+    g.append("line").attr("x1", X(0)).attr("x2", X(0)).attr("y1", 0).attr("y2", Y(0)).attr("stroke", "#999");
+    [0.5, 1].forEach(v => g.append("text").attr("x", X(v)).attr("y", H - 7).attr("text-anchor", "middle").attr("font-size", 11).attr("fill", "#777").text(num(v, 1)));
+    g.append("text").attr("x", W - 4).attr("y", H - 7).attr("text-anchor", "end").attr("font-size", 14).attr("font-style", "italic").attr("fill", "#444").text(lab);
+    return g.node();
+  };
+  const us = xs.map(x => x * x), p = xs[k1 - 1], q = xs[k1], A = num(F(q * q) - F(p * p), 4);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><th></th><th>x</th><th>u = x²</th></tr>
+    <tr><td>διάστημα</td><td>${num(p, 2)} … ${num(q, 2)}</td><td>${num(p * p, 4)} … ${num(q * q, 4)}</td></tr>
+    <tr><td>πλάτος</td><td>${num(q - p, 2)}</td><td>${num(q * q - p * p, 4)}</td></tr>
+    <tr><td>εμβαδόν</td><td><b style="color:#c0702a">${A}</b></td><td><b style="color:#c0702a">${A}</b></td></tr>`;
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = `Το πλάτος πολλαπλασιάστηκε επί <b>${num((q * q - p * p) / (q - p), 2)}</b>, όσο είναι περίπου η παράγωγος 2x εκεί. Το ύψος διαιρέθηκε με τον ίδιο παράγοντα.`;
+  return html`<div><div class="ix-row"><div style="flex:0 1 ${s * 1.4}px">${panel(1.4, x => 2 * x * f(x * x), xs, "x")}</div><div style="flex:0 1 ${s * 1.65}px">${panel(1.65, f, us, "u")}</div></div>${tb}${nt}</div>`;
+}
+```
+:::
+
+Κάθε λωρίδα αλλάζει σχήμα, αλλά κρατά το εμβαδόν της. Το πλάτος της πολλαπλασιάζεται περίπου επί $g'(x)$, γι' αυτό το $g'(x)$ εξαφανίζεται από το ύψος. Αυτό ακριβώς γράφει η ισότητα $du = g'(x)\,dx$. Αν αντικαταστήσουμε μόνο το $x$ και ξεχάσουμε το $dx$, αλλάζουμε το ύψος χωρίς να αλλάξουμε το πλάτος.
+
+## Δοκιμάστε το: ποιο είναι το u;
+
+::: {.ix-panel}
+::: {.ix-title}
+Διαλέξτε την αντικατάσταση
+:::
+
+```{ojs}
+//| echo: false
+// για κάθε ολοκλήρωμα: οι δύο επιλογές του u, τι προκύπτει, και η κρίση (1 βοηθά, 0 δεν βοηθά)
+cases2 = [
+  {name: "∫ x / (x² + 1) dx", opts: [
+    {u: "x² + 1", res: "½ ∫ du / u = ½ ln(x² + 1) + c", v: 1, why: "Ο αριθμητής x dx είναι το μισό του du = 2x dx. Η σταθερά ½ βγαίνει έξω."},
+    {u: "1 / (x² + 1)", res: "du = −2x / (x² + 1)² dx", v: 0, why: "Το διαφορικό δεν εμφανίζεται πουθενά στο ολοκλήρωμα."}]},
+  {name: "∫ √(sin x) · cos x dx", opts: [
+    {u: "cos x", res: "du = −sin x dx", v: 0, why: "Στο ολοκλήρωμα υπάρχει cos x dx, όχι sin x dx. Το διαφορικό δεν ταιριάζει."},
+    {u: "sin x", res: "∫ √u du = ⅔ (sin x)<sup>3/2</sup> + c", v: 1, why: "Το cos x dx είναι ακριβώς το du."}]},
+  {name: "∫ e^(cos x) · sin x dx", opts: [
+    {u: "cos x", res: "−∫ e<sup>u</sup> du = −e<sup>cos x</sup> + c", v: 1, why: "Το sin x dx είναι το −du."},
+    {u: "sin x", res: "du = cos x dx", v: 0, why: "Στο ολοκλήρωμα υπάρχει sin x dx, όχι cos x dx."}]},
+  {name: "∫ √(tan x) / cos²x dx", opts: [
+    {u: "cos x", res: "du = −sin x dx", v: 0, why: "Δεν υπάρχει sin x dx στο ολοκλήρωμα."},
+    {u: "tan x", res: "∫ √u du = ⅔ (tan x)<sup>3/2</sup> + c", v: 1, why: "Το dx / cos²x είναι ακριβώς το du."}]},
+  {name: "∫ (ln x) / x dx", opts: [
+    {u: "ln x", res: "∫ u du = ½ (ln x)² + c", v: 1, why: "Το dx / x είναι ακριβώς το du."},
+    {u: "1 / x", res: "−∫ ln(1/u) / u du = ∫ (ln u) / u du", v: 0, why: "Σωστός υπολογισμός, αλλά το νέο ολοκλήρωμα έχει την ίδια μορφή με το αρχικό."}]}
+]
+viewof q2 = Inputs.select(d3.range(cases2.length), {label: "ολοκλήρωμα", format: i => cases2[i].name})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases2[q2], out = html`<div style="margin-top:10px"></div>`, row = html`<div style="display:flex;flex-wrap:wrap;gap:8px"></div>`;
+  const btns = c.opts.map(o => {
+    const b = html`<button type="button" class="ix-btn" style="padding:6px 12px;border:1px solid #4e79a7;border-radius:6px;background:#fff;color:#2f5d8a;cursor:pointer"></button>`;
+    b.innerHTML = `u = ${o.u}`;
+    b.onclick = () => {
+      btns.forEach(z => { z.style.outline = ""; });
+      b.style.outline = "3px solid #1f6f6b";
+      out.innerHTML = `<div style="font-size:1.1em;margin-bottom:4px">${o.res}</div><div>${o.v === 0 ? '<b class="ix-no">✗</b>' : o.v === 1 ? '<b class="ix-ok">✓</b>' : '<b style="color:#c0702a">↻</b>'} ${o.why}</div>`;
+    };
+    row.append(b);
+    return b;
+  });
+  return html`<div><div style="margin:6px 0">Τι θα θέσετε u;</div>${row}${out}</div>`;
+}
+```
+:::
+
+Οι μορφές αυτές επαναλαμβάνονται συχνά, και αξίζει να τις αναγνωρίζετε:
+
+| Μορφή | Θέτουμε | Προκύπτει |
+|---|---|---|
+| $\int f(x^2)\,x\,dx$ | $u = x^2$ | $\frac12\int f(u)\,du$ |
+| $\int f(\sin x)\cos x\,dx$ | $u = \sin x$ | $\int f(u)\,du$ |
+| $\int f(\cos x)\sin x\,dx$ | $u = \cos x$ | $-\int f(u)\,du$ |
+| $\int \dfrac{f(\tan x)}{\cos^2 x}\,dx$ | $u = \tan x$ | $\int f(u)\,du$ |
+| $\int \dfrac{f'(x)}{f(x)}\,dx$ | $u = f(x)$ | $\ln\lvert f(x)\rvert + c$ |
+
+Η τελευταία δίνει αμέσως το ολοκλήρωμα της εφαπτομένης:
+
+$$
+\int \tan x\,dx = \int \frac{\sin x}{\cos x}\,dx = -\int \frac{(\cos x)'}{\cos x}\,dx = -\ln|\cos x| + c .
+$$
+
+## Δεύτερη περίπτωση: αλλάζουμε εμείς τη μεταβλητή
+
+Μερικές φορές το διαφορικό που θέλουμε δεν υπάρχει στο ολοκλήρωμα, αλλά μας ενοχλεί μια παράσταση, όπως μια ρίζα. Τότε θέτουμε $x = g(t)$, οπότε $dx = g'(t)\,dt$ και
+
+$$
+\int f(x)\,dx = \int f(g(t))\,g'(t)\,dt .
+$$
+
+Στο τέλος επιστρέφουμε στο $x$ με $t = g^{-1}(x)$. Για να είναι έγκυρα όλα αυτά, αρκεί η $f$ να είναι συνεχής και η $g$ να είναι
+
+- **παραγωγίσιμη**, με συνεχή παράγωγο, για να έχει νόημα το $dx = g'(t)\,dt$,
+- **γνησίως μονότονη**, για να υπάρχει η $g^{-1}$,
+- με **σύνολο τιμών** όλο το διάστημα στο οποίο εργαζόμαστε, για να μη χαθεί κανένα $x$.
+
+Για παράδειγμα, στο $\int \dfrac{dx}{1 + \sqrt x}$, με $x > 0$, θέτουμε $x = t^2$ με $t > 0$. Τότε $\sqrt x = t$ και $dx = 2t\,dt$:
+
+$$
+\int \frac{dx}{1 + \sqrt x} = \int \frac{2t}{1 + t}\,dt = \int \left(2 - \frac{2}{1 + t}\right) dt = 2t - 2\ln(1 + t) + c .
+$$
+
+Με $t = \sqrt x$ βρίσκουμε $2\sqrt x - 2\ln(1 + \sqrt x) + c$. Ο περιορισμός $t > 0$ είναι απαραίτητος: χωρίς αυτόν η $t^2$ δεν είναι μονότονη, και η $\sqrt{t^2}$ δεν είναι $t$ αλλά $|t|$.
+
+## Στην R
+
+Τα δύο εμβαδά πριν και μετά την αντικατάσταση $u = x^2$, για $x$ από $0$ έως $1$:
+
+```{r}
+#| label: same-area
+integrate(function(x) 6 * x * cos(x^2), 0, 1)$value
+integrate(function(u) 3 * cos(u), 0, 1)$value
+```
+
+Και ο έλεγχος του δεύτερου παραδείγματος με παραγώγιση:
+
+```{r}
+#| label: check
+F <- quote(2 * sqrt(x) - 2 * log(1 + sqrt(x)))
+x <- c(0.25, 1, 4)
+rbind(derivative = eval(D(F, "x")), f = 1 / (1 + sqrt(x)))
+```
+
+## Σύνοψη
+
+- Αν στο ολοκλήρωμα υπάρχει το $g'(x)\,dx$, θέτουμε $u = g(x)$ και μένει $\int f(u)\,du$.
+- Το $dx$ αλλάζει μαζί με τη μεταβλητή. Μόνο σταθεροί παράγοντες διορθώνονται εκ των υστέρων.
+- $\int \dfrac{f'(x)}{f(x)}\,dx = \ln|f(x)| + c$.
+- Μπορούμε να θέσουμε $x = g(t)$, αν η $g$ είναι παραγωγίσιμη, γνησίως μονότονη και καλύπτει όλο το διάστημα.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Πόσο είναι το ∫ cos(5x) dx;", opts: ["sin(5x) + c", "5 sin(5x) + c", "⅕ sin(5x) + c", "−⅕ sin(5x) + c"], ans: 2,
+     why: "Με u = 5x είναι dx = ⅕ du. Ο έλεγχος με παραγώγιση δείχνει αμέσως αν ξεχάσαμε το ⅕."},
+    {q: "Πόσο είναι το ∫ tan x dx;", opts: ["1/cos²x + c", "−ln|cos x| + c", "ln|sin x| + c", "ln|cos x| + c"], ans: 1,
+     why: "tan x = sin x / cos x, και sin x dx = −d(cos x). Η 1/cos²x είναι η παράγωγος της tan x."},
+    {q: "Τι θέτουμε u στο ∫ x² e<sup>x³</sup> dx;", opts: ["x²", "x³", "e<sup>x</sup>"], ans: 1,
+     why: "Με u = x³ είναι x² dx = ⅓ du, και μένει ⅓ ∫ e<sup>u</sup> du."},
+    {q: "Θέλουμε αλλαγή μεταβλητής x = g(t) που να καλύπτει όλο το ℝ. Ποια είναι κατάλληλη;", opts: ["x = t²", "x = sin t", "x = e<sup>t</sup>", "x = t³"], ans: 3,
+     why: "Η t³ είναι παραγωγίσιμη και γνησίως αύξουσα με σύνολο τιμών το ℝ. Οι άλλες δεν παίρνουν όλες τις πραγματικές τιμές."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Υπολογίστε τα $\displaystyle\int (x + 1)^3\,dx$ και $\displaystyle\int x\tan(x^2)\,dx$.
+
+**3.** Υπολογίστε το $\displaystyle\int x\sqrt{x + 1}\,dx$, για $x > -1$.
+
+**4.** Υπολογίστε το $\displaystyle\int \frac{dx}{1 + e^x}$.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Με $u = x + 1$ είναι $du = dx$ και το πρώτο ισούται με $\dfrac{(x + 1)^4}{4} + c$. Στο δεύτερο θέτουμε $u = x^2$:
+$$\int x\tan(x^2)\,dx = \frac12\int\tan u\,du = -\frac12\ln\left|\cos(x^2)\right| + c .$$
+3. Θέτουμε $u = x + 1$, οπότε $x = u - 1$:
+$$\int (u - 1)\sqrt u\,du = \int \left(u^{3/2} - u^{1/2}\right) du = \frac25(x + 1)^{5/2} - \frac23(x + 1)^{3/2} + c .$$
+4. Πολλαπλασιάζουμε αριθμητή και παρονομαστή με $e^{-x}$, για να εμφανιστεί η μορφή $\frac{f'}{f}$:
+$$\int \frac{e^{-x}}{e^{-x} + 1}\,dx = -\ln(1 + e^{-x}) + c .$$
+Γράφεται και ως $x - \ln(1 + e^x) + c$.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Τριγωνομετρική και υπερβολική αντικατάσταση.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
