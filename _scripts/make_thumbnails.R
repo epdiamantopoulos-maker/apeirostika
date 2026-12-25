@@ -53,6 +53,20 @@ thumbs[["number-e-logarithm"]] <- function() {
   points(1, exp(1), pch = 21, cex = 3.6, bg = col["red"], col = "white", lwd = 3)
 }
 
+thumbs[["hyperbolic-functions"]] <- function() {
+  # αλυσίδα με κρίκους που κρέμεται από δύο σημεία, και η αντίστοιχη παραβολή
+  plot.new(); plot.window(c(-1.5, 1.5), c(-1.85, 0.15), asp = 1)
+  k <- uniroot(function(k) k * (cosh(1 / k) - 1) - 1.6, c(0.1, 10))$root
+  x <- seq(-1, 1, length.out = 400)
+  lines(x, 1.6 * x^2 - 1.6, col = a(col["blue"], 0.8), lwd = 6, lty = 2)
+  # κρίκοι σε ίσα μήκη τόξου: s = k sinh(x / k)
+  s <- seq(-k * sinh(1 / k), k * sinh(1 / k), length.out = 33); u <- k * asinh(s / k)
+  lines(x, k * (cosh(x / k) - 1) - 1.6, col = col["orange"], lwd = 9)
+  points(u, k * (cosh(u / k) - 1) - 1.6, pch = 21, cex = 2.2, bg = "white", col = col["orange"], lwd = 5)
+  segments(-1.45, 0, 1.45, 0, col = ink, lwd = 10)
+  points(c(-1, 1), c(0, 0), pch = 19, cex = 3, col = ink)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

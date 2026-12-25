@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="mid" style="top:290px">Μια αλυσίδα κρέμεται.</div>
+  <div class="mid" id="q1" style="top:380px">Είναι παραβολή;</div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" id="a1" style="top:230px"><span class="blue"><b>Παραβολή</b></span> με ίδια άκρα και ίδιο χαμηλότερο σημείο:</div>
+  <div class="big" id="a2" style="top:1235px">Δεν ταιριάζει.</div>
+</div>
+<svg id="g" width="1080" height="780" style="position:absolute;left:0;top:470px;overflow:visible"></svg>
+<div class="scene" id="s3">
+  <div class="mid" id="r0" style="top:240px">Η αλυσίδα είναι <span class="hl"><b>υπερβολικό συνημίτονο</b></span>:</div>
+  <div class="big hl" id="r1" style="top:440px;font-size:78px;white-space:nowrap">cosh <span class="m">x</span> = (<span class="m">e<sup>x</sup></span> + <span class="m">e<sup>−x</sup></span>)/2</div>
+  <div class="mid" id="r2" style="top:660px">Γιατί «υπερβολικό»;</div>
+  <div class="mid" id="r3" style="top:760px;white-space:nowrap">cosh²<span class="m">x</span> − sinh²<span class="m">x</span> = 1</div>
+  <svg id="h" width="1080" height="520" style="position:absolute;left:0;top:860px"></svg>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Υπερβολικές συναρτήσεις, με διαδραστικό:");
+const s = 370, X = x => 500 + s * x, Y = y => 60 - s * y, D = 1.75;
+function kOf(d) { let lo = 1e-6, hi = 20; for (let i = 0; i < 60; i++) { const u = (lo + hi) / 2; if ((Math.cosh(u) - 1) / u < d) lo = u; else hi = u; } return 2 / (lo + hi); }
+let links = ""; for (let i = 0; i < 37; i++) links += `<circle r="11" fill="#f5faf9" stroke="#f28e2b" stroke-width="7"/>`;
+$("g").innerHTML = `<line x1="90" x2="910" y1="60" y2="60" stroke="#17302e" stroke-width="12" stroke-linecap="round"/>
+  <path id="pa" fill="none" stroke="#4e79a7" stroke-width="9" stroke-dasharray="22,14"/><path id="ch" fill="none" stroke="#f28e2b" stroke-width="8"/><g id="li">${links}</g>
+  <circle cx="${X(-1)}" cy="60" r="16" fill="#17302e"/><circle cx="${X(1)}" cy="60" r="16" fill="#17302e"/>`;
+const xs = Array.from({length: 201}, (_, i) => -1 + i / 100), path = f => "M" + xs.map(x => X(x).toFixed(1) + "," + Y(f(x)).toFixed(1)).join("L");
+$("pa").setAttribute("d", path(x => D * x * x - D));
+// η αλυσίδα ταλαντώνεται για λίγο γύρω από τη θέση ισορροπίας
+function chain(d) {
+  const k = kOf(d), f = x => k * (Math.cosh(x / k) - 1) - d, S = k * Math.sinh(1 / k);
+  $("ch").setAttribute("d", path(f));
+  [...$("li").children].forEach((c, i) => { const x = k * Math.asinh(S * (-1 + i / 18) / k); c.setAttribute("cx", X(x)); c.setAttribute("cy", Y(f(x))); });
+}
+// δεξιός κλάδος της x² − y² = 1, ίσες κλίμακες
+const q = 150, U = x => 300 + q * x, V = y => 270 - q * y;
+const hy = []; for (let u = -1.27; u <= 1.2701; u += 0.02) hy.push(U(Math.cosh(u)) + "," + V(Math.sinh(u)));
+$("h").innerHTML = `<line x1="80" x2="920" y1="${V(0)}" y2="${V(0)}" stroke="#9db3b0" stroke-width="3"/><line x1="${U(0)}" x2="${U(0)}" y1="20" y2="510" stroke="#9db3b0" stroke-width="3"/>
+  <line x1="${U(-1.45)}" y1="${V(-1.45)}" x2="${U(1.6)}" y2="${V(1.6)}" stroke="#9db3b0" stroke-width="3" stroke-dasharray="10,8"/><line x1="${U(-1.45)}" y1="${V(1.45)}" x2="${U(1.55)}" y2="${V(-1.55)}" stroke="#9db3b0" stroke-width="3" stroke-dasharray="10,8"/>
+  <path d="M${hy.join("L")}" fill="none" stroke="#4e79a7" stroke-width="8"/><circle id="po" r="16" fill="#f28e2b" stroke="#fff" stroke-width="5"/>
+  <text id="pl" font-size="42" font-weight="700" fill="#17302e">(cosh x, sinh x)</text>`;
+const scenes = [["s1", 0, 6.4], ["s2", 6.4, 15.4], ["s3", 15.4, 26.4], ["s4", 26.4, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  $("g").style.opacity = fadeIn(t, 0.1) * (1 - ease((t - 15) / 0.4));
+  chain(D * (1 - 0.9 * Math.exp(-2.6 * t) * Math.cos(5 * t)));
+  $("q1").style.opacity = fadeIn(t, 2.6);
+  $("a1").style.opacity = fadeIn(t, 6.8); $("a2").style.opacity = fadeIn(t, 10.2);
+  $("pa").style.opacity = fadeIn(t, 8.2);
+  $("r0").style.opacity = fadeIn(t, 15.8); $("r1").style.opacity = fadeIn(t, 17); $("r2").style.opacity = fadeIn(t, 19.4); $("r3").style.opacity = fadeIn(t, 20.4); $("h").style.opacity = fadeIn(t, 21);
+  const v = 1.05 * Math.sin(1.5 * (t - 21.4)) * (t > 21.4);
+  $("po").setAttribute("cx", U(Math.cosh(v))); $("po").setAttribute("cy", V(Math.sinh(v)));
+  $("pl").setAttribute("x", U(Math.cosh(v)) + 32); $("pl").setAttribute("y", V(Math.sinh(v)) + 14);
+};
+render(0);
+</script>
+</body></html>
