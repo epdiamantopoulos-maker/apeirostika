@@ -1,0 +1,262 @@
+---
+title: "Trigonometric and hyperbolic substitution"
+description: "How the roots √(k² − x²), √(k² + x²) and √(x² − k²) disappear with sin, tan, sinh and cosh, how a triangle takes us back to x, and when none of this is needed."
+date: 2027-02-10
+image: thumbnail.png
+categories: [Indefinite integral, R, Interactive]
+keywords: [trigonometric substitution, trig substitution, hyperbolic substitution, integrals with square roots, reference triangle, indefinite integral]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+In the post on [substitution](../substitution/index.qmd) we saw that we can set $x = g(t)$ to get rid of an awkward expression. For $\sqrt x$ the choice $x = t^2$ was enough. But what about $\sqrt{4 - x^2}$? We need an $x$ that turns $4 - x^2$ into a perfect square.
+
+Two familiar identities do the job:
+
+$$
+1 - \sin^2 t = \cos^2 t, \qquad 1 + \sinh^2 t = \cosh^2 t .
+$$
+
+## Three roots, three substitutions
+
+For a constant $k > 0$:
+
+| Root | Let | The root becomes |
+|---|---|---|
+| $\sqrt{k^2 - x^2}$ | $x = k\sin t$, $\;-\frac\pi2 < t < \frac\pi2$ | $k\cos t$ |
+| $\sqrt{k^2 + x^2}$ | $x = k\sinh t$, $\;t \in \mathbb{R}$ | $k\cosh t$ |
+| $\sqrt{x^2 - k^2}$, $\;x > k$ | $x = k\cosh t$, $\;t > 0$ | $k\sinh t$ |
+
+For the second root there is also $x = k\tan t$ with $-\frac\pi2 < t < \frac\pi2$, which gives $\frac{k}{\cos t}$, or $k\sec t$. In every case the function is strictly monotonic and covers the whole interval, as the method requires. In the third, for $x < -k$ let $x = -k\cosh t$.
+
+The intervals are not a formality. $\sqrt{k^2\cos^2 t}$ is $k|\cos t|$, and the absolute value goes away only because $\cos t > 0$ for $-\frac\pi2 < t < \frac\pi2$.
+
+## Try it: the root as a height
+
+The curve $y = \sqrt{4 - x^2}$ is a semicircle. The other two roots give branches of a hyperbola. Move $t$ and compare the second and third rows of the table.
+
+::: {.ix-panel}
+::: {.ix-title}
+Every root has its own curve
+:::
+
+```{ojs}
+//| echo: false
+roots1 = [
+  {n: "√(4 − x²)", g: "2 sin t", r: "2 cos t", x: t => 2 * Math.sin(t), y: t => 2 * Math.cos(t), d: "2 cos t", dv: t => 2 * Math.cos(t)},
+  {n: "√(4 + x²)", g: "2 sinh t", r: "2 cosh t", x: t => 2 * Math.sinh(t), y: t => 2 * Math.cosh(t), d: "2 cosh t", dv: t => 2 * Math.cosh(t)},
+  {n: "√(x² − 4)", g: "2 cosh t", r: "2 sinh t", x: t => 2 * Math.cosh(t), y: t => 2 * Math.sinh(t), d: "2 sinh t", dv: t => 2 * Math.sinh(t)}
+]
+viewof k1 = Inputs.radio([0, 1, 2], {label: "root", value: 0, format: i => roots1[i].n})
+viewof t1 = Inputs.range([0, 1.3], {step: 0.05, value: 0.8, label: "t"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const q = roots1[k1], s = 62, W = s * 6.6, H = s * 4.5, X = v => s * (v + 2.3), Y = v => H - s * (v + 0.35), a = q.x(t1), b = q.y(t1);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#aaa");
+  g.append("line").attr("x1", X(0)).attr("x2", X(0)).attr("y1", 0).attr("y2", H).attr("stroke", "#ccc");
+  [-2, -1, 1, 2, 3, 4].forEach(v => g.append("text").attr("x", X(v)).attr("y", Y(0) + 15).attr("text-anchor", "middle").attr("font-size", 11).attr("fill", "#888").text(String(v).replace("-", "−")));
+  // η καμπύλη y = ρίζα: ημικύκλιο ή κλάδος υπερβολής
+  const h = [x => Math.sqrt(Math.max(0, 4 - x * x)), x => Math.sqrt(4 + x * x), x => Math.sqrt(Math.max(0, x * x - 4))][k1];
+  const dom = [[[-2, 2]], [[-2.3, 4.2]], [[-2.3, -2], [2, 4.2]]][k1], line = d3.line().x(d => X(d[0])).y(d => Y(d[1]));
+  dom.forEach(([p, r]) => g.append("path").attr("d", line(d3.range(0, 201).map(i => { const x = p + (r - p) * i / 200; return [x, h(x)]; }))).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.5));
+  const ts = d3.range(0, 61).map(i => t1 * i / 60);
+  g.append("path").attr("d", line([[0, 0], ...ts.map(t => [q.x(t), q.y(t)])]) + "Z").attr("fill", "#f28e2b").attr("opacity", 0.2);
+  g.append("line").attr("x1", X(0)).attr("y1", Y(0)).attr("x2", X(a)).attr("y2", Y(b)).attr("stroke", "#888").attr("stroke-width", 1.5);
+  g.append("line").attr("x1", X(0)).attr("x2", X(a)).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#e15759").attr("stroke-width", 4);
+  g.append("line").attr("x1", X(a)).attr("x2", X(a)).attr("y1", Y(0)).attr("y2", Y(b)).attr("stroke", "#59a14f").attr("stroke-width", 4);
+  g.append("circle").attr("cx", X(a)).attr("cy", Y(b)).attr("r", 6).attr("fill", "#f28e2b").attr("stroke", "#fff").attr("stroke-width", 1.5);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><b style="color:#c23b3d">x</b> = ${q.g}</td><td>${num(a, 4)}</td></tr>
+    <tr><td><b style="color:#3b7d33">${q.n}</b></td><td>${num(h(a), 4)}</td></tr>
+    <tr><td><b style="color:#3b7d33">${q.r}</b></td><td>${num(b, 4)}</td></tr>
+    <tr><td>dx = ${q.d} dt</td><td>${num(q.dv(t1), 4)} dt</td></tr>`;
+  const nt = html`<div class="ix-note">The point moves on the curve y = root. The root is the green height.</div>`;
+  return html`<div class="ix-row"><div style="flex:1 1 300px">${g.node()}</div><div style="flex:1 1 220px">${tb}${nt}</div></div>`;
+}
+```
+:::
+
+Trigonometric functions fit the circle, and [hyperbolic functions](../hyperbolic-functions/index.qmd) fit the hyperbola. Look at the last row too: in the first two cases the factor in $dx$ equals the root. That is why integrals with the root in the denominator simplify so much.
+
+## First example
+
+We compute $\displaystyle\int \frac{x^3}{\sqrt{4 - x^2}}\,dx$ on $(-2, 2)$. Let $x = 2\sin t$, so $dx = 2\cos t\,dt$ and $\sqrt{4 - x^2} = 2\cos t$:
+
+$$
+\begin{aligned}
+\int \frac{8\sin^3 t}{2\cos t}\,2\cos t\,dt &= 8\int \sin^3 t\,dt = 8\int (1 - \cos^2 t)\sin t\,dt \\
+&= \frac83\cos^3 t - 8\cos t + c .
+\end{aligned}
+$$
+
+It remains to go back to $x$. From $2\cos t = \sqrt{4 - x^2}$ we have $\cos t = \frac12\sqrt{4 - x^2}$, so
+
+$$
+\int \frac{x^3}{\sqrt{4 - x^2}}\,dx = \frac{(4 - x^2)^{3/2}}{3} - 4\sqrt{4 - x^2} + c .
+$$
+
+## Try it: going back to x
+
+When the result contains $\sin t$, $\cos t$ or $\tan t$, draw a right triangle with angle $t$. The substitution gives two sides and Pythagoras gives the third, which is always the root we started with.
+
+::: {.ix-panel}
+::: {.ix-title}
+The reference triangle
+:::
+
+```{ojs}
+//| echo: false
+viewof k2 = Inputs.radio(["x = 2 sin t", "x = 2 tan t"], {label: "substitution", value: "x = 2 sin t"})
+viewof x2 = Inputs.range([0.2, 1.9], {step: 0.05, value: 1.2, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const sn = k2 === "x = 2 sin t", adj = sn ? Math.sqrt(4 - x2 * x2) : 2, hyp = sn ? 2 : Math.sqrt(4 + x2 * x2), rt = sn ? "√(4 − x²)" : "√(4 + x²)";
+  const W = 380, H = 260, s = 105, x0 = 40, y0 = 222, P = [x0 + s * adj, y0], Q = [x0 + s * adj, y0 - s * x2];
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("path").attr("d", `M${x0},${y0}L${P}L${Q}Z`).attr("fill", "#4e79a7").attr("opacity", 0.12);
+  const seg = (a, b, c) => g.append("line").attr("x1", a[0]).attr("y1", a[1]).attr("x2", b[0]).attr("y2", b[1]).attr("stroke", c).attr("stroke-width", 4).attr("stroke-linecap", "round");
+  const G = "#59a14f", B = "#4e79a7", R = "#e15759";
+  seg([x0, y0], P, sn ? G : B); seg(P, Q, R); seg([x0, y0], Q, sn ? B : G);
+  const th = Math.atan2(x2, adj), r = 34;
+  g.append("path").attr("d", `M${x0 + r},${y0}A${r},${r} 0 0 0 ${x0 + r * Math.cos(th)},${y0 - r * Math.sin(th)}`).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2);
+  const tx = (x, y, t, a, c) => g.append("text").attr("x", x).attr("y", y).attr("text-anchor", a).attr("font-size", 15).attr("font-weight", 700).attr("fill", c).text(t);
+  tx(x0 + 48 * Math.cos(th / 2), y0 - 48 * Math.sin(th / 2) + 5, "t", "middle", "#33415c");
+  tx((x0 + P[0]) / 2, y0 + 24, sn ? rt : "2", "middle", sn ? "#3b7d33" : "#3b6592");
+  tx(P[0] + 10, (y0 + Q[1]) / 2 + 5, "x", "start", "#c23b3d");
+  tx((x0 + Q[0]) / 2 - 12, (y0 + Q[1]) / 2 - 10, sn ? "2" : rt, "end", sn ? "#3b6592" : "#3b7d33");
+  const tb = html`<table class="ix-tbl"></table>`, row = (n, f, v) => `<tr><td>${n}</td><td>${f}</td><td>${num(v, 4)}</td></tr>`;
+  tb.innerHTML = row("sin t", sn ? "x / 2" : `x / ${rt}`, x2 / hyp) + row("cos t", sn ? `${rt} / 2` : `2 / ${rt}`, adj / hyp) + row("tan t", sn ? `x / ${rt}` : "x / 2", x2 / adj) + row("t", sn ? "arcsin(x / 2)" : "arctan(x / 2)", th);
+  return html`<div class="ix-row"><div style="flex:1 1 280px">${g.node()}</div><div style="flex:1 1 230px">${tb}</div></div>`;
+}
+```
+:::
+
+With hyperbolic functions there is no triangle, but $\cosh^2 t - \sinh^2 t = 1$ is enough. If $t$ itself is needed, write it with a [logarithm](../inverse-hyperbolic/index.qmd): $\operatorname{arsinh}\frac xk = \ln\left(x + \sqrt{x^2 + k^2}\right) - \ln k$.
+
+## Second example
+
+For $x > 0$, in $\displaystyle\int \frac{dx}{x^2\sqrt{4 + x^2}}$ let $x = 2\sinh t$ with $t > 0$. Then $dx = 2\cosh t\,dt$ and $\sqrt{4 + x^2} = 2\cosh t$:
+
+$$
+\int \frac{2\cosh t}{4\sinh^2 t \cdot 2\cosh t}\,dt = \frac14\int \frac{dt}{\sinh^2 t} = -\frac14\coth t + c .
+$$
+
+Since $\coth t = \dfrac{2\cosh t}{2\sinh t} = \dfrac{\sqrt{4 + x^2}}{x}$, the result is $-\dfrac{\sqrt{4 + x^2}}{4x} + c$. The same formula holds for $x < 0$.
+
+## Before you start: is x dx there?
+
+A root does not automatically call for a trigonometric substitution. In $\displaystyle\int \frac{x}{\sqrt{16 - x^2}}\,dx$ the $x\,dx$ is already there, and with $u = 16 - x^2$ we finish in one line:
+
+$$
+-\frac12\int \frac{du}{\sqrt u} = -\sqrt u + c = -\sqrt{16 - x^2} + c .
+$$
+
+The same works for our first example, if we write $x^3\,dx = x^2 \cdot x\,dx$ and $x^2 = 4 - u$. In $\displaystyle\int \frac{dx}{x^2\sqrt{4 + x^2}}$, however, there is no $x\,dx$ in the numerator, and the hyperbolic substitution gives the result at once.
+
+## In R
+
+We check the two examples by differentiating:
+
+```{r}
+#| label: check
+x <- c(0.5, 1, 1.5)
+F <- quote((4 - x^2)^(3/2) / 3 - 4 * sqrt(4 - x^2))
+rbind(derivative = eval(D(F, "x")), f = x^3 / sqrt(4 - x^2))
+F <- quote(-sqrt(4 + x^2) / (4 * x))
+rbind(derivative = eval(D(F, "x")), f = 1 / (x^2 * sqrt(4 + x^2)))
+```
+
+And what happens if we ignore the interval for $t$? For $t = 1$ all is well, but $t = 2$ is greater than $\frac\pi2$:
+
+```{r}
+#| label: sign
+t <- c(1, 2)
+x <- 2 * sin(t)
+rbind(root = sqrt(4 - x^2), two_cos_t = 2 * cos(t))
+```
+
+In the second column the sign is wrong: there the root is $-2\cos t$.
+
+## Summary
+
+- $\sqrt{k^2 - x^2}$: $x = k\sin t$. $\;\sqrt{k^2 + x^2}$: $x = k\sinh t$ or $x = k\tan t$. $\;\sqrt{x^2 - k^2}$: $x = k\cosh t$.
+- Restricting $t$ ensures that the root comes out without an absolute value and that we can return to $x$.
+- We return with a right triangle, or with the identity for $\cosh$ and $\sinh$.
+- If $x\,dx$ is there, first try $u$ equal to the quantity under the root.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Which substitution removes the root √(9 − x²)?", opts: ["x = 9 sin t", "x = 3 sin t", "x = 3 sinh t", "x = 3 cosh t"], ans: 1,
+     why: "9 − 9 sin²t = 9 cos²t. With sinh or cosh the quantity under the root does not become a square."},
+    {q: "If x = 3 tan t with −π/2 < t < π/2, what does √(9 + x²) equal?", opts: ["3 cos t", "3 / cos t", "3 sin t", "3 / tan t"], ans: 1,
+     why: "9 + 9 tan²t = 9 / cos²t, and cos t > 0 on this interval."},
+    {q: "What is worth trying first in ∫ x / √(16 − x²) dx?", opts: ["x = 4 sin t", "x = 4 cos t", "u = 16 − x²"], ans: 2,
+     why: "The x dx is already in the numerator, so a simple substitution is enough. The other two work, but take longer."},
+    {q: "What does cos(arcsin x) equal, for −1 ≤ x ≤ 1?", opts: ["√(1 − x²)", "−√(1 − x²)", "±√(1 − x²)", "1 − x"], ans: 0,
+     why: "arcsin x lies in [−π/2, π/2], where the cosine is not negative."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Compute $\displaystyle\int \frac{x}{\sqrt{1 + x^2}}\,dx$ and $\displaystyle\int \frac{x}{\sqrt{x^2 - 1}}\,dx$ in the shortest way.
+
+**3.** Compute $\displaystyle\int \frac{x^3}{\sqrt{9 + x^2}}\,dx$ with $x = 3\sinh t$.
+
+**4.** Compute $\displaystyle\int \sqrt{4 - x^2}\,dx$. Use $\cos^2 t = \dfrac{1 + \cos 2t}{2}$.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. With $u = 1 + x^2$ and $u = x^2 - 1$ respectively: $\sqrt{1 + x^2} + c$ and $\sqrt{x^2 - 1} + c$.
+3. The integral becomes
+$$27\int \sinh^3 t\,dt = 27\int (\cosh^2 t - 1)\sinh t\,dt = 9\cosh^3 t - 27\cosh t + c .$$
+With $\cosh t = \frac13\sqrt{9 + x^2}$ we get $\dfrac{(9 + x^2)^{3/2}}{3} - 9\sqrt{9 + x^2} + c$.
+4. With $x = 2\sin t$:
+$$\int 4\cos^2 t\,dt = 2t + \sin 2t + c = 2t + 2\sin t\cos t + c .$$
+From the triangle, $2\sin t\cos t = \dfrac{x\sqrt{4 - x^2}}{2}$, so the integral is $2\arcsin\dfrac x2 + \dfrac{x\sqrt{4 - x^2}}{2} + c$.
+:::
+
+---
+
+**Next post:** *Powers and products of trigonometric functions.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

@@ -115,6 +115,18 @@ thumbs[["substitution"]] <- function() {
   segments(c(-0.08, 1.47), 0, c(1.28, 3.05), 0, col = ink, lwd = 5)
 }
 
+thumbs[["trig-hyperbolic-substitution"]] <- function() {
+  # ημικύκλιο y = √(4 − x²) και υπερβολή y = √(x² − 4), με ορθογώνιο τρίγωνο
+  axes(c(-3.6, 3.6), c(-0.4, 2.9), asp = 1)
+  t <- 0.75; polygon(c(0, 2 * sin(t), 2 * sin(t)), c(0, 0, 2 * cos(t)), col = a(col["green"], 0.3), border = NA)
+  v <- seq(-pi / 2, pi / 2, length.out = 300); lines(2 * sin(v), 2 * cos(v), col = col["blue"], lwd = 12)
+  v <- seq(0, 1.35, length.out = 200)
+  lines(2 * cosh(v), 2 * sinh(v), col = col["orange"], lwd = 12); lines(-2 * cosh(v), 2 * sinh(v), col = col["orange"], lwd = 12)
+  segments(0, 0, 2 * sin(t), 2 * cos(t), col = ink, lwd = 7)
+  segments(0, 0, 2 * sin(t), 0, col = col["red"], lwd = 9); segments(2 * sin(t), 0, 2 * sin(t), 2 * cos(t), col = col["green"], lwd = 9)
+  points(2 * sin(t), 2 * cos(t), pch = 21, cex = 3.4, bg = col["orange"], col = "white", lwd = 3)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

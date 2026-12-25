@@ -1,0 +1,262 @@
+---
+title: "Τριγωνομετρική και υπερβολική αντικατάσταση"
+description: "Πώς εξαφανίζονται οι ρίζες √(k² − x²), √(k² + x²) και √(x² − k²) με sin, tan, sinh και cosh, πώς επιστρέφουμε στο x με ένα τρίγωνο, και πότε δεν χρειάζεται τίποτε από αυτά."
+date: 2027-02-10
+image: thumbnail.png
+categories: [Αόριστο ολοκλήρωμα, R, Διαδραστικό]
+keywords: [τριγωνομετρική αντικατάσταση, υπερβολική αντικατάσταση, ολοκλήρωμα με ρίζα, x = k sin t, x = k sinh t, αόριστο ολοκλήρωμα]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Στο άρθρο για την [αντικατάσταση](../substitution/index.qmd) είδαμε ότι μπορούμε να θέσουμε $x = g(t)$ για να διώξουμε μια παράσταση που μας ενοχλεί. Με την $\sqrt x$ αρκούσε το $x = t^2$. Με την $\sqrt{4 - x^2}$ όμως τι κάνουμε; Χρειαζόμαστε ένα $x$ που να κάνει το $4 - x^2$ τέλειο τετράγωνο.
+
+Δύο γνωστές ταυτότητες το πετυχαίνουν:
+
+$$
+1 - \sin^2 t = \cos^2 t, \qquad 1 + \sinh^2 t = \cosh^2 t .
+$$
+
+## Τρεις ρίζες, τρεις αντικαταστάσεις
+
+Για σταθερά $k > 0$:
+
+| Ρίζα | Θέτουμε | Η ρίζα γίνεται |
+|---|---|---|
+| $\sqrt{k^2 - x^2}$ | $x = k\sin t$, $\;-\frac\pi2 < t < \frac\pi2$ | $k\cos t$ |
+| $\sqrt{k^2 + x^2}$ | $x = k\sinh t$, $\;t \in \mathbb{R}$ | $k\cosh t$ |
+| $\sqrt{x^2 - k^2}$, $\;x > k$ | $x = k\cosh t$, $\;t > 0$ | $k\sinh t$ |
+
+Για τη δεύτερη ρίζα υπάρχει και η $x = k\tan t$ με $-\frac\pi2 < t < \frac\pi2$, που δίνει $\frac{k}{\cos t}$. Σε όλες τις περιπτώσεις η συνάρτηση είναι γνησίως μονότονη και καλύπτει όλο το διάστημα, όπως απαιτεί η μέθοδος. Στην τρίτη, για $x < -k$ θέτουμε $x = -k\cosh t$.
+
+Τα διαστήματα δεν είναι τυπική λεπτομέρεια. Η $\sqrt{k^2\cos^2 t}$ είναι $k|\cos t|$, και η απόλυτη τιμή φεύγει μόνο επειδή $\cos t > 0$ για $-\frac\pi2 < t < \frac\pi2$.
+
+## Δοκιμάστε το: η ρίζα ως ύψος
+
+Η καμπύλη $y = \sqrt{4 - x^2}$ είναι ημικύκλιο. Οι άλλες δύο ρίζες δίνουν κλάδους υπερβολής. Μετακινήστε το $t$ και συγκρίνετε τη δεύτερη με την τρίτη γραμμή του πίνακα.
+
+::: {.ix-panel}
+::: {.ix-title}
+Κάθε ρίζα έχει την καμπύλη της
+:::
+
+```{ojs}
+//| echo: false
+roots1 = [
+  {n: "√(4 − x²)", g: "2 sin t", r: "2 cos t", x: t => 2 * Math.sin(t), y: t => 2 * Math.cos(t), d: "2 cos t", dv: t => 2 * Math.cos(t)},
+  {n: "√(4 + x²)", g: "2 sinh t", r: "2 cosh t", x: t => 2 * Math.sinh(t), y: t => 2 * Math.cosh(t), d: "2 cosh t", dv: t => 2 * Math.cosh(t)},
+  {n: "√(x² − 4)", g: "2 cosh t", r: "2 sinh t", x: t => 2 * Math.cosh(t), y: t => 2 * Math.sinh(t), d: "2 sinh t", dv: t => 2 * Math.sinh(t)}
+]
+viewof k1 = Inputs.radio([0, 1, 2], {label: "ρίζα", value: 0, format: i => roots1[i].n})
+viewof t1 = Inputs.range([0, 1.3], {step: 0.05, value: 0.8, label: "t"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const q = roots1[k1], s = 62, W = s * 6.6, H = s * 4.5, X = v => s * (v + 2.3), Y = v => H - s * (v + 0.35), a = q.x(t1), b = q.y(t1);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#aaa");
+  g.append("line").attr("x1", X(0)).attr("x2", X(0)).attr("y1", 0).attr("y2", H).attr("stroke", "#ccc");
+  [-2, -1, 1, 2, 3, 4].forEach(v => g.append("text").attr("x", X(v)).attr("y", Y(0) + 15).attr("text-anchor", "middle").attr("font-size", 11).attr("fill", "#888").text(String(v).replace("-", "−")));
+  // η καμπύλη y = ρίζα: ημικύκλιο ή κλάδος υπερβολής
+  const h = [x => Math.sqrt(Math.max(0, 4 - x * x)), x => Math.sqrt(4 + x * x), x => Math.sqrt(Math.max(0, x * x - 4))][k1];
+  const dom = [[[-2, 2]], [[-2.3, 4.2]], [[-2.3, -2], [2, 4.2]]][k1], line = d3.line().x(d => X(d[0])).y(d => Y(d[1]));
+  dom.forEach(([p, r]) => g.append("path").attr("d", line(d3.range(0, 201).map(i => { const x = p + (r - p) * i / 200; return [x, h(x)]; }))).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.5));
+  const ts = d3.range(0, 61).map(i => t1 * i / 60);
+  g.append("path").attr("d", line([[0, 0], ...ts.map(t => [q.x(t), q.y(t)])]) + "Z").attr("fill", "#f28e2b").attr("opacity", 0.2);
+  g.append("line").attr("x1", X(0)).attr("y1", Y(0)).attr("x2", X(a)).attr("y2", Y(b)).attr("stroke", "#888").attr("stroke-width", 1.5);
+  g.append("line").attr("x1", X(0)).attr("x2", X(a)).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#e15759").attr("stroke-width", 4);
+  g.append("line").attr("x1", X(a)).attr("x2", X(a)).attr("y1", Y(0)).attr("y2", Y(b)).attr("stroke", "#59a14f").attr("stroke-width", 4);
+  g.append("circle").attr("cx", X(a)).attr("cy", Y(b)).attr("r", 6).attr("fill", "#f28e2b").attr("stroke", "#fff").attr("stroke-width", 1.5);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><b style="color:#c23b3d">x</b> = ${q.g}</td><td>${num(a, 4)}</td></tr>
+    <tr><td><b style="color:#3b7d33">${q.n}</b></td><td>${num(h(a), 4)}</td></tr>
+    <tr><td><b style="color:#3b7d33">${q.r}</b></td><td>${num(b, 4)}</td></tr>
+    <tr><td>dx = ${q.d} dt</td><td>${num(q.dv(t1), 4)} dt</td></tr>`;
+  const nt = html`<div class="ix-note">Το σημείο κινείται στην καμπύλη y = ρίζα. Η ρίζα είναι το πράσινο ύψος.</div>`;
+  return html`<div class="ix-row"><div style="flex:1 1 300px">${g.node()}</div><div style="flex:1 1 220px">${tb}${nt}</div></div>`;
+}
+```
+:::
+
+Στον κύκλο ταιριάζουν οι τριγωνομετρικές συναρτήσεις, και στην υπερβολή οι [υπερβολικές](../hyperbolic-functions/index.qmd). Προσέξτε και την τελευταία γραμμή: στις δύο πρώτες περιπτώσεις ο παράγοντας του $dx$ είναι ίσος με τη ρίζα. Γι' αυτό τα ολοκληρώματα με τη ρίζα στον παρονομαστή απλοποιούνται τόσο πολύ.
+
+## Πρώτο παράδειγμα
+
+Υπολογίζουμε το $\displaystyle\int \frac{x^3}{\sqrt{4 - x^2}}\,dx$ στο $(-2, 2)$. Θέτουμε $x = 2\sin t$, οπότε $dx = 2\cos t\,dt$ και $\sqrt{4 - x^2} = 2\cos t$:
+
+$$
+\begin{aligned}
+\int \frac{8\sin^3 t}{2\cos t}\,2\cos t\,dt &= 8\int \sin^3 t\,dt = 8\int (1 - \cos^2 t)\sin t\,dt \\
+&= \frac83\cos^3 t - 8\cos t + c .
+\end{aligned}
+$$
+
+Μένει η επιστροφή στο $x$. Από την $2\cos t = \sqrt{4 - x^2}$ έχουμε $\cos t = \frac12\sqrt{4 - x^2}$, άρα
+
+$$
+\int \frac{x^3}{\sqrt{4 - x^2}}\,dx = \frac{(4 - x^2)^{3/2}}{3} - 4\sqrt{4 - x^2} + c .
+$$
+
+## Δοκιμάστε το: η επιστροφή στο x
+
+Όταν το αποτέλεσμα περιέχει $\sin t$, $\cos t$ ή $\tan t$, σχεδιάζουμε ένα ορθογώνιο τρίγωνο με γωνία $t$. Η αντικατάσταση δίνει δύο πλευρές και το Πυθαγόρειο θεώρημα την τρίτη, που είναι πάντα η αρχική μας ρίζα.
+
+::: {.ix-panel}
+::: {.ix-title}
+Το τρίγωνο της επιστροφής
+:::
+
+```{ojs}
+//| echo: false
+viewof k2 = Inputs.radio(["x = 2 sin t", "x = 2 tan t"], {label: "θέτουμε", value: "x = 2 sin t"})
+viewof x2 = Inputs.range([0.2, 1.9], {step: 0.05, value: 1.2, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const sn = k2 === "x = 2 sin t", adj = sn ? Math.sqrt(4 - x2 * x2) : 2, hyp = sn ? 2 : Math.sqrt(4 + x2 * x2), rt = sn ? "√(4 − x²)" : "√(4 + x²)";
+  const W = 380, H = 260, s = 105, x0 = 40, y0 = 222, P = [x0 + s * adj, y0], Q = [x0 + s * adj, y0 - s * x2];
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("path").attr("d", `M${x0},${y0}L${P}L${Q}Z`).attr("fill", "#4e79a7").attr("opacity", 0.12);
+  const seg = (a, b, c) => g.append("line").attr("x1", a[0]).attr("y1", a[1]).attr("x2", b[0]).attr("y2", b[1]).attr("stroke", c).attr("stroke-width", 4).attr("stroke-linecap", "round");
+  const G = "#59a14f", B = "#4e79a7", R = "#e15759";
+  seg([x0, y0], P, sn ? G : B); seg(P, Q, R); seg([x0, y0], Q, sn ? B : G);
+  const th = Math.atan2(x2, adj), r = 34;
+  g.append("path").attr("d", `M${x0 + r},${y0}A${r},${r} 0 0 0 ${x0 + r * Math.cos(th)},${y0 - r * Math.sin(th)}`).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2);
+  const tx = (x, y, t, a, c) => g.append("text").attr("x", x).attr("y", y).attr("text-anchor", a).attr("font-size", 15).attr("font-weight", 700).attr("fill", c).text(t);
+  tx(x0 + 48 * Math.cos(th / 2), y0 - 48 * Math.sin(th / 2) + 5, "t", "middle", "#33415c");
+  tx((x0 + P[0]) / 2, y0 + 24, sn ? rt : "2", "middle", sn ? "#3b7d33" : "#3b6592");
+  tx(P[0] + 10, (y0 + Q[1]) / 2 + 5, "x", "start", "#c23b3d");
+  tx((x0 + Q[0]) / 2 - 12, (y0 + Q[1]) / 2 - 10, sn ? "2" : rt, "end", sn ? "#3b6592" : "#3b7d33");
+  const tb = html`<table class="ix-tbl"></table>`, row = (n, f, v) => `<tr><td>${n}</td><td>${f}</td><td>${num(v, 4)}</td></tr>`;
+  tb.innerHTML = row("sin t", sn ? "x / 2" : `x / ${rt}`, x2 / hyp) + row("cos t", sn ? `${rt} / 2` : `2 / ${rt}`, adj / hyp) + row("tan t", sn ? `x / ${rt}` : "x / 2", x2 / adj) + row("t", sn ? "arcsin(x / 2)" : "arctan(x / 2)", th);
+  return html`<div class="ix-row"><div style="flex:1 1 280px">${g.node()}</div><div style="flex:1 1 230px">${tb}</div></div>`;
+}
+```
+:::
+
+Με τις υπερβολικές δεν υπάρχει τρίγωνο, αλλά αρκεί η $\cosh^2 t - \sinh^2 t = 1$. Αν χρειαστεί το ίδιο το $t$, το γράφουμε με [λογάριθμο](../inverse-hyperbolic/index.qmd): $\operatorname{argsinh}\frac xk = \ln\left(x + \sqrt{x^2 + k^2}\right) - \ln k$.
+
+## Δεύτερο παράδειγμα
+
+Για $x > 0$, στο $\displaystyle\int \frac{dx}{x^2\sqrt{4 + x^2}}$ θέτουμε $x = 2\sinh t$ με $t > 0$. Είναι $dx = 2\cosh t\,dt$ και $\sqrt{4 + x^2} = 2\cosh t$:
+
+$$
+\int \frac{2\cosh t}{4\sinh^2 t \cdot 2\cosh t}\,dt = \frac14\int \frac{dt}{\sinh^2 t} = -\frac14\coth t + c .
+$$
+
+Αφού $\coth t = \dfrac{2\cosh t}{2\sinh t} = \dfrac{\sqrt{4 + x^2}}{x}$, το αποτέλεσμα είναι $-\dfrac{\sqrt{4 + x^2}}{4x} + c$. Ο ίδιος τύπος ισχύει και για $x < 0$.
+
+## Πριν αρχίσετε: υπάρχει το x dx;
+
+Η παρουσία μιας ρίζας δεν σημαίνει ότι χρειάζεται τριγωνομετρική αντικατάσταση. Στο $\displaystyle\int \frac{x}{\sqrt{16 - x^2}}\,dx$ το $x\,dx$ είναι ήδη εκεί, και με $u = 16 - x^2$ τελειώνουμε σε μία γραμμή:
+
+$$
+-\frac12\int \frac{du}{\sqrt u} = -\sqrt u + c = -\sqrt{16 - x^2} + c .
+$$
+
+Το ίδιο ισχύει και για το πρώτο μας παράδειγμα, αν γράψουμε $x^3\,dx = x^2 \cdot x\,dx$ και $x^2 = 4 - u$. Στο $\displaystyle\int \frac{dx}{x^2\sqrt{4 + x^2}}$ όμως δεν υπάρχει $x\,dx$ στον αριθμητή, και η υπερβολική αντικατάσταση δίνει αμέσως το αποτέλεσμα.
+
+## Στην R
+
+Ελέγχουμε τα δύο παραδείγματα με παραγώγιση:
+
+```{r}
+#| label: check
+x <- c(0.5, 1, 1.5)
+F <- quote((4 - x^2)^(3/2) / 3 - 4 * sqrt(4 - x^2))
+rbind(derivative = eval(D(F, "x")), f = x^3 / sqrt(4 - x^2))
+F <- quote(-sqrt(4 + x^2) / (4 * x))
+rbind(derivative = eval(D(F, "x")), f = 1 / (x^2 * sqrt(4 + x^2)))
+```
+
+Και τι συμβαίνει αν αγνοήσουμε το διάστημα του $t$; Για $t = 1$ όλα πάνε καλά, αλλά το $t = 2$ είναι μεγαλύτερο από $\frac\pi2$:
+
+```{r}
+#| label: sign
+t <- c(1, 2)
+x <- 2 * sin(t)
+rbind(root = sqrt(4 - x^2), two_cos_t = 2 * cos(t))
+```
+
+Στη δεύτερη στήλη το πρόσημο είναι λάθος: εκεί η ρίζα είναι $-2\cos t$.
+
+## Σύνοψη
+
+- $\sqrt{k^2 - x^2}$: $x = k\sin t$. $\;\sqrt{k^2 + x^2}$: $x = k\sinh t$ ή $x = k\tan t$. $\;\sqrt{x^2 - k^2}$: $x = k\cosh t$.
+- Ο περιορισμός του $t$ εξασφαλίζει ότι η ρίζα βγαίνει χωρίς απόλυτη τιμή και ότι μπορούμε να επιστρέψουμε στο $x$.
+- Η επιστροφή γίνεται με ένα ορθογώνιο τρίγωνο ή με την ταυτότητα των $\cosh$ και $\sinh$.
+- Αν υπάρχει το $x\,dx$, δοκιμάζουμε πρώτα το $u$ ίσο με την υπόρριζη ποσότητα.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Ποια αντικατάσταση διώχνει τη ρίζα √(9 − x²);", opts: ["x = 9 sin t", "x = 3 sin t", "x = 3 sinh t", "x = 3 cosh t"], ans: 1,
+     why: "9 − 9 sin²t = 9 cos²t. Με sinh ή cosh η ποσότητα κάτω από τη ρίζα δεν γίνεται τετράγωνο."},
+    {q: "Αν x = 3 tan t με −π/2 < t < π/2, με τι είναι ίση η √(9 + x²);", opts: ["3 cos t", "3 / cos t", "3 sin t", "3 / tan t"], ans: 1,
+     why: "9 + 9 tan²t = 9 / cos²t, και cos t > 0 σε αυτό το διάστημα."},
+    {q: "Τι αξίζει να δοκιμάσουμε πρώτα στο ∫ x / √(16 − x²) dx;", opts: ["x = 4 sin t", "x = 4 cos t", "u = 16 − x²"], ans: 2,
+     why: "Το x dx υπάρχει ήδη στον αριθμητή, άρα αρκεί η απλή αντικατάσταση. Οι άλλες δύο δουλεύουν, αλλά είναι πιο μακρύς δρόμος."},
+    {q: "Με τι είναι ίσο το cos(arcsin x), για −1 ≤ x ≤ 1;", opts: ["√(1 − x²)", "−√(1 − x²)", "±√(1 − x²)", "1 − x"], ans: 0,
+     why: "Το arcsin x βρίσκεται στο [−π/2, π/2], όπου το συνημίτονο δεν είναι αρνητικό."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Υπολογίστε τα $\displaystyle\int \frac{x}{\sqrt{1 + x^2}}\,dx$ και $\displaystyle\int \frac{x}{\sqrt{x^2 - 1}}\,dx$, με τον συντομότερο τρόπο.
+
+**3.** Υπολογίστε το $\displaystyle\int \frac{x^3}{\sqrt{9 + x^2}}\,dx$ με $x = 3\sinh t$.
+
+**4.** Υπολογίστε το $\displaystyle\int \sqrt{4 - x^2}\,dx$. Χρησιμοποιήστε την $\cos^2 t = \dfrac{1 + \cos 2t}{2}$.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Με $u = 1 + x^2$ και $u = x^2 - 1$ αντίστοιχα: $\sqrt{1 + x^2} + c$ και $\sqrt{x^2 - 1} + c$.
+3. Το ολοκλήρωμα γίνεται
+$$27\int \sinh^3 t\,dt = 27\int (\cosh^2 t - 1)\sinh t\,dt = 9\cosh^3 t - 27\cosh t + c .$$
+Με $\cosh t = \frac13\sqrt{9 + x^2}$ βρίσκουμε $\dfrac{(9 + x^2)^{3/2}}{3} - 9\sqrt{9 + x^2} + c$.
+4. Με $x = 2\sin t$:
+$$\int 4\cos^2 t\,dt = 2t + \sin 2t + c = 2t + 2\sin t\cos t + c .$$
+Από το τρίγωνο, $2\sin t\cos t = \dfrac{x\sqrt{4 - x^2}}{2}$, άρα το ολοκλήρωμα είναι $2\arcsin\dfrac x2 + \dfrac{x\sqrt{4 - x^2}}{2} + c$.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Δυνάμεις και γινόμενα τριγωνομετρικών.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
