@@ -1,0 +1,265 @@
+---
+title: "Πότε το ολοκλήρωμα είναι εμβαδόν (και πότε όχι)"
+description: "Το ορισμένο ολοκλήρωμα μετράει με πρόσημο: ό,τι είναι κάτω από τον άξονα αφαιρείται. Πότε συμπίπτει με το εμβαδόν, και η διαφορά μετατόπισης και διαστήματος."
+date: 2027-03-05
+image: thumbnail.png
+categories: [Ορισμένο ολοκλήρωμα, R, Διαδραστικό]
+keywords: [ορισμένο ολοκλήρωμα, ολοκλήρωμα και εμβαδόν, προσημασμένο εμβαδόν, ιδιότητες ορισμένου ολοκληρώματος, μετατόπιση και διάστημα]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Το ολοκλήρωμα του $\sin x$ από $0$ έως $2\pi$ είναι μηδέν, και όμως ανάμεσα στην καμπύλη και στον άξονα υπάρχει χωρίο. Η φράση «το ολοκλήρωμα είναι εμβαδόν» δεν ισχύει λοιπόν πάντα. Ισχύει με μία προϋπόθεση, και χωρίς αυτήν το ολοκλήρωμα μετράει κάτι διαφορετικό, συχνά πιο χρήσιμο.
+
+## Τι μετράει το άθροισμα
+
+Το ορισμένο ολοκλήρωμα είναι το όριο των [αθροισμάτων Riemann](../riemann-sums/index.qmd) $\sum f(\xi_k)\,\Delta x$. Κάθε όρος είναι ένα γινόμενο:
+
+- Αν $f(\xi_k) > 0$, το $f(\xi_k)\,\Delta x$ είναι το εμβαδόν ενός ορθογωνίου.
+- Αν $f(\xi_k) < 0$, το $f(\xi_k)\,\Delta x$ είναι αρνητικός αριθμός. Κανένα εμβαδόν δεν είναι αρνητικό: ο όρος είναι το **αντίθετο** του εμβαδού.
+
+Έστω λοιπόν $E_+$ το εμβαδόν πάνω από τον άξονα $x$ και κάτω από την καμπύλη, και $E_-$ το εμβαδόν κάτω από τον άξονα και πάνω από την καμπύλη. Για $a < b$ ισχύει
+
+$$
+\begin{aligned}
+\int_a^b f(x)\,dx &= E_+ - E_- , \\
+\int_a^b |f(x)|\,dx &= E_+ + E_- .
+\end{aligned}
+$$
+
+Το πρώτο λέγεται **προσημασμένο εμβαδόν**, το δεύτερο είναι το συνολικό εμβαδόν. Τα δύο συμπίπτουν ακριβώς όταν $E_- = 0$, δηλαδή, για συνεχή $f$, όταν $f(x) \ge 0$ σε όλο το $[a, b]$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: ολοκλήρωμα ή εμβαδόν;
+:::
+
+```{ojs}
+//| echo: false
+funs1 = [
+  {name: "sin x − x + 1", f: x => Math.sin(x) - x + 1},
+  {name: "sin x", f: x => Math.sin(x)},
+  {name: "x − 1", f: x => x - 1},
+  {name: "x² − 1", f: x => x * x - 1},
+  {name: "1 − √(9 − x²)", f: x => 1 - Math.sqrt(Math.max(0, 9 - x * x))}
+]
+viewof f1 = Inputs.select(d3.range(funs1.length), {label: "f(x)", format: i => funs1[i].name})
+viewof a1 = Inputs.range([-3, 3], {step: 0.1, value: 0, label: "a"})
+viewof b1 = Inputs.range([-3, 3], {step: 0.1, value: 2.5, label: "b"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const f = funs1[f1].f, a = a1, b = b1, lo = Math.min(a, b), hi = Math.max(a, b), N = 4000;
+  // κανόνας του μέσου, χωριστά για το θετικό και το αρνητικό μέρος
+  const h = (hi - lo) / N; let up = 0, dn = 0;
+  for (let i = 0; i < N; i++) { const v = f(lo + (i + 0.5) * h); if (v > 0) up += v * h; else dn -= v * h; }
+  const W = 460, H = 270, xs = d3.range(0, 301).map(i => -3 + i * 0.02), ext = d3.extent([...xs.map(f), 0]);
+  const X = d3.scaleLinear([-3.1, 3.1], [0, W]), Y = d3.scaleLinear([ext[0] - 0.3, ext[1] + 0.3], [H - 4, 4]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  const zs = d3.range(0, 401).map(i => lo + (hi - lo) * i / 400);
+  const fill = (t, c) => g.append("path").attr("d", d3.area().x(x => X(x)).y0(Y(0)).y1(x => Y(t(f(x))))(zs)).attr("fill", c).attr("opacity", 0.6);
+  fill(v => Math.max(v, 0), "#4e79a7"); fill(v => Math.min(v, 0), "#f28e2b");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+  g.append("line").attr("y1", 0).attr("y2", H).attr("x1", X(0)).attr("x2", X(0)).attr("stroke", "#bbb");
+  g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(f(x)))(xs)).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.8);
+  [[a, "a"], [b, "b"]].forEach(([v, t]) => { g.append("line").attr("x1", X(v)).attr("x2", X(v)).attr("y1", Y(0) - 7).attr("y2", Y(0) + 7).attr("stroke", "#33415c").attr("stroke-width", 2.5);
+    g.append("text").attr("x", X(v)).attr("y", Y(0) + (f(v) > 0 ? 23 : -12)).attr("text-anchor", "middle").attr("font-size", 16).attr("font-style", "italic").attr("fill", "#33415c").text(t); });
+  const z = v => num(Math.abs(v) < 5e-5 ? 0 : v, 3), I = (a <= b ? 1 : -1) * (up - dn);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><b style="color:#4e79a7">εμβαδόν πάνω από τον άξονα</b></td><td>${z(up)}</td></tr><tr><td><b style="color:#c0702a">εμβαδόν κάτω από τον άξονα</b></td><td>${z(dn)}</td></tr><tr><td>ολοκλήρωμα από a έως b</td><td><b>${z(I)}</b></td></tr><tr><td>συνολικό εμβαδόν</td><td><b>${z(up + dn)}</b></td></tr>`;
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = a === b ? "Τα άκρα συμπίπτουν: το ολοκλήρωμα και το εμβαδόν είναι 0." : a > b ? "Τα άκρα είναι ανάποδα (a > b), άρα το ολοκλήρωμα αλλάζει πρόσημο. Το εμβαδόν όχι." : dn < 5e-5 ? "Η f δεν παίρνει αρνητικές τιμές εδώ: ολοκλήρωμα και εμβαδόν είναι ίσα." : up < 5e-5 ? "Η f δεν παίρνει θετικές τιμές εδώ: το ολοκλήρωμα είναι το αντίθετο του εμβαδού." : "Η f αλλάζει πρόσημο: το ολοκλήρωμα είναι η διαφορά των δύο εμβαδών, όχι το άθροισμά τους.";
+  return html`<div>${g.node()}${tb}${nt}</div>`;
+}
+```
+:::
+
+Με τη $\sin x - x + 1$, ξεκινήστε από $b = 1$ και αυξήστε το $b$. Μέχρι τη ρίζα οι δύο τελευταίες γραμμές συμφωνούν. Μετά το εμβαδόν συνεχίζει να μεγαλώνει, ενώ το ολοκλήρωμα μικραίνει.
+
+## Ολοκληρώματα από τη Γεωμετρία
+
+Όταν το χωρίο είναι γνωστό σχήμα, το ολοκλήρωμα υπολογίζεται χωρίς όρια και χωρίς παράγουσα.
+
+**Παράδειγμα 1.** Η $f(x) = x - 1$ στο $[0, 3]$ σχηματίζει με τον άξονα δύο ορθογώνια τρίγωνα: ένα κάτω, με κάθετες πλευρές $1$ και $1$, και ένα πάνω, με κάθετες πλευρές $2$ και $2$. Άρα
+
+$$
+\begin{aligned}
+\int_0^3 (x-1)\,dx &= 2 - \frac12 = \frac32, \\
+\int_0^3 |x-1|\,dx &= 2 + \frac12 = \frac52 .
+\end{aligned}
+$$
+
+**Παράδειγμα 2.** Η $y = \sqrt{1-x^2}$ είναι το πάνω μισό του μοναδιαίου κύκλου. Επειδή $y \ge 0$,
+
+$$
+\int_{-1}^1 \sqrt{1-x^2}\,dx = \frac{\pi}{2} .
+$$
+
+## Οι ιδιότητες, με τη ματιά του εμβαδού
+
+Έστω $f$ και $g$ συνεχείς. Από τον ορισμό προκύπτουν οι εξής ιδιότητες:
+
+- **Προσθετικότητα:** κόβουμε το χωρίο σε δύο κομμάτια,
+
+  $$
+  \int_a^b f(x)\,dx = \int_a^c f(x)\,dx + \int_c^b f(x)\,dx .
+  $$
+
+- **Γραμμικότητα:**
+
+  $$
+  \begin{aligned}
+  \int_a^b \big(k f(x) &+ m g(x)\big)\,dx \\
+  &= k\int_a^b f(x)\,dx + m\int_a^b g(x)\,dx .
+  \end{aligned}
+  $$
+
+- **Σύγκριση:** αν $f(x) \le g(x)$ στο $[a, b]$, με $a < b$, τότε $\int_a^b f(x)\,dx \le \int_a^b g(x)\,dx$.
+- **Απόλυτη τιμή:** για $a < b$,
+
+$$
+\left|\int_a^b f(x)\,dx\right| \le \int_a^b |f(x)|\,dx .
+$$
+
+Η τελευταία λέει απλώς ότι $|E_+ - E_-| \le E_+ + E_-$.
+
+Για $a > b$ **ορίζουμε** $\int_a^b f(x)\,dx = -\int_b^a f(x)\,dx$, και για ίσα άκρα $\int_a^a f(x)\,dx = 0$. Έτσι η προσθετικότητα ισχύει για οποιαδήποτε σειρά των $a$, $b$, $c$. Δοκιμάστε το και στο διαδραστικό, βάζοντας $a > b$.
+
+## Γιατί μας χρειάζεται το πρόσημο
+
+Αν το εμβαδόν ήταν ο μόνος στόχος, το πρόσημο θα ήταν ενοχλητικό. Συχνά όμως είναι αυτό που θέλουμε. Αν $v(t)$ είναι η ταχύτητα ενός κινητού σε ευθεία, το $v(t)\,\Delta t$ είναι η μικρή του μετατόπιση, θετική προς τα δεξιά και αρνητική προς τα αριστερά. Άρα:
+
+- $\int_0^T v(t)\,dt$ είναι η **μετατόπιση**: πόσο απέχει το τέλος από την αρχή, και προς ποια πλευρά,
+- $\int_0^T |v(t)|\,dt$ είναι το **διάστημα** που διανύθηκε, αυτό που θα έγραφε το κοντέρ.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: μετατόπιση και διάστημα
+:::
+
+```{ojs}
+//| echo: false
+viewof T2 = Inputs.range([0, 12.5], {step: 0.1, value: 4, label: "χρόνος T"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const T = T2, W = 460, H = 190, X = d3.scaleLinear([0, 12.6], [6, W - 6]), Y = d3.scaleLinear([-2.4, 2.4], [H - 4, 4]), v = t => 2 * Math.sin(t);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 74}`).style("width", "100%").style("max-width", W + "px");
+  const ts = d3.range(0, 301).map(i => T * i / 300), fill = (s, c) => g.append("path").attr("d", d3.area().x(t => X(t)).y0(Y(0)).y1(t => Y(s(v(t))))(ts)).attr("fill", c).attr("opacity", 0.6);
+  fill(u => Math.max(u, 0), "#4e79a7"); fill(u => Math.min(u, 0), "#f28e2b");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+  g.append("path").attr("d", d3.line().x(t => X(t)).y(t => Y(v(t)))(d3.range(0, 12.56, 0.05))).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.6);
+  // διάστημα: κάθε πλήρες μισό κύμα δίνει 4
+  const pos = 2 * (1 - Math.cos(T)), m = Math.floor(T / Math.PI), dist = 4 * m + 2 * (1 - Math.cos(T - m * Math.PI));
+  const P = d3.scaleLinear([0, 4], [40, W - 40]), y = H + 38;
+  g.append("line").attr("x1", P(0) - 20).attr("x2", P(4) + 20).attr("y1", y).attr("y2", y).attr("stroke", "#c5cdd0").attr("stroke-width", 8).attr("stroke-linecap", "round");
+  d3.range(5).forEach(i => g.append("text").attr("x", P(i)).attr("y", y + 28).attr("text-anchor", "middle").attr("font-size", 14).attr("fill", "#555").text(i));
+  g.append("circle").attr("cx", P(pos)).attr("cy", y).attr("r", 11).attr("fill", v(T) >= -1e-9 ? "#4e79a7" : "#f28e2b").attr("stroke", "#fff").attr("stroke-width", 2);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>μετατόπιση: ∫ v(t) dt</td><td><b>${num(pos, 2)} m</b></td></tr><tr><td>διανυθέν διάστημα: ∫ |v(t)| dt</td><td><b>${num(dist, 2)} m</b></td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Ταχύτητα v(t) = 2 sin t (σε m/s). Στο μπλε το κινητό πηγαίνει δεξιά, στο πορτοκαλί αριστερά.</div></div>`;
+}
+```
+:::
+
+Για $T \approx 6{,}3$, δηλαδή $T = 2\pi$, το κινητό έχει γυρίσει εκεί που ξεκίνησε. Η μετατόπιση είναι μηδέν, αλλά το διάστημα είναι $8$ μέτρα.
+
+## Στην R
+
+Η `integrate` υπολογίζει το ολοκλήρωμα, με το πρόσημό του. Για το εμβαδόν ολοκληρώνουμε την `abs(f(x))`:
+
+```{r}
+#| label: signed
+f <- function(x) sin(x) - x + 1
+integrate(f, 0, 2.5)$value
+integrate(function(x) abs(f(x)), 0, 2.5)$value
+```
+
+Για να δούμε τα $E_+$ και $E_-$ χωριστά, βρίσκουμε πρώτα τη ρίζα της $f$ και κόβουμε εκεί το διάστημα:
+
+```{r}
+#| label: split
+r <- uniroot(f, c(0, 2.5), tol = 1e-10)$root
+c(root = r,
+  above = integrate(f, 0, r)$value,
+  below = -integrate(f, r, 2.5)$value)
+```
+
+Η διαφορά των δύο εμβαδών είναι το ολοκλήρωμα και το άθροισμά τους το συνολικό εμβαδόν.
+
+## Σύνοψη
+
+- Το ολοκλήρωμα είναι $E_+ - E_-$. Είναι εμβαδόν όταν $f(x) \ge 0$ και $a < b$.
+- Για το συνολικό εμβαδόν ολοκληρώνουμε την $|f|$: βρίσκουμε τις ρίζες και κόβουμε εκεί το διάστημα.
+- Ολοκλήρωμα μηδέν δεν σημαίνει ότι η συνάρτηση είναι μηδέν.
+- Στην κίνηση, το ολοκλήρωμα της ταχύτητας είναι μετατόπιση, όχι διάστημα.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Η f είναι αρνητική στο [a, b] και το χωρίο ανάμεσα στην f και στον άξονα έχει εμβαδόν 5. Πόσο είναι το ολοκλήρωμα;", opts: ["5", "−5", "0"], ans: 1,
+     why: "Κάθε γινόμενο f(ξₖ)Δx είναι αρνητικό, άρα το ολοκλήρωμα είναι το αντίθετο του εμβαδού."},
+    {q: "Πόσο είναι το ολοκλήρωμα του sin x από 0 έως 2π;", opts: ["0", "2", "4"], ans: 0,
+     why: "Τα δύο χωρία έχουν ίσα εμβαδά, 2 και 2, και αναιρούνται. Το συνολικό εμβαδόν είναι 4."},
+    {q: "Αν το ολοκλήρωμα μιας συνεχούς f από a έως b, με a < b, είναι 0, τότε σίγουρα:", opts: ["f(x) = 0 παντού", "Η f δεν αλλάζει πρόσημο", "Τα εμβαδά πάνω και κάτω από τον άξονα είναι ίσα"], ans: 2,
+     why: "Η διαφορά των δύο εμβαδών είναι 0. Αυτό καλύπτει και την περίπτωση f = 0."},
+    {q: "Αν το ολοκλήρωμα της f από 1 έως 3 είναι 4, το ολοκλήρωμα από 3 έως 1 είναι:", opts: ["4", "−4", "1/4"], ans: 1,
+     why: "Όταν αλλάζουμε τη σειρά των άκρων, αλλάζει το πρόσημο."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Υπολογίστε με τη βοήθεια της Γεωμετρίας τα $\displaystyle\int_0^4 (2-x)\,dx$ και $\displaystyle\int_0^4 |2-x|\,dx$.
+
+**3.** Υπολογίστε το $\displaystyle\int_{-3}^{3} \left(1 - \sqrt{9-x^2}\right)dx$ χωρίς παράγουσα.
+
+**4.** Για ποια $a < b$ γίνεται μέγιστο το $\displaystyle\int_a^b (1-x^2)\,dx$; Δεν χρειάζεται να υπολογίσετε το ολοκλήρωμα.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Σχηματίζονται δύο ορθογώνια τρίγωνα με κάθετες πλευρές $2$ και $2$, ένα πάνω και ένα κάτω από τον άξονα. Το καθένα έχει εμβαδόν $2$. Άρα τα ολοκληρώματα είναι $2 - 2 = 0$ και $2 + 2 = 4$.
+3. Από τη γραμμικότητα είναι $\int_{-3}^{3} 1\,dx - \int_{-3}^{3}\sqrt{9-x^2}\,dx$. Το πρώτο είναι $6$. Το δεύτερο είναι το εμβαδόν ημικυκλίου ακτίνας $3$, δηλαδή $\frac{9\pi}{2}$. Άρα η τιμή είναι $6 - \frac{9\pi}{2} \approx -8{,}14$.
+4. Η $1 - x^2$ είναι θετική στο $(-1, 1)$ και αρνητική έξω από το $[-1, 1]$. Θέλουμε όλο το θετικό μέρος και τίποτε από το αρνητικό, άρα $a = -1$ και $b = 1$.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Το 1ο Θεμελιώδες Θεώρημα.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

@@ -1,0 +1,265 @@
+---
+title: "When is the integral an area (and when is it not)?"
+description: "The definite integral counts with a sign: whatever lies below the axis is subtracted. When it equals the area, and how displacement differs from distance."
+date: 2027-03-05
+image: thumbnail.png
+categories: [Definite integral, R, Interactive]
+keywords: [definite integral, integral and area, signed area, properties of the definite integral, displacement and distance]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+The integral of $\sin x$ from $0$ to $2\pi$ is zero, yet there is a region between the curve and the axis. So “the integral is an area” is not always true. It holds under one condition, and without it the integral measures something different, and often more useful.
+
+## What the sum counts
+
+The definite integral is the limit of [Riemann sums](../riemann-sums/index.qmd) $\sum f(\xi_k)\,\Delta x$. Each term is a product:
+
+- If $f(\xi_k) > 0$, then $f(\xi_k)\,\Delta x$ is the area of a rectangle.
+- If $f(\xi_k) < 0$, then $f(\xi_k)\,\Delta x$ is a negative number. No area is negative: the term is **minus** the area.
+
+So let $E_+$ be the area above the $x$-axis and under the curve, and $E_-$ the area below the axis and above the curve. For $a < b$ we have
+
+$$
+\begin{aligned}
+\int_a^b f(x)\,dx &= E_+ - E_- , \\
+\int_a^b |f(x)|\,dx &= E_+ + E_- .
+\end{aligned}
+$$
+
+The first is called the **signed area**, the second is the total area. The two coincide exactly when $E_- = 0$, that is, for continuous $f$, when $f(x) \ge 0$ on all of $[a, b]$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: integral or area?
+:::
+
+```{ojs}
+//| echo: false
+funs1 = [
+  {name: "sin x − x + 1", f: x => Math.sin(x) - x + 1},
+  {name: "sin x", f: x => Math.sin(x)},
+  {name: "x − 1", f: x => x - 1},
+  {name: "x² − 1", f: x => x * x - 1},
+  {name: "1 − √(9 − x²)", f: x => 1 - Math.sqrt(Math.max(0, 9 - x * x))}
+]
+viewof f1 = Inputs.select(d3.range(funs1.length), {label: "f(x)", format: i => funs1[i].name})
+viewof a1 = Inputs.range([-3, 3], {step: 0.1, value: 0, label: "a"})
+viewof b1 = Inputs.range([-3, 3], {step: 0.1, value: 2.5, label: "b"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const f = funs1[f1].f, a = a1, b = b1, lo = Math.min(a, b), hi = Math.max(a, b), N = 4000;
+  // κανόνας του μέσου, χωριστά για το θετικό και το αρνητικό μέρος
+  const h = (hi - lo) / N; let up = 0, dn = 0;
+  for (let i = 0; i < N; i++) { const v = f(lo + (i + 0.5) * h); if (v > 0) up += v * h; else dn -= v * h; }
+  const W = 460, H = 270, xs = d3.range(0, 301).map(i => -3 + i * 0.02), ext = d3.extent([...xs.map(f), 0]);
+  const X = d3.scaleLinear([-3.1, 3.1], [0, W]), Y = d3.scaleLinear([ext[0] - 0.3, ext[1] + 0.3], [H - 4, 4]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  const zs = d3.range(0, 401).map(i => lo + (hi - lo) * i / 400);
+  const fill = (t, c) => g.append("path").attr("d", d3.area().x(x => X(x)).y0(Y(0)).y1(x => Y(t(f(x))))(zs)).attr("fill", c).attr("opacity", 0.6);
+  fill(v => Math.max(v, 0), "#4e79a7"); fill(v => Math.min(v, 0), "#f28e2b");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+  g.append("line").attr("y1", 0).attr("y2", H).attr("x1", X(0)).attr("x2", X(0)).attr("stroke", "#bbb");
+  g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(f(x)))(xs)).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.8);
+  [[a, "a"], [b, "b"]].forEach(([v, t]) => { g.append("line").attr("x1", X(v)).attr("x2", X(v)).attr("y1", Y(0) - 7).attr("y2", Y(0) + 7).attr("stroke", "#33415c").attr("stroke-width", 2.5);
+    g.append("text").attr("x", X(v)).attr("y", Y(0) + (f(v) > 0 ? 23 : -12)).attr("text-anchor", "middle").attr("font-size", 16).attr("font-style", "italic").attr("fill", "#33415c").text(t); });
+  const z = v => num(Math.abs(v) < 5e-5 ? 0 : v, 3), I = (a <= b ? 1 : -1) * (up - dn);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><b style="color:#4e79a7">area above the axis</b></td><td>${z(up)}</td></tr><tr><td><b style="color:#c0702a">area below the axis</b></td><td>${z(dn)}</td></tr><tr><td>integral from a to b</td><td><b>${z(I)}</b></td></tr><tr><td>total area</td><td><b>${z(up + dn)}</b></td></tr>`;
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = a === b ? "The limits coincide: the integral and the area are 0." : a > b ? "The limits are reversed (a > b), so the integral changes sign. The area does not." : dn < 5e-5 ? "f takes no negative values here: integral and area are equal." : up < 5e-5 ? "f takes no positive values here: the integral is minus the area." : "f changes sign: the integral is the difference of the two areas, not their sum.";
+  return html`<div>${g.node()}${tb}${nt}</div>`;
+}
+```
+:::
+
+With $\sin x - x + 1$, start from $b = 1$ and increase $b$. Up to the root the last two rows agree. After that the area keeps growing, while the integral gets smaller.
+
+## Integrals from geometry
+
+When the region is a familiar shape, the integral can be found without limits and without an antiderivative.
+
+**Example 1.** On $[0, 3]$ the function $f(x) = x - 1$ forms two right triangles with the axis: one below, with legs $1$ and $1$, and one above, with legs $2$ and $2$. So
+
+$$
+\begin{aligned}
+\int_0^3 (x-1)\,dx &= 2 - \frac12 = \frac32, \\
+\int_0^3 |x-1|\,dx &= 2 + \frac12 = \frac52 .
+\end{aligned}
+$$
+
+**Example 2.** The curve $y = \sqrt{1-x^2}$ is the upper half of the unit circle. Since $y \ge 0$,
+
+$$
+\int_{-1}^1 \sqrt{1-x^2}\,dx = \frac{\pi}{2} .
+$$
+
+## The properties, seen as areas
+
+Let $f$ and $g$ be continuous. The definition gives the following properties:
+
+- **Additivity:** we cut the region into two pieces,
+
+  $$
+  \int_a^b f(x)\,dx = \int_a^c f(x)\,dx + \int_c^b f(x)\,dx .
+  $$
+
+- **Linearity:**
+
+  $$
+  \begin{aligned}
+  \int_a^b \big(k f(x) &+ m g(x)\big)\,dx \\
+  &= k\int_a^b f(x)\,dx + m\int_a^b g(x)\,dx .
+  \end{aligned}
+  $$
+
+- **Comparison:** if $f(x) \le g(x)$ on $[a, b]$, with $a < b$, then $\int_a^b f(x)\,dx \le \int_a^b g(x)\,dx$.
+- **Absolute value:** for $a < b$,
+
+$$
+\left|\int_a^b f(x)\,dx\right| \le \int_a^b |f(x)|\,dx .
+$$
+
+The last one simply says that $|E_+ - E_-| \le E_+ + E_-$.
+
+For $a > b$ we **define** $\int_a^b f(x)\,dx = -\int_b^a f(x)\,dx$, and for equal limits $\int_a^a f(x)\,dx = 0$. In this way additivity holds for $a$, $b$, $c$ in any order. Try it in the interactive too, by setting $a > b$.
+
+## Why we need the sign
+
+If area were the only goal, the sign would be a nuisance. Often, though, it is exactly what we want. If $v(t)$ is the velocity of an object on a line, then $v(t)\,\Delta t$ is its small displacement, positive to the right and negative to the left. So:
+
+- $\int_0^T v(t)\,dt$ is the **displacement**: how far the end is from the start, and on which side,
+- $\int_0^T |v(t)|\,dt$ is the **distance** travelled, what an odometer would show.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: displacement and distance
+:::
+
+```{ojs}
+//| echo: false
+viewof T2 = Inputs.range([0, 12.5], {step: 0.1, value: 4, label: "time T"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const T = T2, W = 460, H = 190, X = d3.scaleLinear([0, 12.6], [6, W - 6]), Y = d3.scaleLinear([-2.4, 2.4], [H - 4, 4]), v = t => 2 * Math.sin(t);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 74}`).style("width", "100%").style("max-width", W + "px");
+  const ts = d3.range(0, 301).map(i => T * i / 300), fill = (s, c) => g.append("path").attr("d", d3.area().x(t => X(t)).y0(Y(0)).y1(t => Y(s(v(t))))(ts)).attr("fill", c).attr("opacity", 0.6);
+  fill(u => Math.max(u, 0), "#4e79a7"); fill(u => Math.min(u, 0), "#f28e2b");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+  g.append("path").attr("d", d3.line().x(t => X(t)).y(t => Y(v(t)))(d3.range(0, 12.56, 0.05))).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.6);
+  // διάστημα: κάθε πλήρες μισό κύμα δίνει 4
+  const pos = 2 * (1 - Math.cos(T)), m = Math.floor(T / Math.PI), dist = 4 * m + 2 * (1 - Math.cos(T - m * Math.PI));
+  const P = d3.scaleLinear([0, 4], [40, W - 40]), y = H + 38;
+  g.append("line").attr("x1", P(0) - 20).attr("x2", P(4) + 20).attr("y1", y).attr("y2", y).attr("stroke", "#c5cdd0").attr("stroke-width", 8).attr("stroke-linecap", "round");
+  d3.range(5).forEach(i => g.append("text").attr("x", P(i)).attr("y", y + 28).attr("text-anchor", "middle").attr("font-size", 14).attr("fill", "#555").text(i));
+  g.append("circle").attr("cx", P(pos)).attr("cy", y).attr("r", 11).attr("fill", v(T) >= -1e-9 ? "#4e79a7" : "#f28e2b").attr("stroke", "#fff").attr("stroke-width", 2);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>displacement: ∫ v(t) dt</td><td><b>${num(pos, 2)} m</b></td></tr><tr><td>distance travelled: ∫ |v(t)| dt</td><td><b>${num(dist, 2)} m</b></td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Velocity v(t) = 2 sin t (in m/s). In blue the object moves right, in orange it moves left.</div></div>`;
+}
+```
+:::
+
+For $T \approx 6.3$, that is $T = 2\pi$, the object is back where it started. The displacement is zero, but the distance is $8$ metres.
+
+## In R
+
+`integrate` computes the integral, with its sign. For the area we integrate `abs(f(x))`:
+
+```{r}
+#| label: signed
+f <- function(x) sin(x) - x + 1
+integrate(f, 0, 2.5)$value
+integrate(function(x) abs(f(x)), 0, 2.5)$value
+```
+
+To see $E_+$ and $E_-$ separately, first find the root of $f$ and cut the interval there:
+
+```{r}
+#| label: split
+r <- uniroot(f, c(0, 2.5), tol = 1e-10)$root
+c(root = r,
+  above = integrate(f, 0, r)$value,
+  below = -integrate(f, r, 2.5)$value)
+```
+
+The difference of the two areas is the integral, and their sum is the total area.
+
+## Summary
+
+- The integral is $E_+ - E_-$. It is an area when $f(x) \ge 0$ and $a < b$.
+- For the total area integrate $|f|$: find the roots and cut the interval there.
+- A zero integral does not mean that the function is zero.
+- In motion, the integral of the velocity is displacement, not distance.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "f is negative on [a, b] and the region between f and the axis has area 5. What is the integral?", opts: ["5", "−5", "0"], ans: 1,
+     why: "Every product f(ξₖ)Δx is negative, so the integral is minus the area."},
+    {q: "What is the integral of sin x from 0 to 2π?", opts: ["0", "2", "4"], ans: 0,
+     why: "The two regions have equal areas, 2 and 2, which cancel. The total area is 4."},
+    {q: "If the integral of a continuous f from a to b, with a < b, is 0, then certainly:", opts: ["f(x) = 0 everywhere", "f does not change sign", "The areas above and below the axis are equal"], ans: 2,
+     why: "The difference of the two areas is 0. This includes the case f = 0."},
+    {q: "If the integral of f from 1 to 3 is 4, the integral from 3 to 1 is:", opts: ["4", "−4", "1/4"], ans: 1,
+     why: "Reversing the limits changes the sign."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Use geometry to compute $\displaystyle\int_0^4 (2-x)\,dx$ and $\displaystyle\int_0^4 |2-x|\,dx$.
+
+**3.** Compute $\displaystyle\int_{-3}^{3} \left(1 - \sqrt{9-x^2}\right)dx$ without an antiderivative.
+
+**4.** For which $a < b$ is $\displaystyle\int_a^b (1-x^2)\,dx$ largest? You do not need to compute the integral.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. There are two right triangles with legs $2$ and $2$, one above and one below the axis. Each has area $2$. So the integrals are $2 - 2 = 0$ and $2 + 2 = 4$.
+3. By linearity it equals $\int_{-3}^{3} 1\,dx - \int_{-3}^{3}\sqrt{9-x^2}\,dx$. The first is $6$. The second is the area of a half disc of radius $3$, that is $\frac{9\pi}{2}$. So the value is $6 - \frac{9\pi}{2} \approx -8.14$.
+4. $1 - x^2$ is positive on $(-1, 1)$ and negative outside $[-1, 1]$. We want all of the positive part and none of the negative, so $a = -1$ and $b = 1$.
+:::
+
+---
+
+**Next post:** *The first fundamental theorem.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
