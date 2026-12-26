@@ -1,0 +1,276 @@
+---
+title: "The second fundamental theorem: an integral from two values"
+description: "How a definite integral comes from just two values of an antiderivative. The proof, worked examples, and a case where the formula gives a wrong answer."
+date: 2027-03-12
+image: thumbnail.png
+categories: [Definite integral, R, Interactive]
+keywords: [second fundamental theorem of calculus, fundamental theorem of calculus, evaluating definite integrals, antiderivative, area]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+For $\int_0^1 x^2\,dx$ we needed [Riemann sums](../riemann-sums/index.qmd), the formula for $1^2 + 2^2 + \dots + n^2$ and a limit. The second fundamental theorem gives the same result in one line: find an antiderivative and subtract two of its values.
+
+## The theorem
+
+Let $f$ be **continuous** on $[a, b]$ and let $G$ be any antiderivative of $f$ on $[a, b]$. Then
+
+$$
+\int_a^b f(x)\,dx = G(b) - G(a) .
+$$
+
+The difference $G(b) - G(a)$ is written $\big[G(x)\big]_a^b$ for short. For example:
+
+$$
+\int_0^1 x^2\,dx = \left[\frac{x^3}{3}\right]_0^1 = \frac13 - 0 = \frac13 .
+$$
+
+## The proof
+
+From the [first fundamental theorem](../first-fundamental-theorem/index.qmd) we already know one antiderivative of $f$, namely $F(x) = \int_a^x f(t)\,dt$. Two antiderivatives of the same function on an interval differ by a constant, so
+
+$$
+G(x) = F(x) + c .
+$$
+
+For $x = a$ we have $F(a) = 0$, so $c = G(a)$. For $x = b$ we get $G(b) = F(b) + G(a)$, that is
+
+$$
+\int_a^b f(t)\,dt = F(b) = G(b) - G(a) . \qquad \blacksquare
+$$
+
+The proof also shows why it does not matter which antiderivative we pick: the constant appears in both terms and disappears in the subtraction.
+
+## Why the two ends are enough
+
+There is a second explanation, without the first theorem. Split $[a, b]$ into $n$ subintervals. The total change of $G$ is the sum of its small changes:
+
+$$
+G(b) - G(a) = \sum_{k=1}^{n} \big(G(x_k) - G(x_{k-1})\big) .
+$$
+
+By the mean value theorem, each small change equals $G'(\xi_k)\,\Delta x = f(\xi_k)\,\Delta x$ for some $\xi_k$ in the subinterval. So the right-hand side is a Riemann sum of $f$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: the steps and the rectangles
+:::
+
+```{ojs}
+//| echo: false
+viewof n2 = Inputs.range([1, 16], {step: 1, value: 4, label: "n"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const n = n2, B = 4, dx = B / n, f = x => 1.2 + Math.sin(1.6 * x), G = x => 1.2 * x + (1 - Math.cos(1.6 * x)) / 1.6;
+  const cols = ["#4e79a7", "#f28e2b"], W = 440, X = d3.scaleLinear([-0.1, 4.15], [0, W]);
+  // ξ με f(ξ) = μέση κλίση της G στο υποδιάστημα (θεώρημα μέσης τιμής), με διχοτόμηση
+  const parts = d3.range(n).map(k => {
+    const l = k * dx, r = l + dx, m = (G(r) - G(l)) / dx, d = x => f(x) - m, M = 400; let xi = l;
+    for (let i = 0; i < M; i++) { let p = l + dx * i / M, q = l + dx * (i + 1) / M; if (d(p) * d(q) <= 0) { for (let j = 0; j < 50; j++) { const c = (p + q) / 2; if (d(p) * d(c) <= 0) q = c; else p = c; } xi = (p + q) / 2; break; } }
+    return {l, r, xi, v: f(xi)};
+  });
+  const base = H => d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px").style("display", "block");
+  const line = (g, Y, h, w) => g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(h(x)))(d3.range(0, 4.001, 0.02))).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", w);
+  const H1 = 210, Y1 = d3.scaleLinear([-0.15, 5.1], [H1, 0]), g1 = base(H1);
+  parts.forEach((p, k) => {
+    g1.append("line").attr("x1", X(p.l)).attr("x2", X(p.r)).attr("y1", Y1(G(p.l))).attr("y2", Y1(G(p.l))).attr("stroke", "#b5bfc2").attr("stroke-width", 1.2);
+    g1.append("line").attr("x1", X(p.r)).attr("x2", X(p.r)).attr("y1", Y1(G(p.l))).attr("y2", Y1(G(p.r))).attr("stroke", cols[k % 2]).attr("stroke-width", 5);
+  });
+  g1.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y1(0)).attr("y2", Y1(0)).attr("stroke", "#888"); line(g1, Y1, G, 2.6);
+  const H2 = 170, Y2 = d3.scaleLinear([-0.05, 2.4], [H2, 0]), g2 = base(H2);
+  parts.forEach((p, k) => g2.append("rect").attr("x", X(p.l)).attr("y", Y2(p.v)).attr("width", X(p.r) - X(p.l)).attr("height", Y2(0) - Y2(p.v)).attr("fill", cols[k % 2]).attr("fill-opacity", 0.45).attr("stroke", cols[k % 2]));
+  g2.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y2(0)).attr("y2", Y2(0)).attr("stroke", "#888"); line(g2, Y2, f, 2.6);
+  parts.forEach(p => g2.append("circle").attr("cx", X(p.xi)).attr("cy", Y2(p.v)).attr("r", 4).attr("fill", "#33415c"));
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>sum of the rectangles</td><td><b>${num(d3.sum(parts, p => p.v * dx), 4)}</b></td></tr><tr><td>G(b) − G(a)</td><td><b>${num(G(B) - G(0), 4)}</b></td></tr>`;
+  return html`<div><div class="ix-note">G climbs step by step from G(a) to G(b).</div>${g1.node()}<div class="ix-note">Each step is as high as the area of the rectangle with the same colour.</div>${g2.node()}${tb}</div>`;
+}
+```
+:::
+
+With these $\xi_k$ the sum does not merely approximate $G(b) - G(a)$. It is **exactly** equal to it, for every $n$, even for $n = 1$. So its limit, the integral, is equal to it too.
+
+In other words, integrating a rate of change gives the total change. That is why the integral of the velocity is the [displacement](../integral-vs-area/index.qmd).
+
+## Examples
+
+**With powers:**
+
+$$
+\int_1^8 \sqrt[3]{x^2}\,dx = \left[\frac35\,x^{5/3}\right]_1^8 = \frac35\,(32 - 1) = \frac{93}{5} .
+$$
+
+**With an exponential:**
+
+$$
+\int_0^2 e^{2x}\,dx = \left[\frac{e^{2x}}{2}\right]_0^2 = \frac{e^4 - 1}{2} .
+$$
+
+**With no integration at all:** when the function is already written as a derivative, the antiderivative is ready:
+
+$$
+\int_0^2 \left(\frac{t^2}{t^4+1}\right)'dt = \left[\frac{t^2}{t^4+1}\right]_0^2 = \frac{4}{17} .
+$$
+
+## Where the trap is
+
+The function $\frac{1}{x^2}$ is positive everywhere. One antiderivative is $-\frac1x$, so someone might write
+
+$$
+\int_{-1}^{1} \frac{dx}{x^2} = \left[-\frac1x\right]_{-1}^{1} = -1 - 1 = -2 . \qquad \text{(wrong)}
+$$
+
+A positive function cannot have a negative integral. The mistake is that $\frac{1}{x^2}$ is undefined at $0$, so it is not continuous on $[-1, 1]$ and the theorem does not apply.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: two values or a sum?
+:::
+
+```{ojs}
+//| echo: false
+funs1 = [
+  {name: "x²", f: x => x * x, G: x => x ** 3 / 3, g: "x³/3"},
+  {name: "eˣ", f: x => Math.exp(x), G: x => Math.exp(x), g: "eˣ"},
+  {name: "sin 3x", f: x => Math.sin(3 * x), G: x => -Math.cos(3 * x) / 3, g: "−(cos 3x)/3"},
+  {name: "∛(x²)", f: x => Math.cbrt(x * x), G: x => 0.6 * Math.cbrt(x) ** 5, g: "(3/5) ∛(x⁵)"},
+  {name: "1/x²", f: x => 1 / (x * x), G: x => -1 / x, g: "−1/x", pole: true}
+]
+viewof f1 = Inputs.select(d3.range(funs1.length), {label: "f(x)", format: i => funs1[i].name})
+viewof a1 = Inputs.range([-3, 3], {step: 0.1, value: 0, label: "a"})
+viewof b1 = Inputs.range([-3, 3], {step: 0.1, value: 2, label: "b"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const F = funs1[f1], {f, G} = F, a = a1, b = b1, lo = Math.min(a, b), hi = Math.max(a, b), bad = F.pole && lo <= 0 && hi >= 0;
+  const W = 460, H = 250, all = d3.range(0, 601).map(i => -3 + i / 100), vis = all.filter(x => !(F.pole && Math.abs(x) < 0.4)), ext = d3.extent([...vis.map(f), 0]), pad = (ext[1] - ext[0]) * 0.08;
+  const X = d3.scaleLinear([-3.1, 3.1], [0, W]), Y = d3.scaleLinear([ext[0] - pad, ext[1] + pad], [H - 3, 3]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  const zs = d3.range(0, 601).map(i => lo + (hi - lo) * i / 600), top = v => Math.min(v, ext[1] + pad), fv = x => F.pole && x === 0 ? 1e9 : f(x);
+  g.append("path").attr("d", d3.area().x(x => X(x)).y0(Y(0)).y1(x => Y(top(fv(x))))(zs)).attr("fill", bad ? "#c62828" : "#4e79a7").attr("opacity", bad ? 0.25 : 0.4);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+  g.append("line").attr("y1", 0).attr("y2", H).attr("x1", X(0)).attr("x2", X(0)).attr("stroke", F.pole ? "#c62828" : "#ccc").attr("stroke-dasharray", F.pole ? "5,4" : null);
+  g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(f(x))).defined(x => !(F.pole && Math.abs(x) < 0.36))(all)).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.8);
+  [[a, "a"], [b, "b"]].forEach(([v, t]) => g.append("text").attr("x", X(v)).attr("y", Y(0) + (F.pole || fv(v) >= 0 ? -6 : -8)).attr("text-anchor", "middle").attr("font-size", 17).attr("font-style", "italic").attr("fill", "#33415c").attr("stroke", "#fff").attr("stroke-width", 3).attr("paint-order", "stroke").text(t));
+  const N = 4000, h = (b - a) / N; let S = 0; for (let i = 0; i < N; i++) S += f(a + (i + 0.5) * h) * h;
+  const z = v => !isFinite(v) ? "–" : num(Math.abs(v) < 5e-5 ? 0 : v, 4), tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>antiderivative</td><td>G(x) = ${F.g}</td></tr><tr><td>G(b)</td><td>${z(G(b))}</td></tr><tr><td>G(a)</td><td>${z(G(a))}</td></tr><tr><td>G(b) − G(a)</td><td><b>${z(G(b) - G(a))}</b> ${bad ? '<b class="ix-no">✗</b>' : '<b class="ix-ok">✓</b>'}</td></tr><tr><td>with a Riemann sum</td><td>${bad ? "–" : z(S)}</td></tr>`;
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = bad ? '<b class="ix-no">The theorem does not apply.</b> 1/x² is undefined at 0 and unbounded near it. The number G(b) − G(a) is not the integral.' : "The two ways agree. Also try 1/x² with 0 between the limits.";
+  return html`<div>${g.node()}${tb}${nt}</div>`;
+}
+```
+:::
+
+Before putting the limits into the antiderivative, always check that the function is continuous on the **whole** interval, not just at its ends.
+
+## In R
+
+We compare the theorem with a Riemann sum for $\int_1^8 \sqrt[3]{x^2}\,dx$:
+
+```{r}
+#| label: compare
+f <- function(x) x^(2 / 3)
+G <- function(x) 3 / 5 * x^(5 / 3)
+n <- 1000
+dx <- (8 - 1) / n
+xi <- 1 + (1:n - 0.5) * dx
+c(sum = sum(f(xi)) * dx, theorem = G(8) - G(1))
+```
+
+For $\frac{1}{x^2}$ we integrate from a small $\varepsilon$ to $1$ and approach $0$:
+
+```{r}
+#| label: trap
+g <- function(x) 1 / x^2
+right <- function(eps) integrate(g, eps, 1)$value
+sapply(c(0.1, 0.01, 0.001), right)
+```
+
+The values are $\frac1\varepsilon - 1$ and grow without bound. The region has no finite area, so no value would be right, let alone $-2$.
+
+## Summary
+
+- If $f$ is continuous on $[a, b]$ and $G' = f$, then $\int_a^b f(x)\,dx = G(b) - G(a)$.
+- Any antiderivative gives the same result.
+- The integral of a rate of change is the total change.
+- If $f$ is not continuous at some point of the interval, the formula may give a wrong answer.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "What is ∫₁⁴ dx?", opts: ["3", "4", "x + c"], ans: 0,
+     why: "An antiderivative of the constant 1 is x, so 4 − 1 = 3."},
+    {q: "What is the integral of sin 3x from 0 to π?", opts: ["0", "2/3", "−2/3"], ans: 1,
+     why: "G(x) = −(cos 3x)/3, so G(π) − G(0) = 1/3 + 1/3."},
+    {q: "Which antiderivative of f may we use?", opts: ["Only the one with G(a) = 0", "Only the one with c = 0", "Any of them"], ans: 2,
+     why: "The constant appears in both G(b) and G(a), and disappears in the subtraction."},
+    {q: "From G(x) = −1/x we get G(1) − G(−1) = −2. Why is this not the integral of 1/x² from −1 to 1?", opts: ["The antiderivative is wrong", "1/x² is not continuous on [−1, 1]", "The limits are reversed"], ans: 1,
+     why: "The theorem needs f to be continuous on the whole interval. Here f is not even defined at 0."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Compute $\displaystyle\int_0^{\pi/2} (e^{2x} - 2\cos x)\,dx$.
+
+**3.** Compute $\displaystyle\int_0^2 |x^2 - 1|\,dx$.
+
+**4.** In the post on Riemann sums we wrote the limit $\displaystyle\lim_{n\to\infty} \sum_{k=1}^{n} \frac{n}{n^2+k^2}$ as $\displaystyle\int_0^1 \frac{dx}{1+x^2}$. Now find its value.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. An antiderivative is $\frac{e^{2x}}{2} - 2\sin x$, so
+$$\left[\frac{e^{2x}}{2} - 2\sin x\right]_0^{\pi/2} = \frac{e^\pi}{2} - 2 - \frac12 = \frac{e^\pi - 5}{2} .$$
+3. $x^2 - 1$ is negative on $[0, 1)$ and positive on $(1, 2]$. Cut at $1$:
+$$
+\begin{aligned}
+\int_0^1 (1-x^2)\,dx &= \left[x - \frac{x^3}{3}\right]_0^1 = \frac23, \\
+\int_1^2 (x^2-1)\,dx &= \left[\frac{x^3}{3} - x\right]_1^2 = \frac43 .
+\end{aligned}
+$$
+The sum is $2$.
+4. $\frac{1}{1+x^2}$ is continuous and has antiderivative $\arctan x$. So the limit is $\arctan 1 - \arctan 0 = \dfrac{\pi}{4}$.
+:::
+
+---
+
+**Next post:** *Techniques for definite integrals, even and odd functions.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

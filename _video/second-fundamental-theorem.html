@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:270px">Ένα εμβαδόν<br>από δύο τιμές</div>
+  <svg id="g" width="1080" height="480" style="position:absolute;left:0;top:500px"></svg>
+  <div class="mid" id="a1" style="top:1000px;white-space:nowrap">Παράγουσα του <span class="m">x</span>²: <span class="blue"><b><span class="m">x</span>³/3</b></span></div>
+  <div class="mid" id="a2" style="top:1110px;white-space:nowrap">27/3 − 0/3 = <span class="blue"><b>9</b></span></div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" style="top:260px">Πρόσεξε όμως την 1/<span class="m">x</span>², από το −1 ως το 1:</div>
+  <svg id="k" width="1080" height="440" style="position:absolute;left:0;top:420px"></svg>
+  <div class="mid" id="b1" style="top:890px;white-space:nowrap">−1/1 − (−1/(−1)) = <span class="red"><b>−2</b></span></div>
+  <div class="mid" id="b2" style="top:1000px">Θετική συνάρτηση, αρνητικό εμβαδόν;</div>
+  <div class="mid" id="b3" style="top:1150px"><b>Λάθος:</b> δεν είναι συνεχής στο 0.</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Το 2ο Θεμελιώδες Θεώρημα:");
+const X = v => 130 + 230 * v, Y = v => 440 - 44 * v, U = v => 500 + 270 * v, V = v => 410 - 62 * v;
+const P = (f, S, T, a, b) => { const p = []; for (let i = 0; i <= 160; i++) { const x = a + (b - a) * i / 160; p.push(S(x).toFixed(1) + "," + T(f(x)).toFixed(1)); } return p.join("L"); };
+const ax = y => `<line x1="80" x2="930" y1="${y}" y2="${y}" stroke="#7f9694" stroke-width="4"/>`, sq = x => x * x, r = x => 1 / (x * x), e = 0.405;
+const scenes = [["s1", 0, 12.2], ["s2", 12.2, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  const b = 3 * ease((t - 1.6) / 3) + 1e-6;
+  $("g").innerHTML = `<path d="M${P(sq, X, Y, 0, b)}L${X(b)},${Y(0)}L${X(0)},${Y(0)}Z" fill="#4e79a7" opacity="0.4"/>${ax(Y(0))}<path d="M${P(sq, X, Y, 0, 3.05)}" fill="none" stroke="#17302e" stroke-width="9"/><text x="${X(0)}" y="${Y(0) + 38}" font-size="36" text-anchor="middle" fill="#17302e">0</text><text x="${X(3)}" y="${Y(0) + 38}" font-size="36" text-anchor="middle" fill="#17302e">3</text>`;
+  $("a1").style.opacity = fadeIn(t, 5.4); $("a2").style.opacity = fadeIn(t, 7.6);
+  const side = s => `<path d="M${P(r, U, V, s * 1, s * e)}L${U(0)},${V(r(e))}L${U(0)},${V(0)}L${U(s)},${V(0)}Z" fill="#c62828" opacity="0.18"/><path d="M${P(r, U, V, s * 1.5, s * e)}" fill="none" stroke="#17302e" stroke-width="9"/>`;
+  $("k").innerHTML = side(-1) + side(1) + ax(V(0)) + `<line x1="${U(0)}" x2="${U(0)}" y1="${V(0)}" y2="${V(6.2)}" stroke="#c62828" stroke-width="6" stroke-dasharray="16,12"/>`;
+  [["b1", 14.8], ["b2", 17.6], ["b3", 21]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>
