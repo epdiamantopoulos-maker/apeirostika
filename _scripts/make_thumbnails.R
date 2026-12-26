@@ -311,6 +311,17 @@ thumbs[["improper-integrals-singular"]] <- function() {
   text(0.68, 9.5, "-2 ?", cex = 6, font = 2, col = col["red"])
 }
 
+thumbs[["improper-convergence-tests"]] <- function() {
+  # exp(-x^2) κάτω από την exp(-x) για x >= 1
+  plot.new(); plot.window(c(0.9, 4.1), c(-0.03, 0.42))
+  x <- seq(1, 4, length.out = 400)
+  polygon(c(1, x, 4), c(0, exp(-x), 0), col = a(col["orange"], 0.35), border = NA)
+  polygon(c(1, x, 4), c(0, exp(-x^2), 0), col = a(col["blue"], 0.6), border = NA)
+  abline(h = 0, col = "grey50", lwd = 5)
+  lines(x, exp(-x), col = col["orange"], lwd = 13); lines(x, exp(-x^2), col = col["blue"], lwd = 13)
+  text(2.9, 0.3, expression(e^{-x^2} <= e^{-x}), cex = 5, col = ink)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

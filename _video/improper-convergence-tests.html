@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+<style>sup{font-size:.62em;line-height:0}</style>
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:290px;font-size:84px">Συγκλίνει;<br>Χωρίς υπολογισμό!</div>
+  <div class="mid" id="p0" style="top:530px;white-space:nowrap"><span class="blue"><b><span class="m">e</span><sup>−x²</sup></b></span>, &nbsp;από 1 έως +∞</div>
+  <svg id="g" width="1080" height="400" style="position:absolute;left:0;top:620px"></svg>
+  <div class="mid" id="p1" style="top:1070px">Για <span class="m">x</span> ≥ 1: κάτω από <span class="red"><b><span class="m">e</span><sup>−x</sup></b></span></div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" style="top:280px;white-space:nowrap">Εμβαδόν της <span class="m">e</span><sup>−x</sup>: &nbsp;<b>1/<span class="m">e</span></b></div>
+  <div class="mid" id="q1" style="top:400px">Το μικρότερο εμβαδόν<br>δεν μπορεί να είναι άπειρο.</div>
+  <div class="big" id="q2" style="top:600px;font-size:110px"><span class="hl">Συγκλίνει</span></div>
+  <div class="mid" id="q3" style="top:810px"><b>Προσοχή:</b> μικρότερη από<br>συνάρτηση που αποκλίνει<br>δεν σημαίνει τίποτα.</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Τα κριτήρια σύγκλισης:");
+const X = v => 80 + 280 * (v - 1), Y = v => 370 - 880 * v, scenes = [["s1", 0, 13.4], ["s2", 13.4, 26.6], ["s4", 26.6, 31.5]];
+const pic = (f, col, b) => { const p = []; for (let i = 0; i <= 200; i++) { const x = 1 + (b - 1) * i / 200; p.push(X(x).toFixed(1) + "," + Y(f(x)).toFixed(1)); }
+  return `<path d="M${p.join("L")}L${X(b)},${Y(0)}L${X(1)},${Y(0)}Z" fill="${col}" opacity="0.35"/><path d="M${p.join("L")}" fill="none" stroke="${col}" stroke-width="9"/>`; };
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  $("p0").style.opacity = fadeIn(t, 1.6); $("p1").style.opacity = fadeIn(t, 9.4);
+  $("g").innerHTML = (t > 6.4 ? pic(x => Math.exp(-x), "#e15759", 1.001 + 3 * ease((t - 6.4) / 2.6)) : "") + (t > 2.8 ? pic(x => Math.exp(-x * x), "#4e79a7", 1.001 + 3 * ease((t - 2.8) / 2.8)) + `<line x1="80" x2="920" y1="${Y(0)}" y2="${Y(0)}" stroke="#7f9694" stroke-width="4"/>` : "");
+  [["q1", 15.4], ["q2", 18], ["q3", 20.6]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>

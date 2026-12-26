@@ -1,0 +1,245 @@
+---
+title: "Convergence tests for improper integrals"
+description: "Often we only want to know whether an integral converges, not its value. We find out by comparing with a simpler function, without an antiderivative."
+date: 2027-04-14
+image: thumbnail.png
+categories: [Improper integral, R, Interactive]
+keywords: [comparison test, limit comparison test, absolute convergence, convergence of an integral, improper integral, sin x / x]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+The integral $\int_1^{+\infty} e^{-x^2}\,dx$ cannot be computed from the definition, because $e^{-x^2}$ has no antiderivative that can be written with elementary functions. But we can prove that it converges. It is enough to compare it with something we know.
+
+## Comparison test
+
+Let $f$, $g$ be continuous on $[c, +\infty)$ with $0 \le f(x) \le g(x)$.
+
+- If $\int_c^{+\infty} g(x)\,dx$ converges, so does $\int_c^{+\infty} f(x)\,dx$.
+- If $\int_c^{+\infty} f(x)\,dx$ diverges, so does $\int_c^{+\infty} g(x)\,dx$.
+
+The reason is simple. Since $f \ge 0$, the integral $\int_c^m f(x)\,dx$ increases with $m$. If it never exceeds the value $\int_c^{+\infty} g(x)\,dx$, it has a finite limit. The same test holds for a [singularity](../improper-integrals-singular/index.qmd) at an endpoint of a bounded interval.
+
+**Convergence.** For $x \ge 1$ we have $x^2 \ge x$, so $e^{-x^2} \le e^{-x}$ and
+
+$$
+\int_1^{+\infty} e^{-x^2}\,dx \le \int_1^{+\infty} e^{-x}\,dx = \frac1e .
+$$
+
+**Divergence.** For $x \ge 1$ we have $1 + x \le 2x$, so
+
+$$
+\frac{1}{\sqrt{1+x}} \ge \frac{1}{\sqrt2}\cdot\frac{1}{\sqrt x} .
+$$
+
+The [integral of $\frac{1}{x^p}$](../improper-integrals-infinite/index.qmd) diverges for $p = \frac12$, so $\int_1^{+\infty}\frac{dx}{\sqrt{1+x}}$ diverges too.
+
+**Mind the direction.** If $f$ is *smaller* than a function whose integral diverges, there is no conclusion. The same holds if it is *larger* than a function whose integral converges.
+
+## Limit comparison test
+
+Instead of an inequality, a limit is often easier. Let $f$, $g$ be positive and continuous on $[c, +\infty)$ and
+
+$$
+\lim_{x\to+\infty}\frac{f(x)}{g(x)} = L .
+$$
+
+- If $0 < L < +\infty$, the two integrals converge together or diverge together.
+- If $L = 0$ and the integral of $g$ converges, so does that of $f$.
+- If $L = +\infty$ and the integral of $g$ diverges, so does that of $f$.
+
+For $\frac{1}{\sqrt{1+x^3}}$ we choose $g(x) = \frac{1}{x^{3/2}}$, because for large $x$ the $1$ does not matter. The quotient is $\sqrt{\frac{x^3}{1+x^3}} \to 1$ and $p = \frac32 > 1$, so the integral converges.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: find a suitable p
+:::
+
+```{ojs}
+//| echo: false
+// f(x) ~ L/x^q για μεγάλα x (q = Infinity: μικραίνει πιο γρήγορα από κάθε δύναμη)
+cases1 = [
+  {name: "1/√(1 + x³)", f: x => 1 / Math.sqrt(1 + x ** 3), q: 1.5, L: 1},
+  {name: "1/√(1 + x)", f: x => 1 / Math.sqrt(1 + x), q: 0.5, L: 1},
+  {name: "(2x + 1)/(x² + 3)", f: x => (2 * x + 1) / (x * x + 3), q: 1, L: 2},
+  {name: "1/[x³(1 + x²)]", f: x => 1 / (x ** 3 * (1 + x * x)), q: 5, L: 1},
+  {name: "e^(−x²)", f: x => Math.exp(-x * x), q: Infinity, L: 0}
+]
+viewof c1 = Inputs.select(d3.range(cases1.length), {label: "f(x)", format: i => cases1[i].name})
+viewof p1 = Inputs.range([0.5, 3], {step: 0.5, value: 1, label: "compare with 1/xᵖ, p"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases1[c1], p = p1, lim = p < c.q ? 0 : p === c.q ? c.L : Infinity;
+  const W = 440, H = 180, xs = d3.range(1, 8.001, 0.02), X = d3.scaleLinear([1, 8], [4, W - 4]), Y = d3.scaleLinear([0, 1.08], [H - 4, 4]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px"), line = f => d3.line().x(x => X(x)).y(x => Y(f(x)))(xs);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#999");
+  g.append("path").attr("d", line(x => Math.pow(x, -p))).attr("fill", "none").attr("stroke", "#f28e2b").attr("stroke-width", 2.4).attr("stroke-dasharray", "7 4");
+  g.append("path").attr("d", line(c.f)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.8);
+  const show = v => { if (v < 1e6) return num(v, 4); const k = Math.floor(Math.log10(v) + 1e-9); return num(v / 10 ** k, 2) + "·10" + String(k).split("").map(d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]).join(""); };
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>x</td><td>f(x) / (1/xᵖ)</td></tr>` + [10, 100, 10000].map(x => `<tr><td>${num(x, 0)}</td><td>${show(Math.pow(x, p) * c.f(x))}</td></tr>`).join("") + `<tr><td>x → +∞</td><td><b>${lim === Infinity ? "+∞" : lim}</b></td></tr>`;
+  const n = html`<div style="margin-top:8px"></div>`;
+  n.innerHTML = p > 1 && lim < Infinity ? '<b class="ix-ok">✓ Converges.</b> The quotient stays bounded and the integral of 1/xᵖ converges, because p > 1.' : p <= 1 && lim > 0 ? '<b class="ix-ok">✓ Diverges.</b> The quotient does not tend to 0 and the integral of 1/xᵖ diverges, because p ≤ 1.' : '<b class="ix-no">✗ No conclusion.</b> ' + (p > 1 ? "f is much larger than a function whose integral converges. Try a smaller p." : "f is much smaller than a function whose integral diverges. Try a larger p.");
+  return html`<div>${g.node()}${tb}${n}<div class="ix-note">Blue: f. Orange dashed: 1/xᵖ.</div></div>`;
+}
+```
+:::
+
+A quick check: if $f(x) \to L \ne 0$, the integral up to $+\infty$ diverges. This is why $\int_0^{+\infty}\frac{e^x}{e^x+x^2}\,dx$ diverges: the function tends to $1$.
+
+## Absolute convergence
+
+Both tests need functions of constant sign. When the sign changes, we look at $|f|$:
+
+> If $\int_c^{+\infty} |f(x)|\,dx$ converges, then $\int_c^{+\infty} f(x)\,dx$ converges too.
+
+For example $\left|\frac{\cos x}{1+x^2}\right| \le \frac{1}{1+x^2}$, and $\int_1^{+\infty}\frac{dx}{1+x^2} = \frac\pi4$ converges. So $\int_1^{+\infty}\frac{\cos x}{1+x^2}\,dx$ converges as well.
+
+**The converse is false.** Integrating by parts
+
+$$
+\int_1^m\frac{\sin x}{x}\,dx = \cos 1 - \frac{\cos m}{m} - \int_1^m\frac{\cos x}{x^2}\,dx .
+$$
+
+The last integral converges, because $\left|\frac{\cos x}{x^2}\right| \le \frac{1}{x^2}$. So the integral of $\frac{\sin x}{x}$ converges. That of $\frac{|\sin x|}{x}$, however, diverges. On the interval from $(k-1)\pi$ to $k\pi$ we have $\frac1x \ge \frac{1}{k\pi}$, so the integral there is at least $\frac{2}{k\pi}$. For $n$ such intervals
+
+$$
+\begin{aligned}
+\int_0^{n\pi}\frac{|\sin x|}{x}\,dx &\ge \frac2\pi\left(1 + \frac12 + \dots + \frac1n\right) \\
+&\ge \frac2\pi\ln(n+1) \to +\infty .
+\end{aligned}
+$$
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: with and without the absolute value
+:::
+
+```{ojs}
+//| echo: false
+// αθροιστικά ολοκληρώματα των sin x / x και |sin x| / x από το 0, με τον κανόνα του Simpson
+sinc = {
+  const h = 0.01, N = 100000, S = new Float64Array(N + 1), A = new Float64Array(N + 1), f = x => x === 0 ? 1 : Math.sin(x) / x;
+  for (let i = 1; i <= N; i++) { const a0 = f((i - 1) * h), a1 = f((i - 0.5) * h), a2 = f(i * h); S[i] = S[i - 1] + h * (a0 + 4 * a1 + a2) / 6; A[i] = A[i - 1] + h * (Math.abs(a0) + 4 * Math.abs(a1) + Math.abs(a2)) / 6; }
+  return {S: m => S[Math.round(m / h)], A: m => A[Math.round(m / h)]};
+}
+viewof m2 = Inputs.range([1, 60], {step: 1, value: 20, label: "upper limit m"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const m = m2, W = 440, H = 200, X = d3.scaleLinear([0, 60], [4, W - 4]), Y = d3.scaleLinear([-0.3, 3.9], [H - 4, 4]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px"), xs = d3.range(0, m + 0.001, 0.05), line = f => d3.line().x(x => X(x)).y(x => Y(f(x)))(xs);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#999");
+  g.append("path").attr("d", d3.area().x(x => X(x)).y0(Y(0)).y1(x => Y(x === 0 ? 1 : Math.sin(x) / x))(xs)).attr("fill", "#b9c3d0");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(Math.PI / 2)).attr("y2", Y(Math.PI / 2)).attr("stroke", "#4e79a7").attr("stroke-dasharray", "4 4");
+  g.append("path").attr("d", line(sinc.S)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.6);
+  g.append("path").attr("d", line(sinc.A)).attr("fill", "none").attr("stroke", "#e15759").attr("stroke-width", 2.6);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>m</td><td style="color:#4e79a7">integral of (sin x)/x</td><td style="color:#c0393b">integral of |sin x|/x</td></tr>` + [m, 100, 1000].map((v, i) => `<tr><td>${i ? num(v, 0) : "<b>" + num(v, 0) + "</b>"}</td><td>${num(sinc.S(v), 4)}</td><td>${num(sinc.A(v), 4)}</td></tr>`).join("") + `<tr><td>m → +∞</td><td><b>π/2 ≈ ${num(Math.PI / 2, 4)}</b></td><td><b>+∞</b></td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Grey: (sin x)/x. Blue: its integral from 0 to m. Red: the integral of the absolute value.</div></div>`;
+}
+```
+:::
+
+The positive and negative parts of $\frac{\sin x}{x}$ cancel each other. The value of the integral from $0$ to $+\infty$ is $\frac\pi2$, but the proof needs other tools.
+
+## In R
+
+```{r}
+#| label: gauss
+integrate(function(x) exp(-x^2), 1, Inf)$value
+exp(-1)
+```
+
+The integral of $e^{-x^2}$ is indeed smaller than the bound $\frac1e$.
+
+```{r}
+#| label: growth
+partial <- function(f, m) integrate(f, 1, m, subdivisions = 1000)$value
+m <- c(10, 100, 1000, 10000)
+data.frame(m,
+  cube   = sapply(m, function(v) partial(function(x) 1 / sqrt(1 + x^3), v)),
+  linear = sapply(m, function(v) partial(function(x) 1 / sqrt(1 + x), v)))
+```
+
+The `cube` column ($\frac{1}{\sqrt{1+x^3}}$) settles down and `linear` ($\frac{1}{\sqrt{1+x}}$) keeps growing, as the tests showed.
+
+## Summary
+
+- For positive functions: below a convergent integral we have convergence, above a divergent one we have divergence.
+- In the limit test we compare with the $\frac{1}{x^p}$ that behaves in the same way at infinity.
+- If $f$ changes sign, we look at $|f|$ first.
+- An integral can converge without converging absolutely, as with $\frac{\sin x}{x}$.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "If 0 ≤ f ≤ g and the integral of g diverges, then the integral of f:", opts: ["diverges", "converges", "may converge or diverge"], ans: 2,
+     why: "f may be much smaller. Here the comparison gives no answer."},
+    {q: "Which function do we compare 1/√(1 + x³) with at +∞?", opts: ["1/x^(3/2)", "1/x³", "1/x"], ans: 0,
+     why: "For large x we have √(1 + x³) ≈ x^(3/2). Here p = 3/2 > 1, so it converges."},
+    {q: "If f(x) → 1 as x → +∞, the integral of f up to +∞:", opts: ["is 1", "diverges", "converges"], ans: 1,
+     why: "From some point on f(x) > 1/2, so the area grows without bound."},
+    {q: "If the integral of f converges, then the integral of |f|:", opts: ["always converges", "may diverge", "always diverges"], ans: 1,
+     why: "Example: (sin x)/x. The converse always holds."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Show that $\displaystyle\int_1^{+\infty}\frac{dx}{x^3(1+x^2)}$ converges and is less than $\frac12$.
+
+**3.** Does $\displaystyle\int_0^1\frac{e^{-1/x}}{\sqrt[5]{x}}\,dx$ converge?
+
+**4.** Show that $\displaystyle\int_0^{+\infty}\frac{1-\cos x}{x^2}\,dx = \int_0^{+\infty}\frac{\sin x}{x}\,dx$.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. For $x \ge 1$ we have $\frac{1}{x^3(1+x^2)} < \frac{1}{x^3}$ and $\int_1^{+\infty}\frac{dx}{x^3} = \frac12$. By the comparison test it converges and is less than $\frac12$.
+3. It converges. For $0 < x \le 1$ we have $0 < e^{-1/x} < 1$, so the function is smaller than $\frac{1}{x^{1/5}}$. Here $p = \frac15 < 1$ and the singularity is at $0$, so $\int_0^1\frac{dx}{x^{1/5}}$ converges.
+4. Integrate by parts with $\frac{1}{x^2} = \left(-\frac1x\right)'$:
+$$\int_\varepsilon^m\frac{1-\cos x}{x^2}\,dx = \left[-\frac{1-\cos x}{x}\right]_\varepsilon^m + \int_\varepsilon^m\frac{\sin x}{x}\,dx .$$
+As $m \to +\infty$ the bracket tends to $0$, because the numerator is bounded. As $\varepsilon \to 0^+$ it also tends to $0$, by L’Hôpital’s rule. What remains is the second integral, which converges.
+:::
+
+---
+
+**Next post:** *The Gamma function.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
