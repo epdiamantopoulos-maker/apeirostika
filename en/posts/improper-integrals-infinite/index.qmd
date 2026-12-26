@@ -1,0 +1,250 @@
+---
+title: "Improper integrals over infinite intervals"
+description: "A region of infinite length can have finite area. We define the integral up to infinity through a limit and see when it converges."
+date: 2027-04-07
+image: thumbnail.png
+categories: [Improper integral, R, Interactive]
+keywords: [improper integral, integral to infinity, convergence of an integral, divergence, integral of 1/xᵖ, Cauchy principal value]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+The definite integral we know needs an interval $[c, d]$ with finite endpoints. So what does the area under $\frac{1}{x^2}$ from $1$ to infinity mean? The region never ends, and yet its area is exactly $1$.
+
+## The definition
+
+We stop at some $m$, compute, and then let $m$ grow. For $f$ continuous on $[c, +\infty)$ we define
+
+$$
+\int_c^{+\infty} f(x)\,dx = \lim_{m\to+\infty}\int_c^m f(x)\,dx .
+$$
+
+If the limit is a real number, the integral **converges**. If it is $\pm\infty$ or [does not exist](../limits-existence/index.qmd), the integral **diverges**. In the same way we define $\int_{-\infty}^c f(x)\,dx = \lim_{m\to-\infty}\int_m^c f(x)\,dx$.
+
+Two examples that converge:
+
+$$
+\begin{aligned}
+\int_0^{+\infty}\frac{dx}{1+x^2} &= \lim_{m\to+\infty}\arctan m = \frac\pi2 , \\
+\int_0^{+\infty} e^{-x}\,dx &= \lim_{m\to+\infty}\left(1 - e^{-m}\right) = 1 .
+\end{aligned}
+$$
+
+## The integral of $\frac{1}{x^p}$
+
+For $p \ne 1$
+
+$$
+\int_1^m \frac{dx}{x^p} = \frac{m^{1-p} - 1}{1-p} .
+$$
+
+If $p > 1$, then $m^{1-p} \to 0$. If $p < 1$, then $m^{1-p} \to +\infty$. For $p = 1$ the integral is $\ln m \to +\infty$. So
+
+$$
+\int_1^{+\infty}\frac{dx}{x^p} =
+\begin{cases}
+\dfrac{1}{p-1}, & p > 1 \\[2mm]
++\infty, & p \le 1 .
+\end{cases}
+$$
+
+The functions $\frac1x$ and $\frac{1}{x^2}$ look very similar and both tend to $0$. But the first has infinite area, because it does not decrease fast enough.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: let m grow
+:::
+
+```{ojs}
+//| echo: false
+// κάθε περίπτωση: κάτω άκρο, f, F(m) = ολοκλήρωμα από το κάτω άκρο ως το m, όριο, συμπέρασμα (1 συγκλίνει, 0 άπειρο, 2 δεν υπάρχει)
+cases1 = [
+  {name: "1/x², x ≥ 1", c: 1, f: x => 1 / x / x, F: m => 1 - 1 / m, L: "1", v: 1},
+  {name: "1/x, x ≥ 1", c: 1, f: x => 1 / x, F: m => Math.log(m), L: "+∞", v: 0},
+  {name: "1/√x, x ≥ 1", c: 1, f: x => 1 / Math.sqrt(x), F: m => 2 * Math.sqrt(m) - 2, L: "+∞", v: 0},
+  {name: "1/(1 + x²), x ≥ 0", c: 0, f: x => 1 / (1 + x * x), F: m => Math.atan(m), L: "π/2 ≈ " + num(Math.PI / 2, 4), v: 1},
+  {name: "e⁻ˣ, x ≥ 0", c: 0, f: x => Math.exp(-x), F: m => 1 - Math.exp(-m), L: "1", v: 1},
+  {name: "e⁻ˣ cos x, x ≥ 0", c: 0, f: x => Math.exp(-x) * Math.cos(x), F: m => (1 + Math.exp(-m) * (Math.sin(m) - Math.cos(m))) / 2, L: "1/2", v: 1},
+  {name: "sin x, x ≥ 0", c: 0, f: x => Math.sin(x), F: m => 1 - Math.cos(m), L: "does not exist", v: 2}
+]
+viewof c1 = Inputs.select(d3.range(cases1.length), {label: "f(x)", format: i => cases1[i].name})
+viewof m1 = Inputs.range([1.5, 30], {step: 0.5, value: 6, label: "upper limit m"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases1[c1], m = m1, W = 440, H = 150, X = d3.scaleLinear([0, 30], [4, W - 4]);
+  const xs = d3.range(0, 601).map(i => c.c + (30 - c.c) * i / 600), g = d3.create("svg").attr("viewBox", `0 0 ${W} ${2 * H + 34}`).style("width", "100%").style("max-width", W + "px");
+  const part = (f, y0, col, fill, title) => {
+    const Y = d3.scaleLinear([Math.min(0, d3.min(xs, f)), d3.max(xs, f) * 1.05], [y0 + H - 4, y0 + 20]), line = d3.line().x(x => X(x)).y(x => Y(f(x))), sub = xs.filter(x => x <= m).concat([m]);
+    if (fill) g.append("path").attr("d", d3.area().x(x => X(x)).y0(Y(0)).y1(x => Y(f(x)))(sub)).attr("fill", "#9ecae1");
+    g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#999");
+    g.append("path").attr("d", line(fill ? xs : sub)).attr("fill", "none").attr("stroke", col).attr("stroke-width", 2.4);
+    g.append("text").attr("x", W - 6).attr("y", y0 + 14).attr("text-anchor", "end").attr("font-size", 13).attr("fill", col).text(title);
+    if (!fill) g.append("circle").attr("cx", X(m)).attr("cy", Y(f(m))).attr("r", 5).attr("fill", col);
+  };
+  part(c.f, 0, "#33415c", true, "f(x)"); part(c.F, H + 30, "#c0702a", false, "integral up to m");
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>m</td><td>integral up to m</td></tr>` + [m, 100, 10000, 1000000].map((v, i) => `<tr><td>${i === 0 ? "<b>" + num(v, 1) + "</b>" : num(v, 0)}</td><td>${num(c.F(v), 6)}</td></tr>`).join("") + `<tr><td>m → +∞</td><td><b>${c.L}</b></td></tr>`;
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = c.v === 1 ? '<span class="ix-ok">✓ Converges: the limit is a real number.</span>' : c.v === 0 ? '<span class="ix-no">✗ Diverges: the integral exceeds every number.</span>' : '<span class="ix-no">✗ Diverges: the values keep moving between 0 and 2.</span>';
+  return html`<div>${g.node()}${tb}${n}</div>`;
+}
+```
+:::
+
+With $\sin x$ a third thing happens. The integral $\int_0^m \sin x\,dx = 1 - \cos m$ neither approaches a number nor becomes infinite. It simply has no limit.
+
+## With integration by parts
+
+The methods we know are applied before taking the limit. By [integration by parts](../integration-by-parts/index.qmd)
+
+$$
+\int_1^m x e^{-x}\,dx = \left[-(x+1)e^{-x}\right]_1^m = \frac2e - \frac{m+1}{e^m} .
+$$
+
+By [L’Hôpital’s rule](../lhopital-change-of-variable/index.qmd) $\frac{m+1}{e^m} \to 0$, so $\int_1^{+\infty} x e^{-x}\,dx = \frac2e$.
+
+## From $-\infty$ to $+\infty$
+
+We split at a point $c$, any point we like:
+
+$$
+\int_{-\infty}^{+\infty} f(x)\,dx = \int_{-\infty}^{c} f(x)\,dx + \int_{c}^{+\infty} f(x)\,dx .
+$$
+
+The integral converges only when **both** parts converge. For example
+
+$$
+\int_{-\infty}^{+\infty}\frac{dx}{x^2+25} = \left[\frac15\arctan\frac x5\right]_{-\infty}^{+\infty} = \frac\pi5 ,
+$$
+
+where the bracket stands for the difference of the two limits.
+
+**The symmetry trap.** For every $m$ we have $\int_{-m}^{m} x\,dx = 0$. But $\int_{-\infty}^{+\infty} x\,dx$ diverges, because $\int_0^{+\infty} x\,dx = +\infty$. The limit $\lim_{m\to+\infty}\int_{-m}^{m} f(x)\,dx$ is called the *Cauchy principal value*, and it may exist even when the integral diverges.
+
+If the two endpoints do not move away at the same rate, the result may change:
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: from −m to k·m
+:::
+
+```{ojs}
+//| echo: false
+// F(m, k) = ολοκλήρωμα από −m ως k·m, L(k) = το όριο για m → +∞
+cases2 = [
+  {name: "x/(1 + x²)", F: (m, k) => 0.5 * Math.log((1 + k * k * m * m) / (1 + m * m)), L: k => num(Math.log(k), 5), ok: false},
+  {name: "x", F: (m, k) => (k * k - 1) * m * m / 2, L: k => k === 1 ? num(0, 5) : "+∞", ok: false},
+  {name: "x·e^(−x²)", F: (m, k) => 0.5 * (Math.exp(-m * m) - Math.exp(-k * k * m * m)), L: k => num(0, 5), ok: true},
+  {name: "1/(1 + x²)", F: (m, k) => Math.atan(k * m) + Math.atan(m), L: k => num(Math.PI, 5), ok: true}
+]
+viewof c2 = Inputs.select(d3.range(cases2.length), {label: "f(x)", format: i => cases2[i].name})
+viewof k2 = Inputs.range([1, 4], {step: 0.5, value: 1, label: "k"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases2[c2], k = k2, tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>from</td><td>to</td><td>integral</td></tr>` + [1, 10, 100, 1000].map(m => `<tr><td>−${num(m, 0)}</td><td>${num(k * m, k % 1 && m === 1 ? 1 : 0)}</td><td>${num(c.F(m, k), 5)}</td></tr>`).join("") + `<tr><td colspan="2">m → +∞</td><td><b>${c.L(k)}</b></td></tr>`;
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = c.ok ? '<span class="ix-ok">✓ The limit is the same for every k.</span>' : '<span class="ix-no">✗ The limit changes with k, so the integral diverges.</span>';
+  return html`<div>${tb}${n}</div>`;
+}
+```
+:::
+
+Symmetry is allowed once we have shown that the integral converges. The function $xe^{-x^2}$ is odd and $\int_0^{+\infty} xe^{-x^2}\,dx = \frac12$, so $\int_{-\infty}^{+\infty} xe^{-x^2}\,dx = 0$.
+
+## In R
+
+The function `integrate` accepts `Inf` as an endpoint:
+
+```{r}
+#| label: converge
+integrate(function(x) 1 / (1 + x^2), 0, Inf)
+integrate(function(x) exp(-x) * cos(x), 0, Inf)
+```
+
+When in doubt, however, we look at how the integral grows with $m$:
+
+```{r}
+#| label: diverge
+m <- 10^(1:6)
+data.frame(m, inv_x = log(m), inv_x2 = 1 - 1 / m)
+```
+
+Up to one million, $\frac1x$ has collected an area of only $13.8$. The divergence is so slow that the numbers do not reveal it. The formula $\ln m$ does.
+
+## Summary
+
+- The integral up to $+\infty$ is the limit of $\int_c^m f(x)\,dx$ as $m \to +\infty$.
+- $\int_1^{+\infty}\frac{dx}{x^p}$ converges only for $p > 1$.
+- $f(x) \to 0$ is not enough for the integral to converge.
+- On $(-\infty, +\infty)$ the two parts must converge separately.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "For which p does the integral of 1/xᵖ from 1 to +∞ converge?", opts: ["p > 0", "p ≥ 1", "p > 1"], ans: 2,
+     why: "For p = 1 we get ln m → +∞. We need p > 1."},
+    {q: "If f(x) → 0 as x → +∞, its integral up to +∞:", opts: ["always converges", "may diverge", "is 0"], ans: 1,
+     why: "Example: 1/x → 0, but its integral from 1 is +∞."},
+    {q: "What is the integral of sin x from 0 to +∞?", opts: ["It does not exist", "0", "+∞"], ans: 0,
+     why: "It is 1 − cos m, which has no limit as m → +∞."},
+    {q: "What is the integral of x from −∞ to +∞?", opts: ["0, by symmetry", "It diverges", "+∞"], ans: 1,
+     why: "The two parts are −∞ and +∞. Symmetry is not enough."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Compute $\displaystyle\int_2^{+\infty}\frac{dx}{x\ln^2 x}$.
+
+**3.** Does $\displaystyle\int_1^{+\infty}\frac{\ln x}{x}\,dx$ converge?
+
+**4.** Compute $\displaystyle\int_{-\infty}^{0} e^x\,dx$. Does $\displaystyle\int_{-\infty}^{+\infty} e^x\,dx$ converge?
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. With $u = \ln x$ we get $\int_2^m \frac{dx}{x\ln^2 x} = \left[-\frac{1}{\ln x}\right]_2^m = \frac{1}{\ln 2} - \frac{1}{\ln m} \to \frac{1}{\ln 2}$.
+3. We have $\int_1^m \frac{\ln x}{x}\,dx = \frac{\ln^2 m}{2} \to +\infty$. It diverges.
+4. We have $\int_m^0 e^x\,dx = 1 - e^m \to 1$ as $m \to -\infty$. The second integral diverges, because $\int_0^m e^x\,dx = e^m - 1 \to +\infty$ as $m \to +\infty$.
+:::
+
+---
+
+**Next post:** *Singularities, and the trap of ∫1/x² on [−1, 1].*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
