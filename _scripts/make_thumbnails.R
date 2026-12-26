@@ -298,6 +298,19 @@ thumbs[["improper-integrals-infinite"]] <- function() {
   text(4.2, 0.62, expression(integral(frac(dx, x^2), 1, infinity) == 1), cex = 4, col = ink)
 }
 
+thumbs[["improper-integrals-singular"]] <- function() {
+  # 1/x^2 στο [-1, 1]: θετική, με ανωμαλία στο 0
+  plot.new(); plot.window(c(-1.08, 1.08), c(-0.6, 13))
+  x <- seq(0.28, 1, length.out = 300)
+  for (s in c(-1, 1)) {
+    polygon(s * c(0.28, x, 1), c(0, 1 / x^2, 0), col = a(col["blue"], 0.45), border = NA)
+    lines(s * x, 1 / x^2, col = ink, lwd = 13)
+  }
+  abline(h = 0, col = "grey50", lwd = 5)
+  segments(0, 0, 0, 13, col = col["red"], lwd = 8, lty = 2)
+  text(0.68, 9.5, "-2 ?", cex = 6, font = 2, col = col["red"])
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
