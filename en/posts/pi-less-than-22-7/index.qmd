@@ -1,0 +1,219 @@
+---
+title: "An integral that shows π < 22/7"
+description: "22/7 is not π, and a one-line integral proves it without a single decimal digit. The same integral also tells us how close the two numbers are."
+date: 2027-03-26
+image: thumbnail.png
+categories: [Definite integral, R, Interactive]
+keywords: [pi and 22/7, proof that 22/7 exceeds pi, approximation of pi, definite integral, polynomial division, arctan]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+The fraction $\frac{22}{7}$ is the best-known approximation of $\pi$. But is it larger or smaller? A pocket calculator settles the question, but then we are trusting the digits we see. Here we will **prove** it with an integral:
+
+$$
+\int_0^1 \frac{x^4(1-x)^4}{1+x^2}\,dx = \frac{22}{7} - \pi .
+$$
+
+## Why the equality is enough
+
+On $(0, 1)$ the numerator $x^4(1-x)^4$ and the denominator $1 + x^2$ are positive. The function is continuous and positive, so its integral is a positive number. If the equality holds, then $\frac{22}{7} - \pi > 0$, that is $\pi < \frac{22}{7}$.
+
+## The computation
+
+The numerator has degree $8$ and the denominator $2$, so we start with a division, as with [partial fractions](../partial-fractions/index.qmd). By the [binomial theorem](../binomial-theorem-induction/index.qmd)
+
+$$
+x^4(1-x)^4 = x^8 - 4x^7 + 6x^6 - 4x^5 + x^4 ,
+$$
+
+and dividing by $x^2+1$ gives
+
+$$
+\begin{aligned}
+\frac{x^4(1-x)^4}{1+x^2} = {}&x^6 - 4x^5 + 5x^4 \\
+&- 4x^2 + 4 - \frac{4}{1+x^2} .
+\end{aligned}
+$$
+
+The remainder $-4$ can also be found without dividing. Replace $x^2$ by $-1$ everywhere: then $x^4 = 1$, $(1-x)^2 = 1 - 2x + x^2 = -2x$ and $(1-x)^4 = 4x^2 = -4$.
+
+Integrate each term from $0$ to $1$. For the last one, $\int_0^1 \frac{4}{1+x^2}\,dx = 4\arctan 1 = \pi$. So
+
+$$
+\begin{aligned}
+\int_0^1 \frac{x^4(1-x)^4}{1+x^2}\,dx &= \frac17 - \frac46 + \frac55 - \frac43 + 4 - \pi \\
+&= \frac{22}{7} - \pi . \qquad \blacksquare
+\end{aligned}
+$$
+
+This integral was published by [D. P. Dalzell in 1944](https://en.wikipedia.org/wiki/Proof_that_22/7_exceeds_%CF%80). Archimedes had proved the inequality in a different way.
+
+## How close are they?
+
+On $[0, 1]$ we have $1 \le 1 + x^2 \le 2$. So our function lies between half of $x^4(1-x)^4$ and the whole of it. We know that $\int_0^1 x^4(1-x)^4\,dx = \frac{1}{630}$, hence
+
+$$
+\frac{1}{1260} < \frac{22}{7} - \pi < \frac{1}{630} .
+$$
+
+Solving for $\pi$ gives $3.1412 < \pi < 3.1421$. Two simple inequalities have secured the digits $3.14$.
+
+If we split $[0, 1]$ into pieces and bound $1 + x^2$ on each one separately, the bounds move closer together:
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: tighten the bounds for π
+:::
+
+```{ojs}
+//| echo: false
+viewof n1 = Inputs.range([1, 16], {step: 1, value: 1, label: "pieces n"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const n = n1, p = x => x ** 4 * (1 - x) ** 4, f = x => p(x) / (1 + x * x);
+  // ακριβές ολοκλήρωμα του x⁴(1−x)⁴ = x⁴ − 4x⁵ + 6x⁶ − 4x⁷ + x⁸
+  const G = x => x ** 5 / 5 - 2 * x ** 6 / 3 + 6 * x ** 7 / 7 - x ** 8 / 2 + x ** 9 / 9, ks = d3.range(n), l = k => k / n, r = k => (k + 1) / n;
+  const lo = d3.sum(ks, k => (G(r(k)) - G(l(k))) / (1 + r(k) ** 2)), hi = d3.sum(ks, k => (G(r(k)) - G(l(k))) / (1 + l(k) ** 2));
+  const W = 440, H = 230, X = d3.scaleLinear([-0.02, 1.02], [0, W]), Y = d3.scaleLinear([-0.0001, 0.0041], [H, 0]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  const seg = (k, c) => d3.range(0, 41).map(i => { const x = l(k) + (r(k) - l(k)) * i / 40; return [x, p(x) * c]; });
+  ks.forEach(k => {
+    const a = seg(k, 1 / (1 + l(k) ** 2)), b = seg(k, 1 / (1 + r(k) ** 2));
+    g.append("path").attr("d", d3.area().x(q => X(q[0])).y0((q, i) => Y(b[i][1])).y1(q => Y(q[1]))(a)).attr("fill", "#f28e2b").attr("opacity", 0.5);
+    g.append("path").attr("d", d3.area().x(q => X(q[0])).y0(Y(0)).y1(q => Y(q[1]))(b)).attr("fill", "#9ecae1");
+  });
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+  g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(f(x)))(d3.range(0, 1.0001, 0.005))).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.8);
+  const A = 22 / 7 - hi, B = 22 / 7 - lo, tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><b style="color:#4e79a7">lower bound</b></td><td>${num(lo, 7)}</td></tr><tr><td><b style="color:#c0702a">upper bound</b></td><td>${num(hi, 7)}</td></tr><tr><td>so</td><td><b>${num(A, 6)} &lt; π &lt; ${num(B, 6)}</b></td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">The dark curve is our function. The orange part is the gap between the two bounds.</div></div>`;
+}
+```
+:::
+
+## Larger exponents
+
+What if we replace $4$ by $8$, $12$, in general $4n$? The same substitution $x^2 = -1$ gives the remainder $(-4)^n$, so the integral is a rational number plus $(-4)^n\,\frac\pi4$. Each $n$ gives a new fraction for $\pi$, sometimes slightly larger and sometimes slightly smaller.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: from 22/7 to better fractions
+:::
+
+```{ojs}
+//| echo: false
+// ∫ x⁴ⁿ(1−x)⁴ⁿ/(1+x²) dx = Q + (−4)ⁿ π/4, με ακριβείς ακέραιους (BigInt)
+piFrac = n => {
+  const gcd = (a, b) => { a = a < 0n ? -a : a; while (b) [a, b] = [b, a % b]; return a; }, a = 4 * n, p = Array(2 * a + 1).fill(0n);
+  let c = 1n; for (let j = 0; j <= a; j++) { p[a + j] = j % 2 ? -c : c; c = c * BigInt(a - j) / BigInt(j + 1); }
+  let N = 0n, D = 1n; for (let d = 2 * a; d >= 2; d--) { p[d - 2] -= p[d]; const m = BigInt(d - 1); N = N * m + p[d] * D; D *= m; const g = gcd(N, D < 0n ? -D : D); N /= g; D /= g; }
+  N *= -4n; D *= p[0]; if (D < 0n) { N = -N; D = -D; } const g = gcd(N, D); return [N / g, D / g];
+}
+viewof n2 = Inputs.range([1, 5], {step: 1, value: 1, label: "exponent n"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const PI = "31415926535897932384626433832795028841971", tb = html`<table class="ix-tbl"></table>`;
+  const rows = d3.range(1, n2 + 1).map(n => { const [a, b] = piFrac(n), t = String(a * 10n ** 40n / b), big = BigInt(t) > BigInt(PI); let k = 0; while (t[k] === PI[k]) k++;
+    const dec = t[0] + "." + t.slice(1, k) + `<span style="color:#c62828">${t.slice(k, k + 2)}</span>`; return `<tr><td>${n}</td><td style="word-break:break-all">${a}/${b}</td><td style="word-break:break-all">${dec}…</td><td>${big ? "π &lt;" : "π &gt;"}</td><td>${k - 1}</td></tr>`; });
+  tb.innerHTML = `<tr><td>n</td><td>fraction</td><td>value</td><td>bound</td><td>correct decimals</td></tr>` + rows.join("");
+  return html`<div>${tb}<div class="ix-note">π = 3.14159265358979323846…</div></div>`;
+}
+```
+:::
+
+The error is the integral divided by $4^{n-1}$. Since $x(1-x) \le \frac14$, the integral itself becomes small very quickly too.
+
+## In R
+
+```{r}
+#| label: check
+f <- function(x) x^4 * (1 - x)^4 / (1 + x^2)
+c(integral = integrate(f, 0, 1)$value, difference = 22 / 7 - pi)
+c(lower = 22 / 7 - 1 / 630, pi = pi, upper = 22 / 7 - 1 / 1260)
+```
+
+The numbers confirm the computation, but they do not replace it. The proof rests only on the sign of the function.
+
+## Summary
+
+- $\int_0^1 \frac{x^4(1-x)^4}{1+x^2}\,dx$ is positive and equal to $\frac{22}{7} - \pi$, so $\pi < \frac{22}{7}$.
+- The $\pi$ comes from $\int_0^1 \frac{4}{1+x^2}\,dx = 4\arctan 1$.
+- Bounding the function bounds the integral. This tells us how far apart the two numbers are.
+- The same idea gives inequalities for other numbers, such as $\ln 2$.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Why is the integral of x⁴(1 − x)⁴/(1 + x²) from 0 to 1 positive?", opts: ["The function is positive on (0, 1)", "22/7 is greater than 3", "π is irrational"], ans: 0,
+     why: "A continuous function that is positive inside the interval has a positive integral."},
+    {q: "What is the value of this integral?", opts: ["π − 22/7", "22/7 − π", "22/7 + π"], ans: 1,
+     why: "The polynomial gives 22/7 and the term −4/(1 + x²) gives −π."},
+    {q: "What is the integral of 4/(1 + x²) from 0 to 1?", opts: ["4", "π/4", "π"], ans: 2,
+     why: "4 arctan 1 = 4 · π/4 = π."},
+    {q: "The integral is less than 1/630. What do we conclude?", opts: ["π < 22/7 − 1/630", "π > 22/7 − 1/630", "π = 22/7 − 1/630"], ans: 1,
+     why: "22/7 − π < 1/630, so π > 22/7 − 1/630 ≈ 3.1413."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Show that $\pi > \dfrac{47}{15}$, using the same integral.
+
+**3.** Compute $\displaystyle\int_0^1 \frac{2x(1-x)^2}{1+x^2}\,dx$. Which inequality for $\pi$ follows?
+
+**4.** Compute $\displaystyle\int_0^1 \frac{x^2(1-x)^2}{1+x^2}\,dx$ and find bounds for $\ln 2$.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. We have $\frac{22}{7} - \frac{47}{15} = \frac{330-329}{105} = \frac{1}{105}$. The integral is less than $\frac{1}{630}$, hence less than $\frac{1}{105}$. So $\frac{22}{7} - \pi < \frac{22}{7} - \frac{47}{15}$, that is $\pi > \frac{47}{15}$.
+3. We have $2x(1-x)^2 = (x^2+1)(2x-4) + 4$, so
+$$\int_0^1 \left(2x - 4 + \frac{4}{1+x^2}\right)dx = 1 - 4 + \pi = \pi - 3 .$$
+The function is positive on $(0, 1)$, hence $\pi > 3$.
+4. We have $x^2(1-x)^2 = (x^2+1)(x^2-2x) + 2x$, so
+$$\int_0^1 \left(x^2 - 2x + \frac{2x}{1+x^2}\right)dx = \frac13 - 1 + \ln 2 = \ln 2 - \frac23 .$$
+The integral is positive and less than $\int_0^1 x^2(1-x)^2\,dx = \frac{1}{30}$. So $\frac23 < \ln 2 < \frac{7}{10}$.
+:::
+
+---
+
+**Next post:** *Limits: when they exist and when they do not.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
