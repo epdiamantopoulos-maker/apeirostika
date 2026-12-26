@@ -1,0 +1,268 @@
+---
+title: "Reduction formulas: from ∫lnⁿx to ∫sinⁿx"
+description: "How an integral with exponent n goes down step by step to a known one: the formulas for lnⁿx and sinⁿx, the Wallis product for π, and a trap in R."
+date: 2027-03-19
+image: thumbnail.png
+categories: [Definite integral, R, Interactive]
+keywords: [reduction formula, recursive integral, integral of lnⁿx, integral of sinⁿx, Wallis product, integration by parts]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+For $\int \ln^2 x\,dx$ we integrate by parts twice, for $\int \ln^{10} x\,dx$ ten times. But the ten computations are the same computation with a different exponent. We do it once, for a general $n$, and obtain a **reduction formula**: a relation between the integral and the same integral with a smaller exponent.
+
+## Powers of ln x
+
+Let $I_n = \int \ln^n x\,dx$, with $n \ge 1$. Use [integration by parts](../integration-by-parts/index.qmd) with $g'(x) = 1$, that is $g(x) = x$:
+
+$$
+\begin{aligned}
+I_n &= x\ln^n x - \int x\cdot n\ln^{n-1}x\cdot\frac1x\,dx \\
+&= x\ln^n x - n\,I_{n-1} .
+\end{aligned}
+$$
+
+The $x$ cancels with $\frac1x$ and the exponent drops by one. On the interval $[1, e]$ the first term gives $e\cdot 1 - 1\cdot 0 = e$, so for the definite integrals
+
+$$
+I_n = \int_1^e \ln^n x\,dx = e - n\,I_{n-1}, \qquad I_0 = e - 1 .
+$$
+
+Start from $I_0$ and go up:
+
+$$
+I_1 = 1, \qquad I_2 = e - 2, \qquad I_3 = 6 - 2e .
+$$
+
+## Powers of sin x
+
+Let $J_n = \int_0^{\pi/2} \sin^n x\,dx$, with $n \ge 2$. Split off one factor, $\sin^n x = \sin^{n-1}x\cdot\sin x$, and integrate $\sin x$. The term $-\sin^{n-1}x\cos x$ vanishes at both limits, so
+
+$$
+\begin{aligned}
+J_n &= (n-1)\int_0^{\pi/2} \sin^{n-2}x\,\cos^2 x\,dx \\
+&= (n-1)\int_0^{\pi/2} \sin^{n-2}x\,(1-\sin^2 x)\,dx \\
+&= (n-1)\,J_{n-2} - (n-1)\,J_n .
+\end{aligned}
+$$
+
+$J_n$ appears on both sides. Solve for it:
+
+$$
+J_n = \frac{n-1}{n}\,J_{n-2}, \qquad J_0 = \frac\pi2, \qquad J_1 = 1 .
+$$
+
+Here we go down in **steps of two**, so two starting values are needed. Even exponents end at $J_0$ and odd ones at $J_1$:
+
+$$
+J_6 = \frac56\cdot\frac34\cdot\frac12\cdot\frac\pi2 = \frac{5\pi}{32}, \qquad J_5 = \frac45\cdot\frac23 = \frac{8}{15} .
+$$
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: go down the ladder
+:::
+
+```{ojs}
+//| echo: false
+// ακριβείς τιμές: lnⁿ → [p, q] με Iₙ = p·e + q, sinⁿ → [a, b] με Jₙ = (a/b)·(π/2 ή 1)
+lnRows = n => { let r = [[1, -1]]; for (let k = 1; k <= n; k++) { const [p, q] = r[k - 1]; r.push([1 - k * p, -k * q]); } return r; }
+sinRows = n => { const g = (a, b) => b ? g(b, a % b) : a, r = [[1, 1], [1, 1]]; for (let k = 2; k <= n; k++) { const a = r[k - 2][0] * (k - 1), b = r[k - 2][1] * k, d = g(a, b); r.push([a / d, b / d]); } return r; }
+viewof t1 = Inputs.radio([0, 1], {label: "function", value: 1, format: i => ["lnⁿx, [1, e]", "sinⁿx, [0, π/2]"][i]})
+viewof n1 = Inputs.range([0, 10], {step: 1, value: 6, label: "n"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const n = n1, ln = t1 === 0, a = ln ? 1 : 0, b = ln ? Math.E : Math.PI / 2, f = k => x => (ln ? Math.log(x) : Math.sin(x)) ** k, step = ln ? 1 : 2;
+  const chain = []; for (let k = n; k >= 0; k -= step) chain.push(k);
+  const W = 380, H = 210, X = d3.scaleLinear([a - 0.04 * (b - a), b + 0.04 * (b - a)], [0, W]), Y = d3.scaleLinear([-0.04, 1.1], [H, 0]), xs = d3.range(0, 201).map(i => a + (b - a) * i / 200);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("path").attr("d", d3.area().x(x => X(x)).y0(Y(0)).y1(x => Y(f(n)(x)))(xs)).attr("fill", "#4e79a7").attr("opacity", 0.4);
+  chain.slice(1).forEach(k => g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(f(k)(x)))(xs)).attr("fill", "none").attr("stroke", "#b5bfc2").attr("stroke-width", 1.8));
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+  g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(f(n)(x)))(xs)).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 3);
+  const L = lnRows(10), S = sinRows(10), sg = v => (v < 0 ? "− " : "+ ") + Math.abs(v), I = ln ? "I" : "J", sub = k => `${I}<sub>${k}</sub>`;
+  const ex = k => { if (!ln) { const [p, q] = S[k], e = k % 2 === 0; return e ? (p === 1 ? "" : p) + "π/" + 2 * q : (q === 1 ? "1" : p + "/" + q); }
+    const [p, q] = L[k]; if (p === 0) return String(q); const pe = (Math.abs(p) === 1 ? "" : Math.abs(p)) + "e"; return p > 0 ? `${pe} ${sg(q)}` : `${q} − ${pe}`; };
+  // τιμές από άθροισμα Riemann, ανεξάρτητα από τον τύπο
+  const val = k => { const N = 4000; let s = 0; for (let i = 0; i < N; i++) s += f(k)(a + (b - a) * (i + 0.5) / N); return s * (b - a) / N; };
+  const rule = k => k < step ? "starting value" : ln ? `e − ${k === 1 ? "" : k + " · "}${sub(k - 1)}` : `(${k - 1}/${k}) · ${sub(k - 2)}`;
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = chain.map((k, i) => `<tr><td>${i ? sub(k) : `<b>${sub(k)}</b>`}</td><td>${rule(k)}</td><td>${i ? ex(k) : `<b>${ex(k)}</b>`}</td><td>${num(val(k), 4)}</td></tr>`).join("");
+  return html`<div class="ix-row"><div style="flex:1 1 250px">${g.node()}<div class="ix-note">The power n and, in grey, the smaller powers we pass through.</div></div><div style="flex:1 1 260px">${tb}</div></div>`;
+}
+```
+:::
+
+The last column is computed with a Riemann sum, independently of the formula. The same values hold for $\int_0^{\pi/2}\cos^n x\,dx$, because the substitution $x = \frac\pi2 - t$ turns one into the other.
+
+Without limits, the term that vanished stays:
+
+$$
+\int \sin^n x\,dx = -\frac{\sin^{n-1}x\cos x}{n} + \frac{n-1}{n}\int \sin^{n-2}x\,dx .
+$$
+
+For small exponents the methods we saw in the post on [powers of sine and cosine](../trig-powers/index.qmd) are often quicker.
+
+## A product for π
+
+On $\left[0, \frac\pi2\right]$ we have $0 \le \sin x \le 1$, so the $J_n$ get smaller as the exponent grows: $J_{2m+1} \le J_{2m} \le J_{2m-1}$. Divide by $J_{2m+1}$ and use the reduction formula:
+
+$$
+1 \le \frac{J_{2m}}{J_{2m+1}} \le \frac{J_{2m-1}}{J_{2m+1}} = \frac{2m+1}{2m} \longrightarrow 1 .
+$$
+
+The numerator contains $\pi$ and the denominator does not. Writing out the two integrals gives the [Wallis product](https://en.wikipedia.org/wiki/Wallis_product):
+
+$$
+\frac\pi2 = \frac{2\cdot 2}{1\cdot 3}\cdot\frac{4\cdot 4}{3\cdot 5}\cdot\frac{6\cdot 6}{5\cdot 7}\cdots
+$$
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: how fast does it approach π?
+:::
+
+```{ojs}
+//| echo: false
+viewof m2 = Inputs.range([1, 60], {step: 1, value: 4, label: "pairs m"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const m = m2, W = 440, H = 220, X = d3.scaleLinear([0, 61], [34, W - 6]), Y = d3.scaleLinear([2.55, 3.3], [H - 8, 6]);
+  const P = [2]; for (let k = 1; k <= 60; k++) P.push(P[k - 1] * (2 * k / (2 * k - 1)) * (2 * k / (2 * k + 1)));
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  [2.6, 2.8, 3, 3.2].forEach(v => { g.append("line").attr("x1", 34).attr("x2", W).attr("y1", Y(v)).attr("y2", Y(v)).attr("stroke", "#e6eaeb"); g.append("text").attr("x", 28).attr("y", Y(v) + 5).attr("text-anchor", "end").attr("font-size", 14).attr("fill", "#666").text(num(v, 1)); });
+  g.append("line").attr("x1", 34).attr("x2", W).attr("y1", Y(Math.PI)).attr("y2", Y(Math.PI)).attr("stroke", "#c62828").attr("stroke-width", 2).attr("stroke-dasharray", "6,4");
+  g.append("text").attr("x", W - 8).attr("y", Y(Math.PI) - 7).attr("text-anchor", "end").attr("font-size", 17).attr("fill", "#c62828").text("π");
+  d3.range(1, 61).forEach(k => g.append("circle").attr("cx", X(k)).attr("cy", Y(P[k])).attr("r", k === m ? 6 : 2.6).attr("fill", k === m ? "#f28e2b" : k < m ? "#4e79a7" : "#c9d3d6"));
+  const fr = d3.range(1, Math.min(m, 3) + 1).map(k => `(${2 * k}·${2 * k})/(${2 * k - 1}·${2 * k + 1})`).join(" · ") + (m > 4 ? " · …" : "") + (m > 3 ? ` · (${2 * m}·${2 * m})/(${2 * m - 1}·${2 * m + 1})` : "");
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>product</td><td><b>${num(P[m], 5)}</b></td></tr><tr><td>π</td><td>${num(Math.PI, 5)}</td></tr><tr><td>ratio J<sub>${2 * m}</sub> / J<sub>${2 * m + 1}</sub></td><td>${num(Math.PI / P[m], 5)}</td></tr>`;
+  const nt = html`<div style="margin:6px 0"></div>`; nt.innerHTML = `2 · ${fr}`;
+  return html`<div>${g.node()}${nt}${tb}</div>`;
+}
+```
+:::
+
+The product is beautiful but slow: with $60$ pairs we have just one correct decimal of $\pi$.
+
+## In R: when a correct formula gives wrong numbers
+
+We apply $I_n = e - n\,I_{n-1}$ from $I_0$ up to $I_{20}$ and compare with `integrate`:
+
+```{r}
+#| label: forward
+exact <- function(n) {
+  integrate(function(x) log(x)^n, 1, exp(1), rel.tol = 1e-10)$value
+}
+up <- numeric(20)
+prev <- exp(1) - 1
+for (n in 1:20) { up[n] <- exp(1) - n * prev; prev <- up[n] }
+n <- c(5, 10, 15, 18, 20)
+data.frame(n, recursion = up[n], integral = sapply(n, exact))
+```
+
+The formula is correct, but the computer stores $e$ with about $16$ digits. The tiny error of the starting value is multiplied by $1$, then by $2$, by $3$ and so on. At step $n$ it has been multiplied by $n!$, and $20!$ is about $2.4\cdot 10^{18}$.
+
+The remedy is to go **backwards**. With $I_{k-1} = \frac{e - I_k}{k}$ the error is divided at every step. Start from $I_{40}$ with the rough value $0$:
+
+```{r}
+#| label: backward
+I <- 0
+for (k in 40:21) I <- (exp(1) - I) / k
+c(backward = I, integral = exact(20))
+```
+
+The formula $J_n = \frac{n-1}{n}J_{n-2}$ has no such problem, because we multiply by numbers smaller than $1$.
+
+## Summary
+
+- A reduction formula usually comes from one integration by parts for a general $n$.
+- It always needs starting values too: one if we go down by one, two if we go down by two.
+- $\int_1^e \ln^n x\,dx = e - n\,I_{n-1}$ and $\int_0^{\pi/2}\sin^n x\,dx = \frac{n-1}{n}\,J_{n-2}$.
+- On a computer, check whether the error grows or shrinks at each step.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "What is the integral of ln²x from 1 to e?", opts: ["e − 2", "2 − e", "e − 1"], ans: 0,
+     why: "I₂ = e − 2 · I₁ and I₁ = 1."},
+    {q: "What is the integral of sin⁴x from 0 to π/2?", opts: ["3/8", "8/15", "3π/16"], ans: 2,
+     why: "(3/4) · (1/2) · (π/2) = 3π/16."},
+    {q: "What is the integral of sin⁵x from 0 to π/2?", opts: ["8π/15", "8/15", "3/8"], ans: 1,
+     why: "(4/5) · (2/3) · 1 = 8/15. An odd exponent ends at J₁ = 1."},
+    {q: "Why does π appear only for even exponents?", opts: ["Because sin x is an odd function", "Because we go down in steps of two and reach J₀ = π/2", "Because the upper limit is π/2"], ans: 1,
+     why: "The upper limit is the same in both cases. What differs is the starting value: J₀ = π/2 or J₁ = 1."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Find the indefinite integral $\displaystyle\int \ln^3 x\,dx$ with the reduction formula.
+
+**3.** Let $T_n = \displaystyle\int_0^{\pi/4} \tan^n x\,dx$. Compute $T_n + T_{n-2}$ for $n \ge 2$ and find $T_4$.
+
+**4.** Show that $\displaystyle\int_1^e \ln^n x\,dx = \int_0^1 t^n e^t\,dt$ and that $I_n$ tends to $0$.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. Apply the formula three times:
+$$
+\begin{aligned}
+\int \ln^3 x\,dx &= x\ln^3 x - 3\int \ln^2 x\,dx \\
+&= x\ln^3 x - 3x\ln^2 x + 6x\ln x - 6x + c .
+\end{aligned}
+$$
+3. Take out the common factor and let $u = \tan x$, with $du = (1+\tan^2 x)\,dx$:
+$$
+\begin{aligned}
+T_n + T_{n-2} &= \int_0^{\pi/4} \tan^{n-2}x\,(1+\tan^2 x)\,dx \\
+&= \int_0^1 u^{n-2}\,du = \frac{1}{n-1} .
+\end{aligned}
+$$
+Here $T_0 = \frac\pi4$, $T_2 = 1 - \frac\pi4$, so $T_4 = \frac13 - T_2 = \dfrac\pi4 - \dfrac23$.
+4. Let $x = e^t$, so $dx = e^t\,dt$, $\ln x = t$, and the limits $1$, $e$ become $0$, $1$. On $[0, 1]$ we have $e^t \le e$, so
+$$0 \le I_n \le e\int_0^1 t^n\,dt = \frac{e}{n+1} \longrightarrow 0 .$$
+:::
+
+---
+
+**Next post:** *Factorials, Pascal’s triangle, the binomial theorem and induction.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

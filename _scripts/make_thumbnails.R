@@ -236,6 +236,17 @@ thumbs[["definite-integral-techniques"]] <- function() {
   z <- seq(-1.32, 1.32, length.out = 500); lines(z, g(z), col = ink, lwd = 13)
 }
 
+thumbs[["reduction-formulas"]] <- function() {
+  # οι δυνάμεις του sin x, από n = 6 ως n = 0
+  plot.new(); plot.window(c(-0.03, 1.6), c(-0.03, 1.08))
+  x <- seq(0, pi / 2, length.out = 400)
+  polygon(c(x, pi / 2), c(sin(x)^6, 0), col = a(col["blue"], 0.45), border = NA)
+  abline(h = 0, col = "grey50", lwd = 4)
+  cl <- c("green", "orange", "blue"); k <- c(1, 2, 4)
+  for (i in 1:3) lines(x, sin(x)^k[i], col = col[cl[i]], lwd = 9)
+  lines(x, sin(x)^6, col = ink, lwd = 13)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

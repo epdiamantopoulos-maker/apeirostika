@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:270px">Ένα ολοκλήρωμα<br>σαν σκάλα</div>
+  <div class="mid" id="p1" style="top:500px;white-space:nowrap">sin⁶<span class="m">x</span>, από 0 έως π/2</div>
+  <svg id="g" width="1080" height="440" style="position:absolute;left:0;top:600px"></svg>
+  <div class="mid" id="p2" style="top:1080px">Κάθε σκαλί κατεβάζει τον εκθέτη κατά 2.</div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" style="top:240px;white-space:nowrap"><span class="m">J</span><sub>n</sub> = (<span class="m">n</span> − 1)/<span class="m">n</span> · <span class="m">J</span><sub>n−2</sub></div>
+  <div id="st"></div>
+  <div class="big" id="q" style="top:1010px;white-space:nowrap;font-size:64px">5/6 · 3/4 · 1/2 · π/2 = <span class="blue">5π/32</span></div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Αναγωγικοί τύποι και το γινόμενο για το π:");
+const X = v => 100 + 510 * v, Y = v => 420 - 380 * v, P = k => { const p = []; for (let i = 0; i <= 120; i++) { const x = Math.PI / 2 * i / 120; p.push(X(x).toFixed(1) + "," + Y(Math.sin(x) ** k).toFixed(1)); } return p.join("L"); };
+const rows = [["6", "5/6 · J", "4", "#4e79a7"], ["4", "3/4 · J", "2", "#f28e2b"], ["2", "1/2 · J", "0", "#59a14f"], ["0", "π/2", "", "#c62828"]];
+$("st").innerHTML = rows.map((r, i) => `<div id="r${i}" style="position:absolute;left:${86 + i * 90}px;top:${390 + i * 140}px;width:470px;padding:20px 26px;border-radius:16px;background:${r[3]};color:#fff;font-size:56px;font-weight:700;white-space:nowrap">J<sub>${r[0]}</sub> = ${r[1]}<sub>${r[2]}</sub></div>`).join("");
+const scenes = [["s1", 0, 11.4], ["s2", 11.4, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  const k = t < 5 ? 6 : lerp(6, 0, Math.min(1, (t - 5) / 5)), near = 2 * Math.round(k / 2), kk = near + (k - near) * 0.25;
+  $("p1").style.opacity = fadeIn(t, 1.2);
+  $("g").innerHTML = `<path d="M${P(kk)}L${X(Math.PI / 2)},${Y(0)}L${X(0)},${Y(0)}Z" fill="#4e79a7" opacity="0.4"/>` + [6, 4, 2].map(q => `<path d="M${P(q)}" fill="none" stroke="#b9c8c6" stroke-width="5"/>`).join("") + `<path d="M${P(kk)}" fill="none" stroke="#17302e" stroke-width="10"/><line x1="80" x2="920" y1="${Y(0)}" y2="${Y(0)}" stroke="#7f9694" stroke-width="4"/>`;
+  $("p2").style.opacity = fadeIn(t, 4.6);
+  rows.forEach((r, i) => $("r" + i).style.opacity = fadeIn(t, 12.6 + i * 2)); $("q").style.opacity = fadeIn(t, 21.4);
+};
+render(0);
+</script>
+</body></html>
