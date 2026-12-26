@@ -214,6 +214,17 @@ thumbs[["first-fundamental-theorem"]] <- function() {
   segments(3.7, 0, 3.7, g(3.7), col = col["green"], lwd = 14)
 }
 
+thumbs[["second-fundamental-theorem"]] <- function() {
+  # τα σκαλιά της G αθροίζονται στη συνολική μεταβολή G(b) - G(a)
+  g <- function(x) 1.2 * x + (1 - cos(1.6 * x)) / 1.6
+  plot.new(); plot.window(c(-0.15, 4.75), c(-0.15, 5.1)); abline(h = 0, col = "grey50", lwd = 4)
+  k <- seq(0, 3.2, 0.8)
+  segments(k, g(k), k + 0.8, g(k), col = "grey70", lwd = 5)
+  segments(k + 0.8, g(k), k + 0.8, g(k + 0.8), col = col[c("blue", "orange", "blue", "orange", "blue")], lwd = 20, lend = 1)
+  x <- seq(0, 4, length.out = 400); lines(x, g(x), col = ink, lwd = 12)
+  segments(4.55, g(k), 4.55, g(k + 0.8), col = col[c("blue", "orange", "blue", "orange", "blue")], lwd = 34, lend = 1)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
