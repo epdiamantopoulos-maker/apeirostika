@@ -1,0 +1,233 @@
+---
+title: "Όρια: πότε υπάρχουν και πότε όχι"
+description: "Ένα όριο υπάρχει όταν όλοι οι δρόμοι προς το σημείο δίνουν την ίδια τιμή. Για να δείξουμε ότι δεν υπάρχει, αρκούν δύο δρόμοι με διαφορετικές τιμές."
+date: 2027-03-31
+image: thumbnail.png
+categories: [Βασικά εργαλεία, R, Διαδραστικό]
+keywords: [όριο συνάρτησης, πότε δεν υπάρχει το όριο, πλευρικά όρια, ορισμός ορίου με ε και δ, όριο με ακολουθίες, μηδενική επί φραγμένη]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Στα γενικευμένα ολοκληρώματα, που ακολουθούν, το τελευταίο βήμα είναι πάντα ένα όριο. Αν το όριο υπάρχει, το ολοκλήρωμα έχει τιμή· αν όχι, δεν έχει. Θυμόμαστε λοιπόν εδώ τι σημαίνει ότι ένα όριο υπάρχει και πώς αποδεικνύουμε ότι δεν υπάρχει.
+
+## Τι σημαίνει $\lim_{x\to x_0} f(x) = \ell$
+
+Οι τιμές $f(x)$ πλησιάζουν το $\ell$ όσο θέλουμε, αρκεί το $x$ να είναι αρκετά κοντά στο $x_0$. Με σύμβολα: για κάθε $\varepsilon > 0$ υπάρχει $\delta > 0$ ώστε, για κάθε $x$ του πεδίου ορισμού,
+
+$$
+0 < |x - x_0| < \delta \;\Rightarrow\; |f(x) - \ell| < \varepsilon .
+$$
+
+Το $0 < |x - x_0|$ λέει ότι το ίδιο το $x_0$ δεν μετράει. Η $f$ μπορεί να μην ορίζεται εκεί. Για παράδειγμα, η $\frac{x^2-1}{x-1}$ δεν ορίζεται στο $1$, αλλά για $x \ne 1$ ισούται με $x + 1$, άρα το όριό της στο $1$ είναι $2$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: δίνετε ε, υπάρχει δ;
+:::
+
+```{ojs}
+//| echo: false
+viewof f1 = Inputs.select(["(x² − 1)/(x − 1)", "x·sin(1/x)", "|x|/x", "sin(1/x)"], {label: "f(x)"})
+viewof e1 = Inputs.range([0.1, 0.9], {step: 0.05, value: 0.5, label: "ε"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const C = { "(x² − 1)/(x − 1)": [x => x + 1, 1, 2, true], "x·sin(1/x)": [x => x * Math.sin(1 / x), 0, 0, true], "|x|/x": [x => Math.sign(x), 0, 1, false], "sin(1/x)": [x => Math.sin(1 / x), 0, 0, false] };
+  const [f, x0, L, ok] = C[f1], e = e1, d = ok ? e : 0.3;
+  const W = 440, H = 270, X = d3.scaleLinear([x0 - 1.1, x0 + 1.1], [0, W]), Y = d3.scaleLinear([L - (f1 === "|x|/x" ? 2.4 : 1.35), L + 1.35], [H, 0]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("rect").attr("x", 0).attr("width", W).attr("y", Y(L + e)).attr("height", Y(L - e) - Y(L + e)).attr("fill", "#4e79a7").attr("opacity", 0.18);
+  g.append("rect").attr("y", 0).attr("height", H).attr("x", X(x0 - d)).attr("width", X(x0 + d) - X(x0 - d)).attr("fill", "#f28e2b").attr("opacity", 0.16);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(L)).attr("y2", Y(L)).attr("stroke", "#4e79a7").attr("stroke-dasharray", "5 4");
+  [-1, 1].forEach(s => { const pts = []; for (let k = 0; k <= 4000; k++) { const u = 1.1 * Math.pow(k / 4000, 3) + 1e-4; pts.push([X(x0 + s * u), Y(f(x0 + s * u)), s * u]); }
+    g.append("path").attr("d", d3.line()(pts)).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 1.8);
+    if (!ok) g.append("path").attr("d", d3.line().defined(p => Math.abs(p[2]) < d && Math.abs(f(x0 + p[2]) - L) >= e)(pts)).attr("fill", "none").attr("stroke", "#c62828").attr("stroke-width", 3); });
+  if (f1 !== "sin(1/x)") (f1 === "|x|/x" ? [1, -1] : [L]).forEach(y => g.append("circle").attr("cx", X(x0)).attr("cy", Y(y)).attr("r", 5).attr("fill", "white").attr("stroke", "#33415c").attr("stroke-width", 2));
+  const msg = ok ? `<span class="ix-ok">✓ Αρκεί δ = ${num(e, 2)}.</span> Στην πορτοκαλί ζώνη η καμπύλη δεν βγαίνει από την μπλε.` : `<span class="ix-no">✗ Κανένα δ δεν αρκεί.</span> ${f1 === "|x|/x" ? "Όσο κοντά στο 0 κι αν πάμε, αριστερά του η τιμή είναι −1." : "Όσο κοντά στο 0 κι αν πάμε, υπάρχουν x με sin(1/x) = 1."}`;
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = `x₀ = ${x0}, ℓ = ${L}. ` + msg;
+  return html`<div>${g.node()}${n}<div class="ix-note">Μπλε ζώνη: τιμές σε απόσταση μικρότερη από ε από το ℓ. Πορτοκαλί ζώνη: x σε απόσταση μικρότερη από δ από το x₀. Κόκκινο: σημεία της πορτοκαλί ζώνης έξω από την μπλε.</div></div>`;
+}
+```
+:::
+
+## Πότε έχει νόημα
+
+Για να μιλήσουμε για όριο στο $x_0$, πρέπει το $x$ να μπορεί να το πλησιάσει: το πεδίο ορισμού να περιέχει ένα διάστημα $(c, x_0)$ ή $(x_0, d)$.
+
+- Το $\lim_{x\to 0}\sqrt{x^2-1}$ δεν έχει νόημα, γιατί η ρίζα δεν ορίζεται κοντά στο $0$.
+- Στο $\lim_{x\to 1}\arcsin x$ το $x$ πλησιάζει μόνο από αριστερά. Το όριο είναι $\frac\pi2$.
+
+Αν η $f$ είναι συνεχής στο $x_0$, το όριο είναι απλώς η τιμή: $\lim_{x\to 0} x\cos x = 0$, $\lim_{x\to 0}\frac{1}{\cosh x} = 1$.
+
+## Μηδενική επί φραγμένη
+
+Το $\sin\frac1x$ δεν έχει όριο στο $0$. Το γινόμενο $x\sin\frac1x$ όμως έχει:
+
+$$
+\left|x \sin\frac1x\right| \le |x| \to 0 .
+$$
+
+Γενικά, αν $g(x) \to 0$ και η $h$ είναι φραγμένη κοντά στο $x_0$, τότε $g(x)h(x) \to 0$.
+
+## Όρια με άπειρο
+
+Γράφουμε $\lim_{x\to 0}\frac{1}{x^2} = +\infty$, γιατί οι τιμές ξεπερνούν κάθε αριθμό. Το $+\infty$ δεν είναι πραγματικός αριθμός, οπότε αυτό το όριο είναι *άπειρο* και όχι πεπερασμένο. Στα γενικευμένα ολοκληρώματα η διαφορά αυτή θα είναι η ουσία.
+
+Όταν $x \to +\infty$, στα πολυώνυμα και στις ρητές συναρτήσεις μετρούν μόνο οι μεγιστοβάθμιοι όροι:
+
+$$
+\begin{aligned}
+\lim_{x\to-\infty}\left(4x^5 + x^2 - 30x + 2\right) &= \lim_{x\to-\infty} 4x^5 = -\infty , \\
+\lim_{x\to+\infty}\frac{4x^5-30x+2}{3x^5-1} &= \lim_{x\to+\infty}\frac{4x^5}{3x^5} = \frac43 .
+\end{aligned}
+$$
+
+## Πότε δεν υπάρχει
+
+Αν το όριο υπάρχει, κάθε δρόμος προς το $x_0$ δίνει την ίδια τιμή. Άρα **δύο δρόμοι με διαφορετικές τιμές αρκούν** για να δείξουμε ότι δεν υπάρχει.
+
+**Δύο πλευρές.** Για την $\frac{|x|}{x}$ στο $0$:
+
+$$
+\lim_{x\to0^-}\frac{|x|}{x} = -1 \ne 1 = \lim_{x\to0^+}\frac{|x|}{x} .
+$$
+
+Όμοια, το $\lim_{x\to0}\frac1x$ δεν υπάρχει, γιατί από αριστερά είναι $-\infty$ και από δεξιά $+\infty$.
+
+**Δύο ακολουθίες.** Στο $+\infty$ δεν υπάρχουν δύο πλευρές. Για το $\lim_{x\to+\infty}\sin x$ διαλέγουμε
+
+$$
+x_n = 2n\pi + \frac\pi3 , \qquad y_n = 2n\pi + \frac\pi6 .
+$$
+
+Και οι δύο τείνουν στο $+\infty$, αλλά $\sin x_n = \frac{\sqrt3}{2}$ και $\sin y_n = \frac12$ για κάθε $n$. Άρα το όριο δεν υπάρχει.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: δύο δρόμοι προς το ίδιο σημείο
+:::
+
+Οι ακολουθίες είναι $x_n = 2n\pi + \theta$ και $y_n = 2n\pi + \varphi$. Για το $\sin\frac1x$ παίρνουμε τα αντίστροφά τους.
+
+```{ojs}
+//| echo: false
+viewof f2 = Inputs.select(["sin x, x → +∞", "cos x, x → +∞", "sin(1/x), x → 0⁺"], {label: "όριο"})
+viewof t1 = Inputs.range([0, 360], {step: 15, value: 60, label: "θ (°)"})
+viewof t2 = Inputs.range([0, 360], {step: 15, value: 30, label: "φ (°)"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const inv = f2.startsWith("sin(1"), h = f2.startsWith("cos") ? Math.cos : Math.sin, f = x => inv ? h(1 / x) : h(x);
+  const seq = (t, n) => { const v = 2 * n * Math.PI + t * Math.PI / 180; return inv ? 1 / v : v; };
+  const W = 440, H = 190, hi = inv ? 0.17 : 26, X = d3.scaleLinear([0, hi], [6, W - 6]), Y = d3.scaleLinear([-1.25, 1.25], [H, 0]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#aaa");
+  const pts = inv ? d3.range(5.9, 400, 0.03).map(v => 1 / v) : d3.range(0, hi, 0.03);
+  g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(f(x)))(pts)).attr("fill", "none").attr("stroke", "#9aa5b5").attr("stroke-width", 1.2);
+  [[t1, "#4e79a7"], [t2, "#e15759"]].forEach(([t, c]) => d3.range(1, inv ? 12 : 5).forEach(n => { const x = seq(t, n); if (x > 0 && x <= hi) g.append("circle").attr("cx", X(x)).attr("cy", Y(f(x))).attr("r", 5).attr("fill", c); }));
+  const tb = html`<table class="ix-tbl"></table>`, D = inv ? 5 : 2;
+  const A = h(t1 * Math.PI / 180), B = h(t2 * Math.PI / 180), same = Math.abs(A - B) < 1e-9;
+  tb.innerHTML = `<tr><td>n</td><td style="color:#4e79a7">xₙ</td><td style="color:#4e79a7">f(xₙ)</td><td style="color:#c0393b">yₙ</td><td style="color:#c0393b">f(yₙ)</td></tr>` + [1, 10, 100].map(n => `<tr><td>${n}</td><td>${num(seq(t1, n), D)}</td><td>${num(A, 3)}</td><td>${num(seq(t2, n), D)}</td><td>${num(B, 3)}</td></tr>`).join("");
+  const m = html`<div class="ix-row"></div>`; m.innerHTML = same ? `Οι δύο ακολουθίες δίνουν την ίδια τιμή. Από αυτές δεν βγαίνει συμπέρασμα. Δοκιμάστε άλλες γωνίες.` : `<span class="ix-ok">✓ Δύο διαφορετικές τιμές: το όριο δεν υπάρχει.</span>`;
+  return html`<div>${g.node()}${tb}${m}</div>`;
+}
+```
+:::
+
+## Στην R: μια παγίδα
+
+```{r}
+#| label: sequences
+n <- c(1, 10, 100, 1000)
+x <- 1 / (2 * n * pi + pi / 2)
+y <- 1 / (2 * n * pi - pi / 2)
+data.frame(n, x = signif(x, 3), sin_x = sin(1 / x), y = signif(y, 3), sin_y = sin(1 / y))
+```
+
+Οι δύο ακολουθίες τείνουν στο $0$, αλλά το $\sin\frac1x$ μένει στο $1$ για τη μία και στο $-1$ για την άλλη. Με άλλη επιλογή όμως θα βλέπαμε κάτι παραπλανητικό:
+
+```{r}
+#| label: trap
+z <- 1 / (n * pi)
+round(sin(1 / z), 10)
+```
+
+Στα σημεία $\frac{1}{n\pi}$ το $\sin\frac1x$ είναι πάντα $0$. Ένας πίνακας τιμών δεν αποδεικνύει ότι το όριο υπάρχει, γιατί δείχνει έναν μόνο δρόμο.
+
+## Σύνοψη
+
+- Το όριο στο $x_0$ εξαρτάται από τις τιμές κοντά στο $x_0$, όχι στο ίδιο το $x_0$.
+- Μηδενική επί φραγμένη δίνει όριο $0$.
+- Το όριο μπορεί να είναι πεπερασμένο, άπειρο ή να μην υπάρχει.
+- Για να δείξουμε ότι δεν υπάρχει, βρίσκουμε δύο πλευρές ή δύο ακολουθίες με διαφορετικά αποτελέσματα.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Αν η f δεν ορίζεται στο x₀, μπορεί να υπάρχει το όριό της στο x₀;", opts: ["Όχι, ποτέ", "Ναι", "Μόνο αν είναι 0"], ans: 1,
+     why: "Το όριο εξαρτάται από τις τιμές κοντά στο x₀, όχι στο ίδιο το x₀. Παράδειγμα: (x² − 1)/(x − 1) στο 1."},
+    {q: "Πόσο είναι το όριο της x·sin(1/x) στο 0;", opts: ["0", "1", "Δεν υπάρχει"], ans: 0,
+     why: "Το x τείνει στο 0 και το sin(1/x) είναι φραγμένο."},
+    {q: "Δύο ακολουθίες που τείνουν στο +∞ δίνουν f(xₙ) → 0 και f(yₙ) → 0. Τι ξέρουμε για το όριο της f στο +∞;", opts: ["Είναι 0", "Δεν υπάρχει", "Τίποτα ακόμη"], ans: 2,
+     why: "Δύο ακολουθίες με ίδιο όριο δεν αρκούν. Θα έπρεπε να συμφωνούν όλες."},
+    {q: "Πόσο είναι το όριο της 1/x στο 0;", opts: ["+∞", "0", "Δεν υπάρχει"], ans: 2,
+     why: "Από δεξιά είναι +∞ και από αριστερά −∞."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Αν $f(x) = x + 1$ για $x < 1$ και $f(x) = -x + 5$ για $x > 1$, βρείτε τα πλευρικά όρια στο $1$. Υπάρχει το $\lim_{x\to1} f(x)$;
+
+**3.** Δείξτε ότι το $\displaystyle\lim_{x\to0}\frac{1}{1+e^{1/x}}$ δεν υπάρχει.
+
+**4.** Βρείτε το $\displaystyle\lim_{x\to+\infty}\frac{4x^5-30x+2}{3x^m-1}$ για $m = 4$, $5$ και $6$.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Από αριστερά $\lim_{x\to1^-}(x+1) = 2$ και από δεξιά $\lim_{x\to1^+}(-x+5) = 4$. Είναι διαφορετικά, άρα το όριο δεν υπάρχει.
+3. Όταν $x \to 0^+$, είναι $\frac1x \to +\infty$, άρα $e^{1/x} \to +\infty$ και το κλάσμα τείνει στο $0$. Όταν $x \to 0^-$, είναι $\frac1x \to -\infty$, άρα $e^{1/x} \to 0$ και το κλάσμα τείνει στο $1$. Τα πλευρικά όρια διαφέρουν.
+4. Κρατάμε τους μεγιστοβάθμιους όρους, δηλαδή $\frac{4x^5}{3x^m} = \frac43 x^{5-m}$. Για $m = 4$ το όριο είναι $+\infty$, για $m = 5$ είναι $\frac43$ και για $m = 6$ είναι $0$.
+:::
+
+---
+
+**Επόμενο άρθρο:** *De l’Hospital και αλλαγή μεταβλητής στο όριο.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

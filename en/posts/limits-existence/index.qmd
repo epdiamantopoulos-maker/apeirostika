@@ -1,0 +1,233 @@
+---
+title: "Limits: when they exist and when they do not"
+description: "A limit exists when every path to the point gives the same value. To show that it does not exist, two paths with different values are enough."
+date: 2027-03-31
+image: thumbnail.png
+categories: [Basic tools, R, Interactive]
+keywords: [limit of a function, when a limit does not exist, one-sided limits, epsilon delta definition, limits with sequences, squeeze theorem]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+The improper integrals coming up next always end with a limit. If the limit exists, the integral has a value; if not, it does not. So here we recall what it means for a limit to exist, and how to prove that it does not.
+
+## What $\lim_{x\to x_0} f(x) = \ell$ means
+
+The values $f(x)$ come as close to $\ell$ as we like, provided $x$ is close enough to $x_0$. In symbols: for every $\varepsilon > 0$ there is a $\delta > 0$ such that, for every $x$ in the domain,
+
+$$
+0 < |x - x_0| < \delta \;\Rightarrow\; |f(x) - \ell| < \varepsilon .
+$$
+
+The condition $0 < |x - x_0|$ says that $x_0$ itself does not count. The function need not be defined there. For example, $\frac{x^2-1}{x-1}$ is not defined at $1$, but for $x \ne 1$ it equals $x + 1$, so its limit at $1$ is $2$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: you give ε, is there a δ?
+:::
+
+```{ojs}
+//| echo: false
+viewof f1 = Inputs.select(["(x² − 1)/(x − 1)", "x·sin(1/x)", "|x|/x", "sin(1/x)"], {label: "f(x)"})
+viewof e1 = Inputs.range([0.1, 0.9], {step: 0.05, value: 0.5, label: "ε"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const C = { "(x² − 1)/(x − 1)": [x => x + 1, 1, 2, true], "x·sin(1/x)": [x => x * Math.sin(1 / x), 0, 0, true], "|x|/x": [x => Math.sign(x), 0, 1, false], "sin(1/x)": [x => Math.sin(1 / x), 0, 0, false] };
+  const [f, x0, L, ok] = C[f1], e = e1, d = ok ? e : 0.3;
+  const W = 440, H = 270, X = d3.scaleLinear([x0 - 1.1, x0 + 1.1], [0, W]), Y = d3.scaleLinear([L - (f1 === "|x|/x" ? 2.4 : 1.35), L + 1.35], [H, 0]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("rect").attr("x", 0).attr("width", W).attr("y", Y(L + e)).attr("height", Y(L - e) - Y(L + e)).attr("fill", "#4e79a7").attr("opacity", 0.18);
+  g.append("rect").attr("y", 0).attr("height", H).attr("x", X(x0 - d)).attr("width", X(x0 + d) - X(x0 - d)).attr("fill", "#f28e2b").attr("opacity", 0.16);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(L)).attr("y2", Y(L)).attr("stroke", "#4e79a7").attr("stroke-dasharray", "5 4");
+  [-1, 1].forEach(s => { const pts = []; for (let k = 0; k <= 4000; k++) { const u = 1.1 * Math.pow(k / 4000, 3) + 1e-4; pts.push([X(x0 + s * u), Y(f(x0 + s * u)), s * u]); }
+    g.append("path").attr("d", d3.line()(pts)).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 1.8);
+    if (!ok) g.append("path").attr("d", d3.line().defined(p => Math.abs(p[2]) < d && Math.abs(f(x0 + p[2]) - L) >= e)(pts)).attr("fill", "none").attr("stroke", "#c62828").attr("stroke-width", 3); });
+  if (f1 !== "sin(1/x)") (f1 === "|x|/x" ? [1, -1] : [L]).forEach(y => g.append("circle").attr("cx", X(x0)).attr("cy", Y(y)).attr("r", 5).attr("fill", "white").attr("stroke", "#33415c").attr("stroke-width", 2));
+  const msg = ok ? `<span class="ix-ok">✓ It is enough to take δ = ${num(e, 2)}.</span> Inside the orange strip the curve never leaves the blue one.` : `<span class="ix-no">✗ No δ works.</span> ${f1 === "|x|/x" ? "However close to 0 we go, to its left the value is −1." : "However close to 0 we go, there are x with sin(1/x) = 1."}`;
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = `x₀ = ${x0}, ℓ = ${L}. ` + msg;
+  return html`<div>${g.node()}${n}<div class="ix-note">Blue strip: values at distance less than ε from ℓ. Orange strip: x at distance less than δ from x₀. Red: points of the orange strip that lie outside the blue one.</div></div>`;
+}
+```
+:::
+
+## When it makes sense
+
+To speak of a limit at $x_0$, it must be possible for $x$ to approach it: the domain has to contain an interval $(c, x_0)$ or $(x_0, d)$.
+
+- $\lim_{x\to 0}\sqrt{x^2-1}$ makes no sense, because the root is not defined near $0$.
+- In $\lim_{x\to 1}\arcsin x$ the point is approached only from the left. The limit is $\frac\pi2$.
+
+If $f$ is continuous at $x_0$, the limit is simply the value: $\lim_{x\to 0} x\cos x = 0$, $\lim_{x\to 0}\frac{1}{\cosh x} = 1$.
+
+## Zero times bounded
+
+$\sin\frac1x$ has no limit at $0$. The product $x\sin\frac1x$, however, does:
+
+$$
+\left|x \sin\frac1x\right| \le |x| \to 0 .
+$$
+
+In general, if $g(x) \to 0$ and $h$ is bounded near $x_0$, then $g(x)h(x) \to 0$.
+
+## Limits with infinity
+
+We write $\lim_{x\to 0}\frac{1}{x^2} = +\infty$ because the values exceed every number. Since $+\infty$ is not a real number, this limit is *infinite*, not finite. With improper integrals this difference will be the whole point.
+
+As $x \to +\infty$, only the leading terms matter in polynomials and rational functions:
+
+$$
+\begin{aligned}
+\lim_{x\to-\infty}\left(4x^5 + x^2 - 30x + 2\right) &= \lim_{x\to-\infty} 4x^5 = -\infty , \\
+\lim_{x\to+\infty}\frac{4x^5-30x+2}{3x^5-1} &= \lim_{x\to+\infty}\frac{4x^5}{3x^5} = \frac43 .
+\end{aligned}
+$$
+
+## When it does not exist
+
+If the limit exists, every path to $x_0$ gives the same value. So **two paths with different values are enough** to show that it does not exist.
+
+**Two sides.** For $\frac{|x|}{x}$ at $0$:
+
+$$
+\lim_{x\to0^-}\frac{|x|}{x} = -1 \ne 1 = \lim_{x\to0^+}\frac{|x|}{x} .
+$$
+
+Similarly, $\lim_{x\to0}\frac1x$ does not exist, because it is $-\infty$ from the left and $+\infty$ from the right.
+
+**Two sequences.** At $+\infty$ there are no two sides. For $\lim_{x\to+\infty}\sin x$ we choose
+
+$$
+x_n = 2n\pi + \frac\pi3 , \qquad y_n = 2n\pi + \frac\pi6 .
+$$
+
+Both tend to $+\infty$, but $\sin x_n = \frac{\sqrt3}{2}$ and $\sin y_n = \frac12$ for every $n$. So the limit does not exist.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: two paths to the same point
+:::
+
+The sequences are $x_n = 2n\pi + \theta$ and $y_n = 2n\pi + \varphi$. For $\sin\frac1x$ we take their reciprocals.
+
+```{ojs}
+//| echo: false
+viewof f2 = Inputs.select(["sin x, x → +∞", "cos x, x → +∞", "sin(1/x), x → 0⁺"], {label: "limit"})
+viewof t1 = Inputs.range([0, 360], {step: 15, value: 60, label: "θ (°)"})
+viewof t2 = Inputs.range([0, 360], {step: 15, value: 30, label: "φ (°)"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const inv = f2.startsWith("sin(1"), h = f2.startsWith("cos") ? Math.cos : Math.sin, f = x => inv ? h(1 / x) : h(x);
+  const seq = (t, n) => { const v = 2 * n * Math.PI + t * Math.PI / 180; return inv ? 1 / v : v; };
+  const W = 440, H = 190, hi = inv ? 0.17 : 26, X = d3.scaleLinear([0, hi], [6, W - 6]), Y = d3.scaleLinear([-1.25, 1.25], [H, 0]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#aaa");
+  const pts = inv ? d3.range(5.9, 400, 0.03).map(v => 1 / v) : d3.range(0, hi, 0.03);
+  g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(f(x)))(pts)).attr("fill", "none").attr("stroke", "#9aa5b5").attr("stroke-width", 1.2);
+  [[t1, "#4e79a7"], [t2, "#e15759"]].forEach(([t, c]) => d3.range(1, inv ? 12 : 5).forEach(n => { const x = seq(t, n); if (x > 0 && x <= hi) g.append("circle").attr("cx", X(x)).attr("cy", Y(f(x))).attr("r", 5).attr("fill", c); }));
+  const tb = html`<table class="ix-tbl"></table>`, D = inv ? 5 : 2;
+  const A = h(t1 * Math.PI / 180), B = h(t2 * Math.PI / 180), same = Math.abs(A - B) < 1e-9;
+  tb.innerHTML = `<tr><td>n</td><td style="color:#4e79a7">xₙ</td><td style="color:#4e79a7">f(xₙ)</td><td style="color:#c0393b">yₙ</td><td style="color:#c0393b">f(yₙ)</td></tr>` + [1, 10, 100].map(n => `<tr><td>${n}</td><td>${num(seq(t1, n), D)}</td><td>${num(A, 3)}</td><td>${num(seq(t2, n), D)}</td><td>${num(B, 3)}</td></tr>`).join("");
+  const m = html`<div class="ix-row"></div>`; m.innerHTML = same ? `The two sequences give the same value. They lead to no conclusion. Try other angles.` : `<span class="ix-ok">✓ Two different values: the limit does not exist.</span>`;
+  return html`<div>${g.node()}${tb}${m}</div>`;
+}
+```
+:::
+
+## In R: a trap
+
+```{r}
+#| label: sequences
+n <- c(1, 10, 100, 1000)
+x <- 1 / (2 * n * pi + pi / 2)
+y <- 1 / (2 * n * pi - pi / 2)
+data.frame(n, x = signif(x, 3), sin_x = sin(1 / x), y = signif(y, 3), sin_y = sin(1 / y))
+```
+
+Both sequences tend to $0$, but $\sin\frac1x$ stays at $1$ along one and at $-1$ along the other. A different choice, however, would have been misleading:
+
+```{r}
+#| label: trap
+z <- 1 / (n * pi)
+round(sin(1 / z), 10)
+```
+
+At the points $\frac{1}{n\pi}$ the value of $\sin\frac1x$ is always $0$. A table of values does not prove that a limit exists, because it shows only one path.
+
+## Summary
+
+- The limit at $x_0$ depends on the values near $x_0$, not at $x_0$ itself.
+- Zero times bounded has limit $0$.
+- A limit can be finite, infinite, or fail to exist.
+- To show that it does not exist, we find two sides or two sequences with different results.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "If f is not defined at x₀, can its limit at x₀ exist?", opts: ["No, never", "Yes", "Only if it is 0"], ans: 1,
+     why: "The limit depends on the values near x₀, not at x₀ itself. Example: (x² − 1)/(x − 1) at 1."},
+    {q: "What is the limit of x·sin(1/x) at 0?", opts: ["0", "1", "It does not exist"], ans: 0,
+     why: "x tends to 0 and sin(1/x) is bounded."},
+    {q: "Two sequences tending to +∞ give f(xₙ) → 0 and f(yₙ) → 0. What do we know about the limit of f at +∞?", opts: ["It is 0", "It does not exist", "Nothing yet"], ans: 2,
+     why: "Two sequences with the same limit are not enough. All of them would have to agree."},
+    {q: "What is the limit of 1/x at 0?", opts: ["+∞", "0", "It does not exist"], ans: 2,
+     why: "From the right it is +∞ and from the left −∞."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Let $f(x) = x + 1$ for $x < 1$ and $f(x) = -x + 5$ for $x > 1$. Find the one-sided limits at $1$. Does $\lim_{x\to1} f(x)$ exist?
+
+**3.** Show that $\displaystyle\lim_{x\to0}\frac{1}{1+e^{1/x}}$ does not exist.
+
+**4.** Find $\displaystyle\lim_{x\to+\infty}\frac{4x^5-30x+2}{3x^m-1}$ for $m = 4$, $5$ and $6$.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. From the left $\lim_{x\to1^-}(x+1) = 2$ and from the right $\lim_{x\to1^+}(-x+5) = 4$. They differ, so the limit does not exist.
+3. As $x \to 0^+$ we have $\frac1x \to +\infty$, so $e^{1/x} \to +\infty$ and the fraction tends to $0$. As $x \to 0^-$ we have $\frac1x \to -\infty$, so $e^{1/x} \to 0$ and the fraction tends to $1$. The one-sided limits differ.
+4. Keep the leading terms, that is $\frac{4x^5}{3x^m} = \frac43 x^{5-m}$. For $m = 4$ the limit is $+\infty$, for $m = 5$ it is $\frac43$, and for $m = 6$ it is $0$.
+:::
+
+---
+
+**Next post:** *L’Hôpital’s rule and change of variable in limits.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

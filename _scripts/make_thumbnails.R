@@ -267,6 +267,17 @@ thumbs[["pi-less-than-22-7"]] <- function() {
   text(0.5, 4.6, expression(pi < frac(22, 7)), cex = 5.2, col = ink)
 }
 
+thumbs[["limits-existence"]] <- function() {
+  # sin(1/x) κοντά στο 0 με δύο ακολουθίες που δίνουν διαφορετικές τιμές
+  plot.new(); plot.window(c(0, 0.33), c(-1.25, 1.25))
+  u <- seq(3, 90, by = 0.01)
+  abline(h = 0, col = "grey60", lwd = 4)
+  lines(1 / u, sin(u), col = a(ink, 0.55), lwd = 5)
+  n <- 0:7
+  points(1 / (2 * n[-1] * pi + pi / 2), rep(1, 7), pch = 19, cex = 4.2, col = col["blue"])
+  points(1 / (2 * n * pi + 3 * pi / 2), rep(-1, 8), pch = 19, cex = 4.2, col = col["red"])
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

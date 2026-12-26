@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:290px;font-size:84px">Πού πάει το sin <span class="m">x</span><br>στο άπειρο;</div>
+  <svg id="g" width="1080" height="420" style="position:absolute;left:0;top:600px"></svg>
+  <div class="mid" id="p1" style="top:1020px"><span class="blue"><b>Μπλε σημεία:</b></span> πάντα 1</div>
+  <div class="mid" id="p2" style="top:1110px"><span class="red"><b>Κόκκινα σημεία:</b></span> πάντα −1</div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" style="top:280px">Δύο δρόμοι προς το +∞,<br>δύο διαφορετικές τιμές.</div>
+  <div class="big" id="q1" style="top:500px;font-size:88px">Το όριο<br><span class="hl">δεν υπάρχει</span></div>
+  <div class="mid" id="q2" style="top:800px">Για να υπάρχει, πρέπει<br><b>όλοι</b> οι δρόμοι<br>να συμφωνούν.</div>
+  <div class="mid" id="q3" style="top:1050px">Για να μην υπάρχει,<br>αρκούν <b>δύο</b><br>που διαφωνούν.</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Όρια που υπάρχουν και όρια που όχι:");
+const X = v => 80 + 32 * v, Y = v => 210 - 160 * v;
+const scenes = [["s1", 0, 13.4], ["s2", 13.4, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  const b = 26 * ease((t - 1.8) / 4.2), p = [];
+  for (let x = 0; x <= b; x += 0.05) p.push(X(x).toFixed(1) + "," + Y(Math.sin(x)).toFixed(1));
+  let s = `<line x1="80" x2="920" y1="${Y(0)}" y2="${Y(0)}" stroke="#7f9694" stroke-width="4"/>` + (p.length > 1 ? `<path d="M${p.join("L")}" fill="none" stroke="#17302e" stroke-width="8"/>` : "");
+  [[Math.PI / 2, 6.6, "#4e79a7"], [3 * Math.PI / 2, 9.4, "#e15759"]].forEach(([c, a, k]) => { for (let n = 0; n < 4; n++) { const x = c + 2 * Math.PI * n; s += `<circle cx="${X(x)}" cy="${Y(Math.sin(x))}" r="19" fill="${k}" opacity="${fadeIn(t, a + 0.35 * n)}"/>`; } });
+  $("g").innerHTML = s;
+  $("p1").style.opacity = fadeIn(t, 7); $("p2").style.opacity = fadeIn(t, 9.8);
+  [["q1", 15.6], ["q2", 18.6], ["q3", 22]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>
