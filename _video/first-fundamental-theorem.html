@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:270px">Ο ρυθμός<br>ενός εμβαδού</div>
+  <svg id="g" width="1080" height="700" style="position:absolute;left:0;top:500px"></svg>
+  <div class="mid" id="n1" style="top:1210px"></div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" style="top:260px">Στο επόμενο μικρό βήμα <span class="m">h</span> προστίθεται μια λωρίδα:</div>
+  <svg id="k" width="1080" height="460" style="position:absolute;left:0;top:430px"></svg>
+  <div class="mid" id="a1" style="top:930px">εμβαδόν ≈ <span class="green"><b>ύψος</b></span> · <span class="m">h</span></div>
+  <div class="big" id="a2" style="top:1070px;white-space:nowrap"><span class="m">F</span> ′(<span class="m">x</span>) = <span class="m">f</span>(<span class="m">x</span>)</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+document.head.insertAdjacentHTML("beforeend", "<style>.green{color:#59a14f}</style>");
+endCard("s4", "Το 1ο Θεμελιώδες Θεώρημα:");
+const f = x => 1.25 + Math.sin(1.5 * x), F = x => 1.25 * x + (1 - Math.cos(1.5 * x)) / 1.5;
+const X = v => 100 + 145 * v, Y = v => 310 - 115 * v, Z = v => 680 - 43 * v;
+const P = (h, S, a, b) => { const p = []; for (let i = 0; i <= 160; i++) { const x = a + (b - a) * i / 160; p.push(X(x).toFixed(1) + "," + S(h(x)).toFixed(1)); } return p.join("L"); };
+const ax = y => `<line x1="80" x2="930" y1="${y}" y2="${y}" stroke="#7f9694" stroke-width="4"/>`;
+const scenes = [["s1", 0, 15.6], ["s2", 15.6, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  const x = 0.02 + 5.5 * Math.min(1, Math.max(0, (t - 2) / 11));
+  $("g").innerHTML = `<path d="M${P(f, Y, 0, x)}L${X(x)},${Y(0)}L${X(0)},${Y(0)}Z" fill="#4e79a7" opacity="0.4"/>${ax(Y(0))}<path d="M${P(f, Y, 0, 5.6)}" fill="none" stroke="#17302e" stroke-width="8"/><line x1="${X(x)}" x2="${X(x)}" y1="${Y(0)}" y2="${Y(f(x))}" stroke="#59a14f" stroke-width="12"/>
+${ax(Z(0))}<path d="M${P(F, Z, 0, x)}" fill="none" stroke="#4e79a7" stroke-width="10"/><circle cx="${X(x)}" cy="${Z(F(x))}" r="15" fill="#4e79a7"/>`;
+  $("n1").innerHTML = t < 2 ? "" : f(x) > 1.6 ? `Μεγάλο <span class="green"><b>ύψος</b></span>: το εμβαδόν τρέχει.` : f(x) < 0.9 ? `Μικρό <span class="green"><b>ύψος</b></span>: σχεδόν σταματά.` : `Κάτω: το <span class="blue"><b>εμβαδόν</b></span> ως το <span class="m">x</span>.`;
+  const h = lerp(1.1, 0.12, ease((t - 18) / 4)), c = 3.9, U = v => 100 + 145 * v, V = v => 440 - 180 * v;
+  const q = (a, b) => { const p = []; for (let i = 0; i <= 120; i++) { const z = a + (b - a) * i / 120; p.push(U(z).toFixed(1) + "," + V(f(z)).toFixed(1)); } return p.join("L"); };
+  $("k").innerHTML = `<path d="M${q(0, c)}L${U(c)},${V(0)}L${U(0)},${V(0)}Z" fill="#4e79a7" opacity="0.3"/><path d="M${q(c, c + h)}L${U(c + h)},${V(0)}L${U(c)},${V(0)}Z" fill="#f28e2b" opacity="0.85"/>${ax(V(0))}<path d="M${q(0, 5.6)}" fill="none" stroke="#17302e" stroke-width="8"/><line x1="${U(c)}" x2="${U(c)}" y1="${V(0)}" y2="${V(f(c))}" stroke="#59a14f" stroke-width="12"/>`;
+  $("a1").style.opacity = fadeIn(t, 19.6); $("a2").style.opacity = fadeIn(t, 22.6);
+};
+render(0);
+</script>
+</body></html>
