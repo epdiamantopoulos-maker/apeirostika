@@ -1,0 +1,235 @@
+---
+title: "Ανωμαλίες, και η παγίδα του ∫1/x² στο [−1, 1]"
+description: "Η 1/x² είναι θετική, κι όμως ο συνηθισμένος υπολογισμός στο [−1, 1] δίνει −2. Βλέπουμε τι πάει στραβά και πώς ορίζεται το ολοκλήρωμα μιας μη φραγμένης συνάρτησης."
+date: 2027-04-09
+image: thumbnail.png
+categories: [Γενικευμένο ολοκλήρωμα, R, Διαδραστικό]
+keywords: [γενικευμένο ολοκλήρωμα, μη φραγμένη συνάρτηση, ανωμαλία, ολοκλήρωμα 1/x², σύγκλιση ολοκληρώματος, κύρια τιμή Cauchy]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Δείτε έναν υπολογισμό που φαίνεται σωστός:
+
+$$
+\int_{-1}^{1}\frac{dx}{x^2} = \left[-\frac1x\right]_{-1}^{1} = -1 - 1 = -2 .
+$$
+
+Η $\frac{1}{x^2}$ όμως είναι παντού θετική, και το ολοκλήρωμα θετικής συνάρτησης δεν γίνεται αρνητικό. Το λάθος βρίσκεται στο $0$: εκεί η συνάρτηση δεν ορίζεται και απειρίζεται γύρω του. Ένα τέτοιο σημείο το λέμε **ανωμαλία**.
+
+## Ο ορισμός
+
+Όταν η $f$ είναι συνεχής στο $(c, d]$ και δεν είναι φραγμένη κοντά στο $c$, ξεκινάμε λίγο πιο δεξιά και πλησιάζουμε:
+
+$$
+\int_c^d f(x)\,dx = \lim_{\varepsilon\to0^+}\int_{c+\varepsilon}^d f(x)\,dx .
+$$
+
+Αν η ανωμαλία είναι στο $d$, παίρνουμε το $\lim_{\varepsilon\to0^+}\int_c^{d-\varepsilon} f(x)\,dx$. Όπως και στα [άπειρα διαστήματα](../improper-integrals-infinite/index.qmd), το ολοκλήρωμα **συγκλίνει** όταν το όριο είναι πραγματικός αριθμός.
+
+Δύο παραδείγματα που συγκλίνουν:
+
+$$
+\begin{aligned}
+\int_0^1\frac{dx}{\sqrt x} &= \lim_{\varepsilon\to0^+}\left(2 - 2\sqrt\varepsilon\right) = 2 , \\
+\int_0^1\frac{dx}{\sqrt{1-x}} &= \lim_{\varepsilon\to0^+}\left(2 - 2\sqrt\varepsilon\right) = 2 .
+\end{aligned}
+$$
+
+Στο πρώτο η ανωμαλία είναι στο $0$ και στο δεύτερο στο $1$. Άρα μια μη φραγμένη συνάρτηση μπορεί να έχει πεπερασμένο ολοκλήρωμα.
+
+## Το $\frac{1}{x^p}$ ξανά
+
+Για $p \ne 1$ είναι $\int_\varepsilon^1 \frac{dx}{x^p} = \frac{1-\varepsilon^{1-p}}{1-p}$, και για $p = 1$ είναι $-\ln\varepsilon \to +\infty$. Άρα
+
+$$
+\int_0^1\frac{dx}{x^p} =
+\begin{cases}
+\dfrac{1}{1-p}, & p < 1 \\[2mm]
++\infty, & p \ge 1 .
+\end{cases}
+$$
+
+Είναι το αντίθετο από ό,τι συμβαίνει στο $[1, +\infty)$, όπου θέλουμε $p > 1$. Κοντά στο $0$ η μεγάλη δύναμη κάνει το $\frac{1}{x^p}$ να ανεβαίνει πιο απότομα, ενώ μακριά το κάνει να μικραίνει πιο γρήγορα.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: το ίδιο p κοντά στο 0 και μακριά
+:::
+
+```{ojs}
+//| echo: false
+viewof p1 = Inputs.range([0.2, 2], {step: 0.1, value: 0.5, label: "p"})
+viewof e1 = Inputs.range([1, 6], {step: 1, value: 1, label: "ε = 10⁻ᵏ, k"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const p = Math.round(p1 * 10) / 10, k = e1, eps = Math.pow(10, -k), one = p === 1, f = x => Math.pow(x, -p);
+  const A = e => one ? -Math.log(e) : (1 - Math.pow(e, 1 - p)) / (1 - p), B = m => one ? Math.log(m) : (Math.pow(m, 1 - p) - 1) / (1 - p);
+  const W = 440, H = 210, X = d3.scaleLinear([0, 5], [6, W - 4]), Y = d3.scaleLinear([0, 5], [H - 4, 6]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  const left = d3.range(0, 201).map(i => Math.max(eps, 0.002) * Math.pow(1 / Math.max(eps, 0.002), i / 200)), right = d3.range(1, 5.01, 0.02);
+  const area = (xs, c) => g.append("path").attr("d", d3.area().x(x => X(x)).y0(Y(0)).y1(x => Y(Math.min(5, f(x))))(xs)).attr("fill", c).attr("opacity", 0.6);
+  area(left, "#f5b98a"); area(right, "#9ecae1");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+  g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(f(x)))(d3.range(0.01, 5.001, 0.01).filter(x => f(x) <= 5))).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.4);
+  const show = v => Math.abs(v) < 1e7 ? num(v, 4) : num(v / Math.pow(10, Math.floor(Math.log10(v))), 2) + "·10" + String(Math.floor(Math.log10(v))).split("").map(d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]).join("");
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td></td><td style="color:#c0702a">κοντά στο 0: (0, 1]</td><td style="color:#4e79a7">μακριά: [1, +∞)</td></tr>`
+    + `<tr><td>διάστημα</td><td>[${num(eps, k)}, 1]</td><td>[1, ${num(Math.pow(10, k), 0)}]</td></tr><tr><td>ολοκλήρωμα</td><td>${show(A(eps))}</td><td>${show(B(1 / eps))}</td></tr>`
+    + `<tr><td>όριο</td><td><b>${p < 1 ? num(1 / (1 - p), 4) : "+∞"}</b></td><td><b>${p > 1 ? num(1 / (p - 1), 4) : "+∞"}</b></td></tr>`;
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = p < 1 ? "Για p < 1 συγκλίνει μόνο το πρώτο." : one ? "Για p = 1 αποκλίνουν και τα δύο." : "Για p > 1 συγκλίνει μόνο το δεύτερο.";
+  return html`<div>${g.node()}${tb}${n}</div>`;
+}
+```
+:::
+
+Γι’ αυτό το $\int_0^{+\infty}\frac{dx}{x^p}$ δεν συγκλίνει για κανένα $p$.
+
+## Ανωμαλία στο εσωτερικό
+
+Αν η ανωμαλία είναι σε ένα σημείο $s$ με $c < s < d$, χωρίζουμε εκεί:
+
+$$
+\int_c^d f(x)\,dx = \int_c^s f(x)\,dx + \int_s^d f(x)\,dx .
+$$
+
+Πρέπει να συγκλίνουν **και τα δύο** κομμάτια. Επιστρέφουμε λοιπόν στην παγίδα:
+
+$$
+\int_0^1\frac{dx}{x^2} = \lim_{\varepsilon\to0^+}\left(\frac1\varepsilon - 1\right) = +\infty ,
+$$
+
+και το ίδιο από την άλλη πλευρά. Το $\int_{-1}^1\frac{dx}{x^2}$ αποκλίνει στο $+\infty$. Ο αρχικός υπολογισμός χρησιμοποίησε το [δεύτερο θεμελιώδες θεώρημα](../second-fundamental-theorem/index.qmd), που ζητά η $f$ να είναι συνεχής σε όλο το $[-1, 1]$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: βρείτε τον σωστό συλλογισμό
+:::
+
+```{ojs}
+//| echo: false
+// για κάθε περίπτωση: οι επιλογές και η κρίση (1 σωστή, 0 λάθος, 2 σωστό αποτέλεσμα αλλά χρειάζεται κάτι ακόμη)
+cases2 = [{"name": "1/x², στο [−1, 1]", "opts": [{"f": "[−1/x] = −1 − 1", "v": 0, "res": "−2", "why": "Η συνάρτηση είναι θετική, το ολοκλήρωμα δεν μπορεί να είναι αρνητικό. Η −1/x δεν είναι παράγουσα σε όλο το [−1, 1]."}, {"f": "χωρίζουμε στο 0", "v": 1, "res": "+∞ + ∞", "why": "Και τα δύο κομμάτια αποκλίνουν στο +∞, άρα και το ολοκλήρωμα."}, {"f": "2 φορές το [0, 1]", "v": 2, "res": "2 · (+∞)", "why": "Η συνάρτηση είναι άρτια και θετική, οπότε επιτρέπεται. Πρέπει πάλι να ελέγξουμε το 0: το μισό ολοκλήρωμα είναι +∞."}]}, {"name": "1/∛(x²), στο [−1, 1]", "opts": [{"f": "αποκλίνει, γιατί η f δεν είναι φραγμένη", "v": 0, "res": "", "why": "Μη φραγμένη συνάρτηση μπορεί να έχει ολοκλήρωμα που συγκλίνει. Εδώ p = 2/3 < 1."}, {"f": "χωρίζουμε στο 0", "v": 1, "res": "3 + 3 = 6", "why": "Κάθε κομμάτι συγκλίνει στο 3."}, {"f": "[3∛x] = 3 − (−3)", "v": 2, "res": "6", "why": "Ο αριθμός βγαίνει σωστός, επειδή η 3∛x είναι συνεχής στο 0. Χωρίς αυτόν τον έλεγχο ο ίδιος τρόπος δίνει −2 για την 1/x²."}]}, {"name": "1/x, στο [−1, 1]", "opts": [{"f": "χωρίζουμε στο 0", "v": 1, "res": "−∞ και +∞", "why": "Τα κομμάτια αποκλίνουν, άρα και το ολοκλήρωμα."}, {"f": "περιττή, άρα 0", "v": 0, "res": "0", "why": "Η συμμετρία επιτρέπεται μόνο όταν το ολοκλήρωμα συγκλίνει."}, {"f": "κόβουμε το [−ε, ε]", "v": 0, "res": "0", "why": "Αυτό είναι η κύρια τιμή κατά Cauchy. Αν κόψουμε το [−ε, 2ε], βγαίνει −ln 2."}]}, {"name": "(sin x)/x, στο (0, 1]", "opts": [{"f": "αποκλίνει, γιατί έχουμε διαίρεση με το 0", "v": 0, "res": "", "why": "Η συνάρτηση μένει φραγμένη: (sin x)/x → 1."}, {"f": "δεν υπάρχει ανωμαλία", "v": 1, "res": "≈ 0,946", "why": "Με τιμή 1 στο 0 η συνάρτηση γίνεται συνεχής στο [0, 1]."}]}, {"name": "1/√x, στο (0, +∞)", "opts": [{"f": "χωρίζουμε στο 1", "v": 1, "res": "2 + ∞ = +∞", "why": "Κοντά στο 0 συγκλίνει (p < 1), αλλά ως το +∞ αποκλίνει."}, {"f": "συγκλίνει, αφού συγκλίνει στο (0, 1]", "v": 0, "res": "", "why": "Πρέπει να συγκλίνουν και τα δύο κομμάτια."}]}]
+viewof q2 = Inputs.select(d3.range(cases2.length), {label: "συνάρτηση", format: i => cases2[i].name})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases2[q2], out = html`<div style="margin-top:10px"></div>`, row = html`<div style="display:flex;flex-wrap:wrap;gap:8px"></div>`;
+  const btns = c.opts.map(o => {
+    const b = html`<button type="button" class="ix-btn" style="padding:6px 12px;border:1px solid #4e79a7;border-radius:6px;background:#fff;color:#2f5d8a;cursor:pointer"></button>`;
+    b.innerHTML = o.f;
+    b.onclick = () => {
+      btns.forEach(z => { z.style.outline = ""; });
+      b.style.outline = "3px solid #1f6f6b";
+      out.innerHTML = `<div style="font-size:1.1em;margin-bottom:4px">${o.res}</div><div>${o.v === 0 ? '<b class="ix-no">✗</b>' : o.v === 1 ? '<b class="ix-ok">✓</b>' : '<b style="color:#c0702a">↻</b>'} ${o.why}</div>`;
+    };
+    row.append(b);
+    return b;
+  });
+  return html`<div><div style="margin:6px 0">Ποιος συλλογισμός είναι σωστός;</div>${row}${out}</div>`;
+}
+```
+:::
+
+## Στην R
+
+```{r}
+#| label: trap
+safe <- function(f, lower, upper)
+  tryCatch(integrate(f, lower, upper)$value, error = conditionMessage)
+antiderivative <- function(x) -1 / x
+antiderivative(1) - antiderivative(-1)
+safe(function(x) 1 / x^2, -1, 1)
+safe(function(x) 1 / sqrt(x), 0, 1)
+safe(function(x) x, -Inf, Inf)
+```
+
+Η αφαίρεση των τιμών της $-\frac1x$ δίνει $-2$ χωρίς καμία προειδοποίηση. Η `integrate` σταματάει με μήνυμα για την $\frac{1}{x^2}$ και υπολογίζει σωστά την $\frac{1}{\sqrt x}$. Δεν προειδοποιεί όμως πάντα: για το $\int_{-\infty}^{+\infty} x\,dx$, που αποκλίνει, δίνει $0$. Γι’ αυτό ελέγχουμε πρώτα εμείς τη σύγκλιση.
+
+```{r}
+#| label: epsilon
+eps <- 10^-(1:5)
+data.frame(eps, sqrt = 2 - 2 * sqrt(eps), square = 1 / eps - 1)
+```
+
+Όσο μικραίνει το $\varepsilon$, το ολοκλήρωμα της $\frac{1}{\sqrt x}$ σταθεροποιείται κοντά στο $2$, ενώ της $\frac{1}{x^2}$ δεκαπλασιάζεται σχεδόν σε κάθε βήμα.
+
+## Σύνοψη
+
+- Πριν ολοκληρώσουμε, ελέγχουμε αν η συνάρτηση ορίζεται και είναι φραγμένη σε όλο το διάστημα.
+- Η ανωμαλία αντιμετωπίζεται με όριο $\varepsilon \to 0^+$. Αν είναι στο εσωτερικό, χωρίζουμε εκεί.
+- Το $\int_0^1\frac{dx}{x^p}$ συγκλίνει μόνο για $p < 1$.
+- Αρνητικό αποτέλεσμα για θετική συνάρτηση σημαίνει ότι μας ξέφυγε μια ανωμαλία.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Για ποια p συγκλίνει το ολοκλήρωμα της 1/xᵖ στο (0, 1];", opts: ["p < 1", "p > 1", "p ≤ 1"], ans: 0,
+     why: "Για p = 1 βγαίνει −ln ε → +∞."},
+    {q: "Το ολοκλήρωμα της 1/x² στο [−1, 1]:", opts: ["είναι −2", "είναι 0", "αποκλίνει"], ans: 2,
+     why: "Χωρίζουμε στο 0 και κάθε κομμάτι είναι +∞."},
+    {q: "Πού έχει ανωμαλία το ολοκλήρωμα της 1/√(1 − x) στο [0, 1);", opts: ["Στο 0", "Στο 1", "Πουθενά"], ans: 1,
+     why: "Ο παρονομαστής μηδενίζεται στο 1. Το ολοκλήρωμα συγκλίνει στο 2."},
+    {q: "Για ποια p συγκλίνει το ολοκλήρωμα της 1/xᵖ στο (0, +∞);", opts: ["p > 1", "Για κανένα", "p < 1"], ans: 1,
+     why: "Το κομμάτι κοντά στο 0 θέλει p < 1 και το κομμάτι ως το +∞ θέλει p > 1."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Υπολογίστε το $\displaystyle\int_1^e\frac{dx}{x\sqrt{\ln x}}$.
+
+**3.** Υπολογίστε το $\displaystyle\int_0^{+\infty}\frac{dx}{(1+x)\sqrt x}$. Προσέξτε ότι έχει δύο δύσκολα άκρα.
+
+**4.** Βρείτε αν συγκλίνει το $\displaystyle\int_{-\pi/2}^{\pi/2}\tan x\,dx$.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Η ανωμαλία είναι στο $1$, όπου $\ln 1 = 0$. Με $u = \ln x$ είναι $\int_{1+\varepsilon}^e\frac{dx}{x\sqrt{\ln x}} = 2 - 2\sqrt{\ln(1+\varepsilon)} \to 2$.
+3. Χωρίζουμε στο $1$. Με $u = \sqrt x$ μια παράγουσα είναι η $2\arctan\sqrt x$. Στο $(0, 1]$ το ολοκλήρωμα είναι $\frac\pi2 - 0$ και στο $[1, +\infty)$ είναι $\pi - \frac\pi2$. Άθροισμα: $\pi$.
+4. Ανωμαλία υπάρχει και στα δύο άκρα. Στο $\left[0, \frac\pi2\right)$ είναι
+$$\int_0^{\pi/2-\varepsilon}\tan x\,dx = -\ln(\sin\varepsilon) \to +\infty .$$
+Αποκλίνει, παρόλο που η $\tan x$ είναι περιττή.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Κριτήρια σύγκλισης.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

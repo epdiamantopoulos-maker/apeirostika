@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:290px;font-size:84px">Θετική συνάρτηση,<br>εμβαδόν −2;</div>
+  <svg id="g" width="1080" height="440" style="position:absolute;left:0;top:560px"></svg>
+  <div class="mid" id="p1" style="top:1040px;white-space:nowrap">[−1/<span class="m">x</span>] από −1 έως 1:</div>
+  <div class="mid" id="p2" style="top:1130px;white-space:nowrap">−1 − 1 = <span class="red"><b>−2</b></span></div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" style="top:280px">Το λάθος είναι στο 0:<br>εκεί η 1/<span class="m">x</span>² απειρίζεται.</div>
+  <div class="mid" id="q1" style="top:480px">Χωρίζουμε στο 0<br>και πλησιάζουμε με όριο:</div>
+  <div class="mid" id="q2" style="top:680px;white-space:nowrap">από ε έως 1: &nbsp;1/ε − 1 → <b>+∞</b></div>
+  <div class="big" id="q3" style="top:820px;font-size:84px">Το ολοκλήρωμα<br><span class="hl">αποκλίνει</span></div>
+  <div class="mid" id="q4" style="top:1090px">Πρώτα ψάχνουμε<br>τις ανωμαλίες.</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Ανωμαλίες και πώς τις χειριζόμαστε:");
+const X = v => 500 + 400 * v, Y = v => 400 - 36 * v, scenes = [["s1", 0, 13.2], ["s2", 13.2, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  const b = ease((t - 2) / 4), side = s => { const p = []; for (let i = 0; i <= 200; i++) { const x = 1 - (1 - 0.302) * b * i / 200; p.push(X(s * x).toFixed(1) + "," + Y(1 / x / x).toFixed(1)); } const e = 1 - (1 - 0.302) * b;
+    return `<path d="M${p.join("L")}L${X(s * e)},${Y(0)}L${X(s)},${Y(0)}Z" fill="#4e79a7" opacity="0.4"/><path d="M${p.join("L")}" fill="none" stroke="#17302e" stroke-width="9"/>`; };
+  $("g").innerHTML = t < 2 ? "" : side(1) + side(-1) + `<line x1="80" x2="920" y1="${Y(0)}" y2="${Y(0)}" stroke="#7f9694" stroke-width="4"/><line x1="500" x2="500" y1="0" y2="${Y(0)}" stroke="#c62828" stroke-width="5" stroke-dasharray="14 10" opacity="${fadeIn(t, 6)}"/>`;
+  [["p1", 7], ["p2", 8.6], ["q1", 15], ["q2", 17], ["q3", 19.6], ["q4", 22.6]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>
