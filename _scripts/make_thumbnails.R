@@ -322,6 +322,16 @@ thumbs[["improper-convergence-tests"]] <- function() {
   text(2.9, 0.3, expression(e^{-x^2} <= e^{-x}), cex = 5, col = ink)
 }
 
+thumbs[["gamma-function"]] <- function() {
+  # η καμπύλη x! = Γ(x + 1) περνά από τα παραγοντικά
+  plot.new(); plot.window(c(-0.75, 3.4), c(-0.3, 7))
+  x <- seq(-0.85, 3.1, length.out = 500)
+  abline(h = 0, col = "grey60", lwd = 4)
+  lines(x, gamma(x + 1), col = col["blue"], lwd = 14)
+  points(0:3, factorial(0:3), pch = 19, cex = 5, col = col["orange"])
+  text(1.1, 5.2, expression(Gamma(n + 1) == n * "!"), cex = 4.6, col = ink)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
