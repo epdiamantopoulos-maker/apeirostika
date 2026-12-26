@@ -1,0 +1,245 @@
+---
+title: "Κριτήρια σύγκλισης γενικευμένων ολοκληρωμάτων"
+description: "Συχνά θέλουμε μόνο να ξέρουμε αν ένα ολοκλήρωμα συγκλίνει, όχι πόσο κάνει. Το βρίσκουμε συγκρίνοντας με μια απλούστερη συνάρτηση, χωρίς παράγουσα."
+date: 2027-04-14
+image: thumbnail.png
+categories: [Γενικευμένο ολοκλήρωμα, R, Διαδραστικό]
+keywords: [κριτήριο σύγκρισης, οριακό κριτήριο σύγκρισης, απόλυτη σύγκλιση, σύγκλιση ολοκληρώματος, γενικευμένο ολοκλήρωμα, sin x / x]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Το $\int_1^{+\infty} e^{-x^2}\,dx$ δεν υπολογίζεται με τον ορισμό, γιατί η $e^{-x^2}$ δεν έχει παράγουσα που να γράφεται με στοιχειώδεις συναρτήσεις. Μπορούμε όμως να αποδείξουμε ότι συγκλίνει. Αρκεί να τη συγκρίνουμε με κάτι που ξέρουμε.
+
+## Κριτήριο σύγκρισης
+
+Έστω $f$, $g$ συνεχείς στο $[c, +\infty)$ με $0 \le f(x) \le g(x)$.
+
+- Αν το $\int_c^{+\infty} g(x)\,dx$ συγκλίνει, συγκλίνει και το $\int_c^{+\infty} f(x)\,dx$.
+- Αν το $\int_c^{+\infty} f(x)\,dx$ αποκλίνει, αποκλίνει και το $\int_c^{+\infty} g(x)\,dx$.
+
+Ο λόγος είναι απλός. Αφού $f \ge 0$, το $\int_c^m f(x)\,dx$ μεγαλώνει όσο μεγαλώνει το $m$. Αν δεν ξεπερνά ποτέ την τιμή $\int_c^{+\infty} g(x)\,dx$, έχει πεπερασμένο όριο. Το ίδιο κριτήριο ισχύει και για [ανωμαλία](../improper-integrals-singular/index.qmd) σε άκρο φραγμένου διαστήματος.
+
+**Σύγκλιση.** Για $x \ge 1$ είναι $x^2 \ge x$, άρα $e^{-x^2} \le e^{-x}$ και
+
+$$
+\int_1^{+\infty} e^{-x^2}\,dx \le \int_1^{+\infty} e^{-x}\,dx = \frac1e .
+$$
+
+**Απόκλιση.** Για $x \ge 1$ είναι $1 + x \le 2x$, άρα
+
+$$
+\frac{1}{\sqrt{1+x}} \ge \frac{1}{\sqrt2}\cdot\frac{1}{\sqrt x} .
+$$
+
+Το [ολοκλήρωμα του $\frac{1}{x^p}$](../improper-integrals-infinite/index.qmd) αποκλίνει για $p = \frac12$, άρα αποκλίνει και το $\int_1^{+\infty}\frac{dx}{\sqrt{1+x}}$.
+
+**Προσοχή στη φορά.** Αν η $f$ είναι *μικρότερη* από μια συνάρτηση με ολοκλήρωμα που αποκλίνει, δεν βγαίνει κανένα συμπέρασμα. Το ίδιο αν είναι *μεγαλύτερη* από μια συνάρτηση με ολοκλήρωμα που συγκλίνει.
+
+## Οριακό κριτήριο
+
+Αντί για ανισότητα, συχνά είναι ευκολότερο ένα όριο. Έστω $f$, $g$ θετικές και συνεχείς στο $[c, +\infty)$ και
+
+$$
+\lim_{x\to+\infty}\frac{f(x)}{g(x)} = L .
+$$
+
+- Αν $0 < L < +\infty$, τα δύο ολοκληρώματα συγκλίνουν μαζί ή αποκλίνουν μαζί.
+- Αν $L = 0$ και το ολοκλήρωμα της $g$ συγκλίνει, συγκλίνει και της $f$.
+- Αν $L = +\infty$ και το ολοκλήρωμα της $g$ αποκλίνει, αποκλίνει και της $f$.
+
+Για την $\frac{1}{\sqrt{1+x^3}}$ διαλέγουμε $g(x) = \frac{1}{x^{3/2}}$, γιατί για μεγάλα $x$ το $1$ δεν παίζει ρόλο. Το πηλίκο είναι $\sqrt{\frac{x^3}{1+x^3}} \to 1$ και $p = \frac32 > 1$, άρα το ολοκλήρωμα συγκλίνει.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: βρείτε το κατάλληλο p
+:::
+
+```{ojs}
+//| echo: false
+// f(x) ~ L/x^q για μεγάλα x (q = Infinity: μικραίνει πιο γρήγορα από κάθε δύναμη)
+cases1 = [
+  {name: "1/√(1 + x³)", f: x => 1 / Math.sqrt(1 + x ** 3), q: 1.5, L: 1},
+  {name: "1/√(1 + x)", f: x => 1 / Math.sqrt(1 + x), q: 0.5, L: 1},
+  {name: "(2x + 1)/(x² + 3)", f: x => (2 * x + 1) / (x * x + 3), q: 1, L: 2},
+  {name: "1/[x³(1 + x²)]", f: x => 1 / (x ** 3 * (1 + x * x)), q: 5, L: 1},
+  {name: "e^(−x²)", f: x => Math.exp(-x * x), q: Infinity, L: 0}
+]
+viewof c1 = Inputs.select(d3.range(cases1.length), {label: "f(x)", format: i => cases1[i].name})
+viewof p1 = Inputs.range([0.5, 3], {step: 0.5, value: 1, label: "σύγκριση με 1/xᵖ, p"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases1[c1], p = p1, lim = p < c.q ? 0 : p === c.q ? c.L : Infinity;
+  const W = 440, H = 180, xs = d3.range(1, 8.001, 0.02), X = d3.scaleLinear([1, 8], [4, W - 4]), Y = d3.scaleLinear([0, 1.08], [H - 4, 4]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px"), line = f => d3.line().x(x => X(x)).y(x => Y(f(x)))(xs);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#999");
+  g.append("path").attr("d", line(x => Math.pow(x, -p))).attr("fill", "none").attr("stroke", "#f28e2b").attr("stroke-width", 2.4).attr("stroke-dasharray", "7 4");
+  g.append("path").attr("d", line(c.f)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.8);
+  const show = v => { if (v < 1e6) return num(v, 4); const k = Math.floor(Math.log10(v) + 1e-9); return num(v / 10 ** k, 2) + "·10" + String(k).split("").map(d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]).join(""); };
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>x</td><td>f(x) / (1/xᵖ)</td></tr>` + [10, 100, 10000].map(x => `<tr><td>${num(x, 0)}</td><td>${show(Math.pow(x, p) * c.f(x))}</td></tr>`).join("") + `<tr><td>x → +∞</td><td><b>${lim === Infinity ? "+∞" : lim}</b></td></tr>`;
+  const n = html`<div style="margin-top:8px"></div>`;
+  n.innerHTML = p > 1 && lim < Infinity ? '<b class="ix-ok">✓ Συγκλίνει.</b> Το πηλίκο μένει φραγμένο και το ολοκλήρωμα της 1/xᵖ συγκλίνει, γιατί p > 1.' : p <= 1 && lim > 0 ? '<b class="ix-ok">✓ Αποκλίνει.</b> Το πηλίκο δεν πάει στο 0 και το ολοκλήρωμα της 1/xᵖ αποκλίνει, γιατί p ≤ 1.' : '<b class="ix-no">✗ Κανένα συμπέρασμα.</b> ' + (p > 1 ? "Η f είναι πολύ μεγαλύτερη από μια συνάρτηση με ολοκλήρωμα που συγκλίνει. Δοκιμάστε μικρότερο p." : "Η f είναι πολύ μικρότερη από μια συνάρτηση με ολοκλήρωμα που αποκλίνει. Δοκιμάστε μεγαλύτερο p.");
+  return html`<div>${g.node()}${tb}${n}<div class="ix-note">Μπλε: η f. Πορτοκαλί διακεκομμένη: η 1/xᵖ.</div></div>`;
+}
+```
+:::
+
+Ένας γρήγορος έλεγχος: αν $f(x) \to L \ne 0$, το ολοκλήρωμα ως το $+\infty$ αποκλίνει. Έτσι αποκλίνει το $\int_0^{+\infty}\frac{e^x}{e^x+x^2}\,dx$, αφού η συνάρτηση τείνει στο $1$.
+
+## Απόλυτη σύγκλιση
+
+Τα δύο κριτήρια θέλουν συναρτήσεις με σταθερό πρόσημο. Όταν το πρόσημο αλλάζει, εξετάζουμε την $|f|$:
+
+> Αν το $\int_c^{+\infty} |f(x)|\,dx$ συγκλίνει, τότε συγκλίνει και το $\int_c^{+\infty} f(x)\,dx$.
+
+Για παράδειγμα $\left|\frac{\cos x}{1+x^2}\right| \le \frac{1}{1+x^2}$, και το $\int_1^{+\infty}\frac{dx}{1+x^2} = \frac\pi4$ συγκλίνει. Άρα συγκλίνει και το $\int_1^{+\infty}\frac{\cos x}{1+x^2}\,dx$.
+
+**Το αντίστροφο δεν ισχύει.** Με παραγοντική ολοκλήρωση
+
+$$
+\int_1^m\frac{\sin x}{x}\,dx = \cos 1 - \frac{\cos m}{m} - \int_1^m\frac{\cos x}{x^2}\,dx .
+$$
+
+Το τελευταίο συγκλίνει, γιατί $\left|\frac{\cos x}{x^2}\right| \le \frac{1}{x^2}$. Άρα το ολοκλήρωμα της $\frac{\sin x}{x}$ συγκλίνει. Της $\frac{|\sin x|}{x}$ όμως αποκλίνει. Στο διάστημα από $(k-1)\pi$ ως $k\pi$ είναι $\frac1x \ge \frac{1}{k\pi}$, οπότε το ολοκλήρωμα εκεί είναι τουλάχιστον $\frac{2}{k\pi}$. Για $n$ τέτοια διαστήματα
+
+$$
+\begin{aligned}
+\int_0^{n\pi}\frac{|\sin x|}{x}\,dx &\ge \frac2\pi\left(1 + \frac12 + \dots + \frac1n\right) \\
+&\ge \frac2\pi\ln(n+1) \to +\infty .
+\end{aligned}
+$$
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: με και χωρίς απόλυτη τιμή
+:::
+
+```{ojs}
+//| echo: false
+// αθροιστικά ολοκληρώματα των sin x / x και |sin x| / x από το 0, με τον κανόνα του Simpson
+sinc = {
+  const h = 0.01, N = 100000, S = new Float64Array(N + 1), A = new Float64Array(N + 1), f = x => x === 0 ? 1 : Math.sin(x) / x;
+  for (let i = 1; i <= N; i++) { const a0 = f((i - 1) * h), a1 = f((i - 0.5) * h), a2 = f(i * h); S[i] = S[i - 1] + h * (a0 + 4 * a1 + a2) / 6; A[i] = A[i - 1] + h * (Math.abs(a0) + 4 * Math.abs(a1) + Math.abs(a2)) / 6; }
+  return {S: m => S[Math.round(m / h)], A: m => A[Math.round(m / h)]};
+}
+viewof m2 = Inputs.range([1, 60], {step: 1, value: 20, label: "άνω άκρο m"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const m = m2, W = 440, H = 200, X = d3.scaleLinear([0, 60], [4, W - 4]), Y = d3.scaleLinear([-0.3, 3.9], [H - 4, 4]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px"), xs = d3.range(0, m + 0.001, 0.05), line = f => d3.line().x(x => X(x)).y(x => Y(f(x)))(xs);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#999");
+  g.append("path").attr("d", d3.area().x(x => X(x)).y0(Y(0)).y1(x => Y(x === 0 ? 1 : Math.sin(x) / x))(xs)).attr("fill", "#b9c3d0");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(Math.PI / 2)).attr("y2", Y(Math.PI / 2)).attr("stroke", "#4e79a7").attr("stroke-dasharray", "4 4");
+  g.append("path").attr("d", line(sinc.S)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.6);
+  g.append("path").attr("d", line(sinc.A)).attr("fill", "none").attr("stroke", "#e15759").attr("stroke-width", 2.6);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>m</td><td style="color:#4e79a7">ολοκλήρωμα της (sin x)/x</td><td style="color:#c0393b">ολοκλήρωμα της |sin x|/x</td></tr>` + [m, 100, 1000].map((v, i) => `<tr><td>${i ? num(v, 0) : "<b>" + num(v, 0) + "</b>"}</td><td>${num(sinc.S(v), 4)}</td><td>${num(sinc.A(v), 4)}</td></tr>`).join("") + `<tr><td>m → +∞</td><td><b>π/2 ≈ ${num(Math.PI / 2, 4)}</b></td><td><b>+∞</b></td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Γκρι: η (sin x)/x. Μπλε: το ολοκλήρωμά της από 0 έως m. Κόκκινη: το ολοκλήρωμα της απόλυτης τιμής.</div></div>`;
+}
+```
+:::
+
+Τα θετικά και τα αρνητικά κομμάτια της $\frac{\sin x}{x}$ εξουδετερώνονται. Η τιμή του ολοκληρώματος από το $0$ ως το $+\infty$ είναι $\frac\pi2$, αλλά η απόδειξη χρειάζεται άλλα εργαλεία.
+
+## Στην R
+
+```{r}
+#| label: gauss
+integrate(function(x) exp(-x^2), 1, Inf)$value
+exp(-1)
+```
+
+Το ολοκλήρωμα της $e^{-x^2}$ είναι πράγματι μικρότερο από το φράγμα $\frac1e$.
+
+```{r}
+#| label: growth
+partial <- function(f, m) integrate(f, 1, m, subdivisions = 1000)$value
+m <- c(10, 100, 1000, 10000)
+data.frame(m,
+  cube   = sapply(m, function(v) partial(function(x) 1 / sqrt(1 + x^3), v)),
+  linear = sapply(m, function(v) partial(function(x) 1 / sqrt(1 + x), v)))
+```
+
+Η στήλη `cube` ($\frac{1}{\sqrt{1+x^3}}$) σταθεροποιείται και η `linear` ($\frac{1}{\sqrt{1+x}}$) συνεχίζει να μεγαλώνει, όπως έδειξαν τα κριτήρια.
+
+## Σύνοψη
+
+- Για θετικές συναρτήσεις: κάτω από ολοκλήρωμα που συγκλίνει έχουμε σύγκλιση, πάνω από ολοκλήρωμα που αποκλίνει έχουμε απόκλιση.
+- Στο οριακό κριτήριο συγκρίνουμε με την $\frac{1}{x^p}$ που έχει την ίδια συμπεριφορά στο άπειρο.
+- Αν η $f$ αλλάζει πρόσημο, εξετάζουμε πρώτα την $|f|$.
+- Ένα ολοκλήρωμα μπορεί να συγκλίνει χωρίς να συγκλίνει απόλυτα, όπως της $\frac{\sin x}{x}$.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Αν 0 ≤ f ≤ g και το ολοκλήρωμα της g αποκλίνει, τότε το ολοκλήρωμα της f:", opts: ["αποκλίνει", "συγκλίνει", "μπορεί να συγκλίνει ή να αποκλίνει"], ans: 2,
+     why: "Η f μπορεί να είναι πολύ μικρότερη. Η σύγκριση εδώ δεν απαντά."},
+    {q: "Με ποια συνάρτηση συγκρίνουμε την 1/√(1 + x³) στο +∞;", opts: ["Με την 1/x^(3/2)", "Με την 1/x³", "Με την 1/x"], ans: 0,
+     why: "Για μεγάλα x είναι √(1 + x³) ≈ x^(3/2). Είναι p = 3/2 > 1, άρα συγκλίνει."},
+    {q: "Αν f(x) → 1 όταν x → +∞, το ολοκλήρωμα της f ως το +∞:", opts: ["είναι 1", "αποκλίνει", "συγκλίνει"], ans: 1,
+     why: "Από ένα σημείο και μετά f(x) > 1/2, άρα το εμβαδόν μεγαλώνει χωρίς όριο."},
+    {q: "Αν το ολοκλήρωμα της f συγκλίνει, τότε το ολοκλήρωμα της |f|:", opts: ["συγκλίνει πάντα", "μπορεί να αποκλίνει", "αποκλίνει πάντα"], ans: 1,
+     why: "Παράδειγμα: η (sin x)/x. Το αντίστροφο ισχύει πάντα."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Δείξτε ότι το $\displaystyle\int_1^{+\infty}\frac{dx}{x^3(1+x^2)}$ συγκλίνει και είναι μικρότερο από $\frac12$.
+
+**3.** Βρείτε αν συγκλίνει το $\displaystyle\int_0^1\frac{e^{-1/x}}{\sqrt[5]{x}}\,dx$.
+
+**4.** Δείξτε ότι $\displaystyle\int_0^{+\infty}\frac{1-\cos x}{x^2}\,dx = \int_0^{+\infty}\frac{\sin x}{x}\,dx$.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Για $x \ge 1$ είναι $\frac{1}{x^3(1+x^2)} < \frac{1}{x^3}$ και $\int_1^{+\infty}\frac{dx}{x^3} = \frac12$. Από το κριτήριο σύγκρισης συγκλίνει και είναι μικρότερο από $\frac12$.
+3. Συγκλίνει. Για $0 < x \le 1$ είναι $0 < e^{-1/x} < 1$, άρα η συνάρτηση είναι μικρότερη από $\frac{1}{x^{1/5}}$. Εδώ $p = \frac15 < 1$ και η ανωμαλία είναι στο $0$, οπότε το $\int_0^1\frac{dx}{x^{1/5}}$ συγκλίνει.
+4. Παραγοντική ολοκλήρωση με $\frac{1}{x^2} = \left(-\frac1x\right)'$:
+$$\int_\varepsilon^m\frac{1-\cos x}{x^2}\,dx = \left[-\frac{1-\cos x}{x}\right]_\varepsilon^m + \int_\varepsilon^m\frac{\sin x}{x}\,dx .$$
+Στο $m \to +\infty$ η αγκύλη τείνει στο $0$, γιατί ο αριθμητής είναι φραγμένος. Στο $\varepsilon \to 0^+$ τείνει επίσης στο $0$, από τον κανόνα De l’Hospital. Μένει το δεύτερο ολοκλήρωμα, που συγκλίνει.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Η συνάρτηση Γ.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
