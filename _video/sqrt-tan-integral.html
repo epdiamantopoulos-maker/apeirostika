@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:280px;white-space:nowrap">∫ √(tan <span class="m">x</span>) d<span class="m">x</span></div>
+  <div class="mid" id="p1" style="top:420px">Μόνο του είναι δύσκολο. Πάρε μαζί και το <span class="hl" style="white-space:nowrap">∫ √(cot <span class="m">x</span>) d<span class="m">x</span></span>.</div>
+  <svg id="g" width="1080" height="600" style="position:absolute;left:0;top:700px"></svg>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" style="top:240px">Το <b>άθροισμά</b> τους, με<br><span class="m">u</span> = sin <span class="m">x</span> − cos <span class="m">x</span>:</div>
+  <div class="mid" id="a1" style="top:420px;white-space:nowrap"><span class="blue"><span class="m">I</span></span> + <span class="hl"><span class="m">J</span></span> = √2 arcsin <span class="m">u</span></div>
+  <div class="mid" id="a2" style="top:620px">Η <b>διαφορά</b> τους, με<br><span class="m">w</span> = sin <span class="m">x</span> + cos <span class="m">x</span>:</div>
+  <div class="mid" id="a3" style="top:800px;white-space:nowrap"><span class="blue"><span class="m">I</span></span> − <span class="hl"><span class="m">J</span></span> = −√2 argcosh <span class="m">w</span></div>
+</div>
+<div class="scene" id="s3">
+  <div class="mid" style="top:260px">Πρόσθεσε και διαίρεσε με το 2:</div>
+  <div class="mid" id="b1" style="top:440px;white-space:nowrap"><span class="blue"><span class="m">I</span></span> = (√2/2) · [arcsin <span class="m">u</span></div>
+  <div class="mid" id="b2" style="top:550px;white-space:nowrap;left:300px">− argcosh <span class="m">w</span>] + <span class="m">c</span></div>
+  <div class="big" id="b3" style="top:780px">Δύο μαζί, πιο εύκολα από το ένα</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Το ∫√(tan x) dx με δύο τρόπους:");
+const X = v => 100 + 500 * v, Y = v => 560 - 175 * v, T = x => Math.sqrt(Math.tan(x));
+const P = (f, a, b) => { const p = []; for (let i = 0; i <= 200; i++) { const x = a + (b - a) * i / 200; p.push(X(x).toFixed(1) + "," + Y(f(x)).toFixed(1)); } return p; };
+const C = x => 1 / T(x), lo = Math.atan(1 / 9.6), hi = Math.PI / 2 - lo;
+const a = P(T, 0, hi), b = P(C, lo, Math.PI / 2 - 1e-9);
+$("g").innerHTML = `<path d="M${a.join("L")}L${X(hi)},${Y(0)}L${X(0)},${Y(0)}Z" fill="#4e79a7" opacity="0.2"/><path d="M${b.join("L")}L${X(lo)},${Y(0)}Z" fill="#f28e2b" opacity="0.2" id="cf"/>
+<line x1="80" x2="920" y1="${Y(0)}" y2="${Y(0)}" stroke="#7f9694" stroke-width="4"/><path d="M${a.join("L")}" fill="none" stroke="#4e79a7" stroke-width="10"/><path id="cc" d="M${b.join("L")}" fill="none" stroke="#f28e2b" stroke-width="10"/>`;
+const scenes = [["s1", 0, 8.6], ["s2", 8.6, 19], ["s3", 19, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  $("p1").style.opacity = fadeIn(t, 2.4); $("cc").style.opacity = fadeIn(t, 4.4); $("cf").style.opacity = 0.2 * fadeIn(t, 4.4);
+  [["a1", 10.6], ["a2", 13], ["a3", 15.2], ["b1", 20.2], ["b2", 21.2], ["b3", 23]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>

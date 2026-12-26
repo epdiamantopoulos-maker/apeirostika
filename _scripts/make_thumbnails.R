@@ -171,6 +171,16 @@ thumbs[["partial-fractions"]] <- function() {
   }
 }
 
+thumbs[["sqrt-tan-integral"]] <- function() {
+  # το εμβαδόν κάτω από την √(tan x)
+  plot.new(); plot.window(c(-0.05, 1.62), c(-0.15, 3.3))
+  x <- seq(0, 1.2, length.out = 400)
+  polygon(c(x, 1.2, 0), c(sqrt(tan(x)), 0, 0), col = a(col["blue"], 0.35), border = NA)
+  abline(h = 0, v = 0, col = "grey60", lwd = 3); abline(v = pi / 2, col = "grey70", lwd = 3, lty = 2)
+  x <- seq(0, 1.478, length.out = 800); lines(x, sqrt(tan(x)), col = ink, lwd = 13)
+  text(0.45, 2.35, expression(integral(sqrt(tan ~ italic(x)) ~ d * italic(x))), cex = 4.6, col = ink)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
