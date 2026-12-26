@@ -192,6 +192,17 @@ thumbs[["riemann-sums"]] <- function() {
   points(m, g(m), pch = 19, cex = 3, col = col["orange"])
 }
 
+thumbs[["integral-vs-area"]] <- function() {
+  # θετικό και αρνητικό μέρος της sin x
+  plot.new(); plot.window(c(-0.2, 6.5), c(-1.35, 1.35))
+  x <- seq(0, pi, length.out = 200)
+  polygon(x, sin(x), col = a(col["blue"], 0.55), border = NA)
+  polygon(x + pi, -sin(x), col = a(col["orange"], 0.6), border = NA)
+  abline(h = 0, col = "grey50", lwd = 4)
+  z <- seq(0, 2 * pi, length.out = 400); lines(z, sin(z), col = ink, lwd = 13)
+  text(pi / 2, 0.45, "+", cex = 11, font = 2, col = "white"); text(3 * pi / 2, -0.42, "\u2212", cex = 11, font = 2, col = "white")
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
