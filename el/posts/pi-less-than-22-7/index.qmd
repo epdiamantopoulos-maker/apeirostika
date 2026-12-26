@@ -1,0 +1,219 @@
+---
+title: "Ένα ολοκλήρωμα που δείχνει ότι π < 22/7"
+description: "Το 22/7 δεν είναι το π, και ένα ολοκλήρωμα μιας γραμμής το αποδεικνύει χωρίς κανένα δεκαδικό ψηφίο. Το ίδιο ολοκλήρωμα δίνει και πόσο κοντά είναι."
+date: 2027-03-26
+image: thumbnail.png
+categories: [Ορισμένο ολοκλήρωμα, R, Διαδραστικό]
+keywords: [π και 22/7, απόδειξη π < 22/7, προσέγγιση του π, ορισμένο ολοκλήρωμα, διαίρεση πολυωνύμων, arctan]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Το $\frac{22}{7}$ είναι η πιο γνωστή προσέγγιση του $\pi$. Είναι όμως μεγαλύτερο ή μικρότερο από αυτό; Με έναν υπολογιστή τσέπης η απάντηση είναι εύκολη, αλλά τότε εμπιστευόμαστε τα ψηφία που βλέπουμε. Εδώ θα το **αποδείξουμε** με ένα ολοκλήρωμα:
+
+$$
+\int_0^1 \frac{x^4(1-x)^4}{1+x^2}\,dx = \frac{22}{7} - \pi .
+$$
+
+## Γιατί αρκεί η ισότητα
+
+Στο $(0, 1)$ ο αριθμητής $x^4(1-x)^4$ και ο παρονομαστής $1 + x^2$ είναι θετικοί. Η συνάρτηση είναι συνεχής και θετική, άρα το ολοκλήρωμά της είναι θετικός αριθμός. Αν λοιπόν ισχύει η ισότητα, τότε $\frac{22}{7} - \pi > 0$, δηλαδή $\pi < \frac{22}{7}$.
+
+## Ο υπολογισμός
+
+Ο αριθμητής έχει βαθμό $8$ και ο παρονομαστής $2$, οπότε ξεκινάμε με διαίρεση, όπως στα [απλά κλάσματα](../partial-fractions/index.qmd). Από το [διώνυμο του Νεύτωνα](../binomial-theorem-induction/index.qmd)
+
+$$
+x^4(1-x)^4 = x^8 - 4x^7 + 6x^6 - 4x^5 + x^4 ,
+$$
+
+και η διαίρεση με το $x^2+1$ δίνει
+
+$$
+\begin{aligned}
+\frac{x^4(1-x)^4}{1+x^2} = {}&x^6 - 4x^5 + 5x^4 \\
+&- 4x^2 + 4 - \frac{4}{1+x^2} .
+\end{aligned}
+$$
+
+Το υπόλοιπο $-4$ βρίσκεται και χωρίς διαίρεση. Αντικαθιστούμε παντού $x^2 = -1$: τότε $x^4 = 1$, $(1-x)^2 = 1 - 2x + x^2 = -2x$ και $(1-x)^4 = 4x^2 = -4$.
+
+Ολοκληρώνουμε κάθε όρο από $0$ έως $1$. Για τον τελευταίο, $\int_0^1 \frac{4}{1+x^2}\,dx = 4\arctan 1 = \pi$. Άρα
+
+$$
+\begin{aligned}
+\int_0^1 \frac{x^4(1-x)^4}{1+x^2}\,dx &= \frac17 - \frac46 + \frac55 - \frac43 + 4 - \pi \\
+&= \frac{22}{7} - \pi . \qquad \blacksquare
+\end{aligned}
+$$
+
+Το ολοκλήρωμα αυτό δημοσίευσε ο [D. P. Dalzell το 1944](https://en.wikipedia.org/wiki/Proof_that_22/7_exceeds_%CF%80). Την ανισότητα την είχε αποδείξει με άλλον τρόπο ο Αρχιμήδης.
+
+## Πόσο κοντά είναι;
+
+Στο $[0, 1]$ είναι $1 \le 1 + x^2 \le 2$. Άρα η συνάρτησή μας βρίσκεται ανάμεσα στο μισό του $x^4(1-x)^4$ και σε ολόκληρο. Ξέρουμε ότι $\int_0^1 x^4(1-x)^4\,dx = \frac{1}{630}$, οπότε
+
+$$
+\frac{1}{1260} < \frac{22}{7} - \pi < \frac{1}{630} .
+$$
+
+Λύνουμε ως προς $\pi$ και παίρνουμε $3{,}1412 < \pi < 3{,}1421$. Με δύο απλές ανισότητες εξασφαλίσαμε τα ψηφία $3{,}14$.
+
+Αν χωρίσουμε το $[0, 1]$ σε τμήματα και φράξουμε το $1 + x^2$ σε καθένα χωριστά, τα φράγματα πλησιάζουν μεταξύ τους:
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: στενέψτε τα φράγματα του π
+:::
+
+```{ojs}
+//| echo: false
+viewof n1 = Inputs.range([1, 16], {step: 1, value: 1, label: "τμήματα n"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const n = n1, p = x => x ** 4 * (1 - x) ** 4, f = x => p(x) / (1 + x * x);
+  // ακριβές ολοκλήρωμα του x⁴(1−x)⁴ = x⁴ − 4x⁵ + 6x⁶ − 4x⁷ + x⁸
+  const G = x => x ** 5 / 5 - 2 * x ** 6 / 3 + 6 * x ** 7 / 7 - x ** 8 / 2 + x ** 9 / 9, ks = d3.range(n), l = k => k / n, r = k => (k + 1) / n;
+  const lo = d3.sum(ks, k => (G(r(k)) - G(l(k))) / (1 + r(k) ** 2)), hi = d3.sum(ks, k => (G(r(k)) - G(l(k))) / (1 + l(k) ** 2));
+  const W = 440, H = 230, X = d3.scaleLinear([-0.02, 1.02], [0, W]), Y = d3.scaleLinear([-0.0001, 0.0041], [H, 0]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  const seg = (k, c) => d3.range(0, 41).map(i => { const x = l(k) + (r(k) - l(k)) * i / 40; return [x, p(x) * c]; });
+  ks.forEach(k => {
+    const a = seg(k, 1 / (1 + l(k) ** 2)), b = seg(k, 1 / (1 + r(k) ** 2));
+    g.append("path").attr("d", d3.area().x(q => X(q[0])).y0((q, i) => Y(b[i][1])).y1(q => Y(q[1]))(a)).attr("fill", "#f28e2b").attr("opacity", 0.5);
+    g.append("path").attr("d", d3.area().x(q => X(q[0])).y0(Y(0)).y1(q => Y(q[1]))(b)).attr("fill", "#9ecae1");
+  });
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+  g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(f(x)))(d3.range(0, 1.0001, 0.005))).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.8);
+  const A = 22 / 7 - hi, B = 22 / 7 - lo, tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><b style="color:#4e79a7">κάτω φράγμα</b></td><td>${num(lo, 7)}</td></tr><tr><td><b style="color:#c0702a">άνω φράγμα</b></td><td>${num(hi, 7)}</td></tr><tr><td>άρα</td><td><b>${num(A, 6)} &lt; π &lt; ${num(B, 6)}</b></td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Η σκούρα καμπύλη είναι η συνάρτησή μας. Το πορτοκαλί είναι η απόσταση ανάμεσα στα δύο φράγματα.</div></div>`;
+}
+```
+:::
+
+## Μεγαλύτεροι εκθέτες
+
+Τι γίνεται αν στη θέση του $4$ βάλουμε $8$, $12$, γενικά $4n$; Με την ίδια αντικατάσταση $x^2 = -1$ το υπόλοιπο είναι $(-4)^n$, άρα το ολοκλήρωμα είναι ένας ρητός συν $(-4)^n\,\frac\pi4$. Κάθε $n$ δίνει ένα νέο κλάσμα για το $\pi$, άλλοτε λίγο μεγαλύτερο και άλλοτε λίγο μικρότερο.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: από το 22/7 σε καλύτερα κλάσματα
+:::
+
+```{ojs}
+//| echo: false
+// ∫ x⁴ⁿ(1−x)⁴ⁿ/(1+x²) dx = Q + (−4)ⁿ π/4, με ακριβείς ακέραιους (BigInt)
+piFrac = n => {
+  const gcd = (a, b) => { a = a < 0n ? -a : a; while (b) [a, b] = [b, a % b]; return a; }, a = 4 * n, p = Array(2 * a + 1).fill(0n);
+  let c = 1n; for (let j = 0; j <= a; j++) { p[a + j] = j % 2 ? -c : c; c = c * BigInt(a - j) / BigInt(j + 1); }
+  let N = 0n, D = 1n; for (let d = 2 * a; d >= 2; d--) { p[d - 2] -= p[d]; const m = BigInt(d - 1); N = N * m + p[d] * D; D *= m; const g = gcd(N, D < 0n ? -D : D); N /= g; D /= g; }
+  N *= -4n; D *= p[0]; if (D < 0n) { N = -N; D = -D; } const g = gcd(N, D); return [N / g, D / g];
+}
+viewof n2 = Inputs.range([1, 5], {step: 1, value: 1, label: "εκθέτης n"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const PI = "31415926535897932384626433832795028841971", tb = html`<table class="ix-tbl"></table>`;
+  const rows = d3.range(1, n2 + 1).map(n => { const [a, b] = piFrac(n), t = String(a * 10n ** 40n / b), big = BigInt(t) > BigInt(PI); let k = 0; while (t[k] === PI[k]) k++;
+    const dec = t[0] + "," + t.slice(1, k) + `<span style="color:#c62828">${t.slice(k, k + 2)}</span>`; return `<tr><td>${n}</td><td style="word-break:break-all">${a}/${b}</td><td style="word-break:break-all">${dec}…</td><td>${big ? "π &lt;" : "π &gt;"}</td><td>${k - 1}</td></tr>`; });
+  tb.innerHTML = `<tr><td>n</td><td>κλάσμα</td><td>τιμή</td><td>φράγμα</td><td>σωστά δεκαδικά</td></tr>` + rows.join("");
+  return html`<div>${tb}<div class="ix-note">π = 3,14159265358979323846…</div></div>`;
+}
+```
+:::
+
+Το σφάλμα είναι το ολοκλήρωμα διαιρεμένο με $4^{n-1}$. Επειδή $x(1-x) \le \frac14$, και το ίδιο το ολοκλήρωμα γίνεται πολύ γρήγορα μικρό.
+
+## Στην R
+
+```{r}
+#| label: check
+f <- function(x) x^4 * (1 - x)^4 / (1 + x^2)
+c(integral = integrate(f, 0, 1)$value, difference = 22 / 7 - pi)
+c(lower = 22 / 7 - 1 / 630, pi = pi, upper = 22 / 7 - 1 / 1260)
+```
+
+Οι αριθμοί επιβεβαιώνουν τον υπολογισμό, αλλά δεν τον αντικαθιστούν. Η απόδειξη στηρίζεται μόνο στο πρόσημο της συνάρτησης.
+
+## Σύνοψη
+
+- Το $\int_0^1 \frac{x^4(1-x)^4}{1+x^2}\,dx$ είναι θετικό και ίσο με $\frac{22}{7} - \pi$, άρα $\pi < \frac{22}{7}$.
+- Το $\pi$ εμφανίζεται από το $\int_0^1 \frac{4}{1+x^2}\,dx = 4\arctan 1$.
+- Αν φράξουμε τη συνάρτηση, φράζουμε και το ολοκλήρωμα. Έτσι βρίσκουμε πόσο απέχουν οι δύο αριθμοί.
+- Η ίδια ιδέα δίνει ανισότητες και για άλλους αριθμούς, όπως το $\ln 2$.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Γιατί το ολοκλήρωμα της x⁴(1 − x)⁴/(1 + x²) από 0 έως 1 είναι θετικό;", opts: ["Η συνάρτηση είναι θετική στο (0, 1)", "Το 22/7 είναι μεγαλύτερο από το 3", "Το π είναι άρρητος"], ans: 0,
+     why: "Συνεχής συνάρτηση, θετική στο εσωτερικό του διαστήματος, έχει θετικό ολοκλήρωμα."},
+    {q: "Πόσο είναι αυτό το ολοκλήρωμα;", opts: ["π − 22/7", "22/7 − π", "22/7 + π"], ans: 1,
+     why: "Το πολυώνυμο δίνει 22/7 και ο όρος −4/(1 + x²) δίνει −π."},
+    {q: "Πόσο είναι το ολοκλήρωμα της 4/(1 + x²) από 0 έως 1;", opts: ["4", "π/4", "π"], ans: 2,
+     why: "4 arctan 1 = 4 · π/4 = π."},
+    {q: "Το ολοκλήρωμα είναι μικρότερο από 1/630. Τι συμπεραίνουμε;", opts: ["π < 22/7 − 1/630", "π > 22/7 − 1/630", "π = 22/7 − 1/630"], ans: 1,
+     why: "22/7 − π < 1/630, άρα π > 22/7 − 1/630 ≈ 3,1413."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Δείξτε ότι $\pi > \dfrac{47}{15}$, χρησιμοποιώντας το ίδιο ολοκλήρωμα.
+
+**3.** Υπολογίστε το $\displaystyle\int_0^1 \frac{2x(1-x)^2}{1+x^2}\,dx$. Ποια ανισότητα για το $\pi$ προκύπτει;
+
+**4.** Υπολογίστε το $\displaystyle\int_0^1 \frac{x^2(1-x)^2}{1+x^2}\,dx$ και βρείτε φράγματα για το $\ln 2$.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Είναι $\frac{22}{7} - \frac{47}{15} = \frac{330-329}{105} = \frac{1}{105}$. Το ολοκλήρωμα είναι μικρότερο από $\frac{1}{630}$, άρα και από $\frac{1}{105}$. Επομένως $\frac{22}{7} - \pi < \frac{22}{7} - \frac{47}{15}$, δηλαδή $\pi > \frac{47}{15}$.
+3. Είναι $2x(1-x)^2 = (x^2+1)(2x-4) + 4$, άρα
+$$\int_0^1 \left(2x - 4 + \frac{4}{1+x^2}\right)dx = 1 - 4 + \pi = \pi - 3 .$$
+Η συνάρτηση είναι θετική στο $(0, 1)$, οπότε $\pi > 3$.
+4. Είναι $x^2(1-x)^2 = (x^2+1)(x^2-2x) + 2x$, άρα
+$$\int_0^1 \left(x^2 - 2x + \frac{2x}{1+x^2}\right)dx = \frac13 - 1 + \ln 2 = \ln 2 - \frac23 .$$
+Το ολοκλήρωμα είναι θετικό και μικρότερο από $\int_0^1 x^2(1-x)^2\,dx = \frac{1}{30}$. Άρα $\frac23 < \ln 2 < \frac{7}{10}$.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Όρια: πότε υπάρχουν και πότε όχι.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

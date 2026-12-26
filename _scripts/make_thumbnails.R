@@ -257,6 +257,16 @@ thumbs[["binomial-theorem-induction"]] <- function() {
   }
 }
 
+thumbs[["pi-less-than-22-7"]] <- function() {
+  # το εμβαδόν που είναι ίσο με 22/7 - π
+  g <- function(x) x^4 * (1 - x)^4 / (1 + x^2) * 1000
+  plot.new(); plot.window(c(-0.03, 1.03), c(-0.1, 5.6))
+  x <- seq(0, 1, length.out = 400)
+  polygon(x, g(x), col = a(col["blue"], 0.45), border = NA); abline(h = 0, col = "grey50", lwd = 4)
+  lines(x, g(x), col = ink, lwd = 13)
+  text(0.5, 4.6, expression(pi < frac(22, 7)), cex = 5.2, col = ink)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

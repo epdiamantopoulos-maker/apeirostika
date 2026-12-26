@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:280px;font-size:110px;white-space:nowrap">π = 22/7;</div>
+  <div class="mid" id="p1" style="top:460px">Όχι. Το αποδεικνύει αυτό το εμβαδόν:</div>
+  <svg id="g" width="1080" height="440" style="position:absolute;left:0;top:640px"></svg>
+  <div class="mid" id="p2" style="top:1120px;white-space:nowrap"><span class="m">x</span>⁴(1 − <span class="m">x</span>)⁴ / (1 + <span class="m">x</span>²), από 0 έως 1</div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" style="top:260px">Κάνουμε τη διαίρεση, ολοκληρώνουμε:</div>
+  <div class="big" id="q1" style="top:460px;white-space:nowrap">εμβαδόν = 22/7 − π</div>
+  <div class="mid" id="q2" style="top:640px">Το εμβαδόν είναι <span class="blue"><b>θετικό</b></span>. Άρα:</div>
+  <div class="big" id="q3" style="top:800px;font-size:120px;white-space:nowrap"><span class="hl">π &lt; 22/7</span></div>
+  <div class="mid" id="q4" style="top:1000px">Χωρίς κανένα δεκαδικό ψηφίο.</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Η απόδειξη και καλύτερα κλάσματα:");
+const X = v => 100 + 800 * v, Y = v => 410 - 112000 * v, f = x => x ** 4 * (1 - x) ** 4 / (1 + x * x);
+const P = b => { const p = []; for (let i = 0; i <= 200; i++) { const x = b * i / 200; p.push(X(x).toFixed(1) + "," + Y(f(x)).toFixed(1)); } return p.join("L"); };
+const scenes = [["s1", 0, 12.4], ["s2", 12.4, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  $("p1").style.opacity = fadeIn(t, 2.2); $("p2").style.opacity = fadeIn(t, 8);
+  const b = 0.001 + 0.999 * ease((t - 3.6) / 4);
+  $("g").innerHTML = t < 3.4 ? "" : `<path d="M${P(b)}L${X(b)},${Y(0)}L${X(0)},${Y(0)}Z" fill="#4e79a7" opacity="0.45"/><path d="M${P(b)}" fill="none" stroke="#17302e" stroke-width="10"/><line x1="80" x2="920" y1="${Y(0)}" y2="${Y(0)}" stroke="#7f9694" stroke-width="4"/>`;
+  [["q1", 14.2], ["q2", 17.2], ["q3", 19.6], ["q4", 22]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>
