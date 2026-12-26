@@ -1,0 +1,257 @@
+---
+title: "Αθροίσματα Riemann: πώς μετράμε ένα καμπύλο εμβαδόν"
+description: "Πώς ορίζεται το εμβαδόν κάτω από μια καμπύλη: ορθογώνια, άθροισμα, όριο. Γιατί δεν έχει σημασία ποια σημεία διαλέγουμε, και ο υπολογισμός για την y = x²."
+date: 2027-03-03
+image: thumbnail.png
+categories: [Ορισμένο ολοκλήρωμα, R, Διαδραστικό]
+keywords: [αθροίσματα Riemann, άθροισμα Riemann, ορισμένο ολοκλήρωμα, εμβαδόν κάτω από καμπύλη, ορισμός ολοκληρώματος, όριο αθροίσματος]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Το εμβαδόν ενός ορθογωνίου είναι βάση επί ύψος. Από αυτό προκύπτουν τα εμβαδά του παραλληλογράμμου, του τριγώνου και κάθε πολυγώνου. Αν όμως μια πλευρά είναι καμπύλη, κανένας από αυτούς τους τύπους δεν αρκεί. Πρέπει πρώτα να πούμε τι **σημαίνει** εμβαδόν.
+
+## Από τα ορθογώνια στο όριο
+
+Έστω $f$ συνεχής και μη αρνητική στο $[a, b]$. Θέλουμε το εμβαδόν του χωρίου ανάμεσα στη γραφική της παράσταση, τον άξονα $x$ και τις ευθείες $x = a$ και $x = b$.
+
+1. Χωρίζουμε το $[a, b]$ σε $n$ ίσα υποδιαστήματα μήκους $\Delta x = \frac{b-a}{n}$, με σημεία $a = x_0 < x_1 < \dots < x_n = b$.
+2. Σε κάθε υποδιάστημα $[x_{k-1}, x_k]$ διαλέγουμε ένα οποιοδήποτε σημείο $\xi_k$ και σχηματίζουμε το ορθογώνιο με ύψος $f(\xi_k)$.
+3. Προσθέτουμε τα εμβαδά των ορθογωνίων:
+
+$$
+S_n = \sum_{k=1}^{n} f(\xi_k)\,\Delta x .
+$$
+
+Αυτό είναι ένα **άθροισμα Riemann**. Για κάθε $n$ είναι μια προσέγγιση, που γίνεται όσο καλή θέλουμε αν πάρουμε αρκετά μεγάλο $n$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: φτιάξτε το δικό σας άθροισμα
+:::
+
+```{ojs}
+//| echo: false
+funs1 = [
+  {name: "√x − sin x, [0, 1]", f: x => Math.sqrt(x) - Math.sin(x), a: 0, b: 1, exact: Math.cos(1) - 1 / 3},
+  {name: "x², [0, 1]", f: x => x * x, a: 0, b: 1, exact: 1 / 3},
+  {name: "x, [1, 3]", f: x => x, a: 1, b: 3, exact: 4},
+  {name: "sin x, [0, π]", f: x => Math.sin(x), a: 0, b: Math.PI, exact: 2}
+]
+viewof f1 = Inputs.select(d3.range(funs1.length), {label: "f(x)", format: i => funs1[i].name})
+viewof n1 = Inputs.range([1, 100], {step: 1, value: 10, label: "n"})
+viewof c1 = Inputs.select(d3.range(6), {label: "σημεία ξₖ", value: 5, format: i => ["αριστερό άκρο", "δεξί άκρο", "μέσο", "ελάχιστο της f", "μέγιστο της f", "τυχαία"][i]})
+viewof again1 = Inputs.button("Νέα τυχαία σημεία")
+```
+
+```{ojs}
+//| echo: false
+{
+  again1;
+  const {f, a, b, exact} = funs1[f1], n = n1, dx = (b - a) / n;
+  // σημείο ξ σε κάθε υποδιάστημα, ανάλογα με την επιλογή
+  const pick = l => {
+    if (c1 === 0) return l;
+    if (c1 === 1) return l + dx;
+    if (c1 === 2) return l + dx / 2;
+    if (c1 === 5) return l + dx * Math.random();
+    const xs = d3.range(0, 101).map(i => l + dx * i / 100);
+    return xs[(c1 === 3 ? d3.minIndex : d3.maxIndex)(xs, f)];
+  };
+  const pts = d3.range(n).map(k => { const l = a + k * dx, xi = pick(l); return {l, xi, h: f(xi)}; });
+  const S = d3.sum(pts, p => p.h) * dx, W = 460, H = 270, top = d3.max(d3.range(0, 201), i => f(a + (b - a) * i / 200)) * 1.1;
+  const X = d3.scaleLinear([a - (b - a) * 0.05, b + (b - a) * 0.05], [0, W]), Y = d3.scaleLinear([0, top], [H - 22, 6]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.selectAll("rect").data(pts).join("rect").attr("x", p => X(p.l)).attr("y", p => Y(p.h)).attr("width", X(a + dx) - X(a)).attr("height", p => Math.max(0, Y(0) - Y(p.h)))
+    .attr("fill", "#9ecae1").attr("fill-opacity", 0.65).attr("stroke", "#4e79a7").attr("stroke-width", n > 50 ? 0.5 : 1);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+  g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(f(x)))(d3.range(0, 401).map(i => a + (b - a) * i / 400))).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.8);
+  if (n <= 40) g.selectAll("circle").data(pts).join("circle").attr("cx", p => X(p.xi)).attr("cy", p => Y(p.h)).attr("r", n > 20 ? 2.5 : 4).attr("fill", "#f28e2b");
+  [[a, "a"], [b, "b"]].forEach(([v, s]) => g.append("text").attr("x", X(v)).attr("y", H - 5).attr("text-anchor", "middle").attr("font-size", 15).attr("fill", "#33415c").text(s));
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>Δx = (b − a)/n</td><td>${num(dx, 4)}</td></tr><tr><td>άθροισμα S<sub>n</sub></td><td><b>${num(S, 5)}</b></td></tr><tr><td>εμβαδόν</td><td>${num(exact, 5)}</td></tr><tr><td>διαφορά</td><td>${num(S - exact, 5)}</td></tr>`;
+  return html`<div>${g.node()}${tb}</div>`;
+}
+```
+:::
+
+Με $n = 5$ η επιλογή των σημείων αλλάζει αισθητά το αποτέλεσμα. Με $n = 100$ σχεδόν καθόλου, ακόμη και όταν τα σημεία είναι τυχαία.
+
+## Το ορισμένο ολοκλήρωμα
+
+Για κάθε συνεχή συνάρτηση στο $[a, b]$ [αποδεικνύεται](https://en.wikipedia.org/wiki/Riemann_integral) ότι το όριο των $S_n$ υπάρχει και δεν εξαρτάται από την επιλογή των $\xi_k$. Το όριο αυτό λέγεται **ορισμένο ολοκλήρωμα** της $f$ στο $[a, b]$:
+
+$$
+\int_a^b f(x)\,dx = \lim_{n\to\infty} \sum_{k=1}^{n} f(\xi_k)\,\Delta x .
+$$
+
+Όταν $f(x) \ge 0$, η τιμή του είναι εξ ορισμού το εμβαδόν του χωρίου. Το σύμβολο $\int$ είναι ένα μακρόστενο S, από τη λέξη summa, και το $dx$ θυμίζει το $\Delta x$.
+
+**Το πιο απλό παράδειγμα.** Αν $f(x) = c$, κάθε άθροισμα είναι $S_n = n\cdot c\cdot\frac{b-a}{n} = c\,(b-a)$. Άρα $\int_a^b c\,dx = c\,(b-a)$, όπως περιμένουμε από ένα ορθογώνιο.
+
+Για μη συνεχείς συναρτήσεις το όριο μπορεί να εξαρτάται από τα σημεία. Αν η $f$ είναι $1$ στους ρητούς και $0$ στους άρρητους, στο $[0, 1]$ παίρνουμε $S_n = 1$ με ρητά $\xi_k$ και $S_n = 0$ με άρρητα.
+
+## Υπολογισμός για την y = x²
+
+Αφού η επιλογή δεν επηρεάζει το όριο, διαλέγουμε τα σημεία που κάνουν τις πράξεις πιο εύκολες. Στο $[0, 1]$ με δεξιά άκρα, $\xi_k = \frac kn$:
+
+$$
+\begin{aligned}
+R_n = \sum_{k=1}^{n} \left(\frac kn\right)^2\frac1n &= \frac{1^2 + 2^2 + \dots + n^2}{n^3} \\
+&= \frac{n(n+1)(2n+1)}{6n^3} = \frac{2n^2+3n+1}{6n^2} .
+\end{aligned}
+$$
+
+Με αριστερά άκρα το άθροισμα φτάνει ως το $(n-1)^2$ και βρίσκουμε $L_n = \frac{2n^2-3n+1}{6n^2}$. Η $x^2$ είναι αύξουσα στο $[0, 1]$, οπότε το εμβαδόν βρίσκεται ανάμεσα στα $L_n$ και $R_n$. Και τα δύο τείνουν στο $\frac26$, άρα
+
+$$
+\int_0^1 x^2\,dx = \frac13 .
+$$
+
+## Γιατί το σφάλμα εξαφανίζεται
+
+Για αύξουσα συνάρτηση, κάθε άλλο άθροισμα βρίσκεται ανάμεσα στα $L_n$ και $R_n$. Αρκεί λοιπόν να δούμε πόσο απέχουν τα δύο:
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: όλες οι διαφορές σε μία στήλη
+:::
+
+```{ojs}
+//| echo: false
+viewof n2 = Inputs.range([2, 40], {step: 1, value: 6, label: "n"})
+viewof m2 = Inputs.range([0, 1], {step: 0.02, value: 0, label: "μετακίνηση"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const n = n2, W = 400, s = W / 1.68, H = 1.1 * s, X = x => (x + 0.04) * s, Y = y => H - 6 - y * s;
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  d3.range(n).forEach(k => {
+    const l = (k / n) ** 2, r = ((k + 1) / n) ** 2, x = k / n + m2 * (1.08 - k / n);
+    g.append("rect").attr("x", X(k / n)).attr("y", Y(l)).attr("width", s / n).attr("height", l * s).attr("fill", "#9ecae1").attr("fill-opacity", 0.65).attr("stroke", "#4e79a7").attr("stroke-width", 0.7);
+    g.append("rect").attr("x", X(x)).attr("y", Y(r)).attr("width", s / n).attr("height", (r - l) * s).attr("fill", "#f28e2b").attr("fill-opacity", 0.75).attr("stroke", "#b5651d").attr("stroke-width", 0.7);
+  });
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+  g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(x * x))(d3.range(0, 1.001, 0.01))).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.6);
+  const L = (n - 1) * (2 * n - 1) / (6 * n * n), R = (n + 1) * (2 * n + 1) / (6 * n * n);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><b style="color:#4e79a7">άθροισμα με αριστερά άκρα</b></td><td>${num(L, 4)}</td></tr><tr><td>άθροισμα με δεξιά άκρα</td><td>${num(R, 4)}</td></tr><tr><td><b style="color:#c0702a">διαφορά τους</b></td><td>1/${n} = ${num(1 / n, 4)}</td></tr>`;
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = m2 > 0.99 ? "Σχηματίζουν μία στήλη με ύψος 1 και πλάτος 1/n. Για μεγάλο n η στήλη εξαφανίζεται." : "Μετακινήστε τα πορτοκαλί ορθογώνια στην ίδια στήλη.";
+  return html`<div>${g.node()}${tb}${nt}</div>`;
+}
+```
+:::
+
+Οι διαφορές στοιβάζονται σε ένα ορθογώνιο με βάση $\Delta x$ και ύψος $f(b) - f(a)$. Άρα για κάθε αύξουσα $f$
+
+$$
+R_n - L_n = \big(f(b) - f(a)\big)\,\frac{b-a}{n} \longrightarrow 0 .
+$$
+
+## Στην R
+
+Η συνάρτηση `riemann` υπολογίζει το άθροισμα με αριστερά άκρα (`where = 0`), μέσα (`0.5`) ή δεξιά άκρα (`1`):
+
+```{r}
+#| label: sums
+riemann <- function(f, a, b, n, where) {
+  dx <- (b - a) / n
+  k <- 1:n
+  sum(f(a + (k - 1 + where) * dx)) * dx
+}
+f <- function(x) sqrt(x) - sin(x)
+n <- c(10, 100, 1000)
+data.frame(n,
+  left  = sapply(n, function(m) riemann(f, 0, 1, m, 0)),
+  mid   = sapply(n, function(m) riemann(f, 0, 1, m, 0.5)),
+  right = sapply(n, function(m) riemann(f, 0, 1, m, 1)))
+integrate(f, 0, 1)$value
+```
+
+Και οι τρεις στήλες πλησιάζουν την ίδια τιμή. Τα μέσα των υποδιαστημάτων δίνουν ήδη καλή προσέγγιση με $n = 10$.
+
+## Σύνοψη
+
+- Άθροισμα Riemann είναι το άθροισμα των εμβαδών ορθογωνίων με βάση $\Delta x$ και ύψος $f(\xi_k)$.
+- Το ορισμένο ολοκλήρωμα είναι το όριο αυτών των αθροισμάτων.
+- Για συνεχή συνάρτηση το όριο υπάρχει και δεν εξαρτάται από τα σημεία $\xi_k$.
+- Ο ορισμός δεν χρειάζεται παράγουσα. Τη σύνδεση με αυτήν θα τη δώσουν τα θεμελιώδη θεωρήματα.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Χωρίζουμε το [1, 3] σε 4 ίσα υποδιαστήματα. Πόσο είναι το Δx;", opts: ["1/2", "1/4", "3/4"], ans: 0,
+     why: "Δx = (3 − 1)/4 = 1/2."},
+    {q: "Η f είναι αύξουσα και μη αρνητική. Το άθροισμα με αριστερά άκρα, σε σχέση με το εμβαδόν, είναι:", opts: ["Πάντα ίσο", "Μεγαλύτερο ή ίσο", "Μικρότερο ή ίσο"], ans: 2,
+     why: "Σε κάθε υποδιάστημα η ελάχιστη τιμή βρίσκεται στο αριστερό άκρο, άρα τα ορθογώνια μένουν κάτω από την καμπύλη."},
+    {q: "Για f(x) = x² στο [0, 1] και n = 2, το άθροισμα με δεξιά άκρα είναι:", opts: ["1/8", "5/8", "1/3"], ans: 1,
+     why: "½ · (½)² + ½ · 1² = 1/8 + 1/2 = 5/8."},
+    {q: "Το όριο του (1/n)(√(1/n) + √(2/n) + … + √(n/n)) είναι το:", opts: ["∫₀ⁿ √x dx", "∫₀¹ √x dx", "∫₁² √x dx"], ans: 1,
+     why: "Δx = 1/n και ξₖ = k/n, που διατρέχει το [0, 1]."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Υπολογίστε το $\displaystyle\int_1^3 x\,dx$ με αθροίσματα Riemann και δεξιά άκρα. Επαληθεύστε με το εμβαδόν τραπεζίου.
+
+**3.** Υπολογίστε το $\displaystyle\int_0^1 x^3\,dx$, αν γνωρίζετε ότι $1^3 + 2^3 + \dots + n^3 = \left(\dfrac{n(n+1)}{2}\right)^2$.
+
+**4.** Γράψτε το όριο $\displaystyle\lim_{n\to\infty} \sum_{k=1}^{n} \frac{n}{n^2+k^2}$ ως ορισμένο ολοκλήρωμα.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Είναι $\Delta x = \frac2n$ και $\xi_k = 1 + \frac{2k}{n}$, οπότε
+$$
+\begin{aligned}
+R_n = \sum_{k=1}^{n}\left(1 + \frac{2k}{n}\right)\frac2n &= 2 + \frac{4}{n^2}\cdot\frac{n(n+1)}{2} \\
+&= 4 + \frac2n \longrightarrow 4 .
+\end{aligned}
+$$
+Το τραπέζιο έχει βάσεις $1$ και $3$ και ύψος $2$, άρα εμβαδόν $\frac{1+3}{2}\cdot 2 = 4$.
+3. Με δεξιά άκρα
+$$R_n = \frac{1}{n^4}\cdot\frac{n^2(n+1)^2}{4} = \frac14\left(1+\frac1n\right)^2 \longrightarrow \frac14 .$$
+4. Διαιρούμε αριθμητή και παρονομαστή με $n^2$:
+$$\sum_{k=1}^{n} \frac{n}{n^2+k^2} = \sum_{k=1}^{n} \frac{1}{1+\left(\frac kn\right)^2}\cdot\frac1n .$$
+Είναι άθροισμα Riemann με δεξιά άκρα στο $[0, 1]$, άρα το όριο είναι $\displaystyle\int_0^1 \frac{dx}{1+x^2}$.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Πότε το ολοκλήρωμα είναι εμβαδόν.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

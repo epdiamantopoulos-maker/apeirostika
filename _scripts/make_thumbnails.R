@@ -181,6 +181,17 @@ thumbs[["sqrt-tan-integral"]] <- function() {
   text(0.45, 2.35, expression(integral(sqrt(tan ~ italic(x)) ~ d * italic(x))), cex = 4.6, col = ink)
 }
 
+thumbs[["riemann-sums"]] <- function() {
+  # ορθογώνια με ύψος την τιμή στο μέσο κάθε υποδιαστήματος
+  g <- function(x) 1.3 + sin(1.15 * x) + 0.18 * x
+  plot.new(); plot.window(c(-0.2, 5.2), c(-0.1, 3))
+  h <- 0.5; m <- seq(h / 2, 5 - h / 2, h)
+  rect(m - h / 2, 0, m + h / 2, g(m), col = a(col["blue"], 0.4), border = col["blue"], lwd = 4)
+  abline(h = 0, col = "grey50", lwd = 4)
+  x <- seq(0, 5, length.out = 400); lines(x, g(x), col = ink, lwd = 13)
+  points(m, g(m), pch = 19, cex = 3, col = col["orange"])
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
