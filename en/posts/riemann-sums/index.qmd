@@ -1,0 +1,257 @@
+---
+title: "Riemann sums: how to measure a curved area"
+description: "How the area under a curve is defined: rectangles, a sum, a limit. Why it does not matter which points we choose, and the full computation for y = x²."
+date: 2027-03-03
+image: thumbnail.png
+categories: [Definite integral, R, Interactive]
+keywords: [Riemann sums, Riemann sum, definite integral, area under a curve, definition of the integral, limit of a sum]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+The area of a rectangle is base times height. The areas of parallelograms, triangles and all polygons follow from that. But if one side is curved, none of these formulas is enough. First we have to say what area **means**.
+
+## From rectangles to a limit
+
+Let $f$ be continuous and non-negative on $[a, b]$. We want the area of the region between its graph, the $x$-axis and the lines $x = a$ and $x = b$.
+
+1. Split $[a, b]$ into $n$ equal subintervals of length $\Delta x = \frac{b-a}{n}$, with points $a = x_0 < x_1 < \dots < x_n = b$.
+2. In each subinterval $[x_{k-1}, x_k]$ choose any point $\xi_k$ and draw the rectangle with height $f(\xi_k)$.
+3. Add the areas of the rectangles:
+
+$$
+S_n = \sum_{k=1}^{n} f(\xi_k)\,\Delta x .
+$$
+
+This is a **Riemann sum**. For each $n$ it is an approximation, which becomes as good as we like if $n$ is large enough.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: build your own sum
+:::
+
+```{ojs}
+//| echo: false
+funs1 = [
+  {name: "√x − sin x, [0, 1]", f: x => Math.sqrt(x) - Math.sin(x), a: 0, b: 1, exact: Math.cos(1) - 1 / 3},
+  {name: "x², [0, 1]", f: x => x * x, a: 0, b: 1, exact: 1 / 3},
+  {name: "x, [1, 3]", f: x => x, a: 1, b: 3, exact: 4},
+  {name: "sin x, [0, π]", f: x => Math.sin(x), a: 0, b: Math.PI, exact: 2}
+]
+viewof f1 = Inputs.select(d3.range(funs1.length), {label: "f(x)", format: i => funs1[i].name})
+viewof n1 = Inputs.range([1, 100], {step: 1, value: 10, label: "n"})
+viewof c1 = Inputs.select(d3.range(6), {label: "points ξₖ", value: 5, format: i => ["left endpoint", "right endpoint", "midpoint", "minimum of f", "maximum of f", "random"][i]})
+viewof again1 = Inputs.button("New random points")
+```
+
+```{ojs}
+//| echo: false
+{
+  again1;
+  const {f, a, b, exact} = funs1[f1], n = n1, dx = (b - a) / n;
+  // σημείο ξ σε κάθε υποδιάστημα, ανάλογα με την επιλογή
+  const pick = l => {
+    if (c1 === 0) return l;
+    if (c1 === 1) return l + dx;
+    if (c1 === 2) return l + dx / 2;
+    if (c1 === 5) return l + dx * Math.random();
+    const xs = d3.range(0, 101).map(i => l + dx * i / 100);
+    return xs[(c1 === 3 ? d3.minIndex : d3.maxIndex)(xs, f)];
+  };
+  const pts = d3.range(n).map(k => { const l = a + k * dx, xi = pick(l); return {l, xi, h: f(xi)}; });
+  const S = d3.sum(pts, p => p.h) * dx, W = 460, H = 270, top = d3.max(d3.range(0, 201), i => f(a + (b - a) * i / 200)) * 1.1;
+  const X = d3.scaleLinear([a - (b - a) * 0.05, b + (b - a) * 0.05], [0, W]), Y = d3.scaleLinear([0, top], [H - 22, 6]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.selectAll("rect").data(pts).join("rect").attr("x", p => X(p.l)).attr("y", p => Y(p.h)).attr("width", X(a + dx) - X(a)).attr("height", p => Math.max(0, Y(0) - Y(p.h)))
+    .attr("fill", "#9ecae1").attr("fill-opacity", 0.65).attr("stroke", "#4e79a7").attr("stroke-width", n > 50 ? 0.5 : 1);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+  g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(f(x)))(d3.range(0, 401).map(i => a + (b - a) * i / 400))).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.8);
+  if (n <= 40) g.selectAll("circle").data(pts).join("circle").attr("cx", p => X(p.xi)).attr("cy", p => Y(p.h)).attr("r", n > 20 ? 2.5 : 4).attr("fill", "#f28e2b");
+  [[a, "a"], [b, "b"]].forEach(([v, s]) => g.append("text").attr("x", X(v)).attr("y", H - 5).attr("text-anchor", "middle").attr("font-size", 15).attr("fill", "#33415c").text(s));
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>Δx = (b − a)/n</td><td>${num(dx, 4)}</td></tr><tr><td>sum S<sub>n</sub></td><td><b>${num(S, 5)}</b></td></tr><tr><td>area</td><td>${num(exact, 5)}</td></tr><tr><td>difference</td><td>${num(S - exact, 5)}</td></tr>`;
+  return html`<div>${g.node()}${tb}</div>`;
+}
+```
+:::
+
+With $n = 5$ the choice of points changes the result noticeably. With $n = 100$ it hardly matters, even when the points are random.
+
+## The definite integral
+
+For every continuous function on $[a, b]$ it [can be proved](https://en.wikipedia.org/wiki/Riemann_integral) that the limit of $S_n$ exists and does not depend on the choice of the $\xi_k$. This limit is called the **definite integral** of $f$ on $[a, b]$:
+
+$$
+\int_a^b f(x)\,dx = \lim_{n\to\infty} \sum_{k=1}^{n} f(\xi_k)\,\Delta x .
+$$
+
+When $f(x) \ge 0$, its value is by definition the area of the region. The symbol $\int$ is an elongated S, from the word summa, and $dx$ is a reminder of $\Delta x$.
+
+**The simplest example.** If $f(x) = c$, every sum is $S_n = n\cdot c\cdot\frac{b-a}{n} = c\,(b-a)$. So $\int_a^b c\,dx = c\,(b-a)$, as we expect from a rectangle.
+
+For functions that are not continuous the limit may depend on the points. If $f$ is $1$ on the rationals and $0$ on the irrationals, then on $[0, 1]$ we get $S_n = 1$ with rational $\xi_k$ and $S_n = 0$ with irrational ones.
+
+## The computation for y = x²
+
+Since the choice does not affect the limit, we pick the points that make the algebra easiest. On $[0, 1]$ with right endpoints, $\xi_k = \frac kn$:
+
+$$
+\begin{aligned}
+R_n = \sum_{k=1}^{n} \left(\frac kn\right)^2\frac1n &= \frac{1^2 + 2^2 + \dots + n^2}{n^3} \\
+&= \frac{n(n+1)(2n+1)}{6n^3} = \frac{2n^2+3n+1}{6n^2} .
+\end{aligned}
+$$
+
+With left endpoints the sum stops at $(n-1)^2$ and we find $L_n = \frac{2n^2-3n+1}{6n^2}$. Since $x^2$ is increasing on $[0, 1]$, the area lies between $L_n$ and $R_n$. Both tend to $\frac26$, so
+
+$$
+\int_0^1 x^2\,dx = \frac13 .
+$$
+
+## Why the error disappears
+
+For an increasing function, every other sum lies between $L_n$ and $R_n$. So it is enough to see how far apart these two are:
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: all the differences in one column
+:::
+
+```{ojs}
+//| echo: false
+viewof n2 = Inputs.range([2, 40], {step: 1, value: 6, label: "n"})
+viewof m2 = Inputs.range([0, 1], {step: 0.02, value: 0, label: "slide"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const n = n2, W = 400, s = W / 1.68, H = 1.1 * s, X = x => (x + 0.04) * s, Y = y => H - 6 - y * s;
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  d3.range(n).forEach(k => {
+    const l = (k / n) ** 2, r = ((k + 1) / n) ** 2, x = k / n + m2 * (1.08 - k / n);
+    g.append("rect").attr("x", X(k / n)).attr("y", Y(l)).attr("width", s / n).attr("height", l * s).attr("fill", "#9ecae1").attr("fill-opacity", 0.65).attr("stroke", "#4e79a7").attr("stroke-width", 0.7);
+    g.append("rect").attr("x", X(x)).attr("y", Y(r)).attr("width", s / n).attr("height", (r - l) * s).attr("fill", "#f28e2b").attr("fill-opacity", 0.75).attr("stroke", "#b5651d").attr("stroke-width", 0.7);
+  });
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+  g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(x * x))(d3.range(0, 1.001, 0.01))).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.6);
+  const L = (n - 1) * (2 * n - 1) / (6 * n * n), R = (n + 1) * (2 * n + 1) / (6 * n * n);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><b style="color:#4e79a7">sum with left endpoints</b></td><td>${num(L, 4)}</td></tr><tr><td>sum with right endpoints</td><td>${num(R, 4)}</td></tr><tr><td><b style="color:#c0702a">their difference</b></td><td>1/${n} = ${num(1 / n, 4)}</td></tr>`;
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = m2 > 0.99 ? "They form one column of height 1 and width 1/n. For large n the column disappears." : "Slide the orange rectangles into the same column.";
+  return html`<div>${g.node()}${tb}${nt}</div>`;
+}
+```
+:::
+
+The differences stack into one rectangle with base $\Delta x$ and height $f(b) - f(a)$. So for every increasing $f$
+
+$$
+R_n - L_n = \big(f(b) - f(a)\big)\,\frac{b-a}{n} \longrightarrow 0 .
+$$
+
+## In R
+
+The function `riemann` computes the sum with left endpoints (`where = 0`), midpoints (`0.5`) or right endpoints (`1`):
+
+```{r}
+#| label: sums
+riemann <- function(f, a, b, n, where) {
+  dx <- (b - a) / n
+  k <- 1:n
+  sum(f(a + (k - 1 + where) * dx)) * dx
+}
+f <- function(x) sqrt(x) - sin(x)
+n <- c(10, 100, 1000)
+data.frame(n,
+  left  = sapply(n, function(m) riemann(f, 0, 1, m, 0)),
+  mid   = sapply(n, function(m) riemann(f, 0, 1, m, 0.5)),
+  right = sapply(n, function(m) riemann(f, 0, 1, m, 1)))
+integrate(f, 0, 1)$value
+```
+
+All three columns approach the same value. The midpoints already give a good approximation with $n = 10$.
+
+## Summary
+
+- A Riemann sum adds the areas of rectangles with base $\Delta x$ and height $f(\xi_k)$.
+- The definite integral is the limit of these sums.
+- For a continuous function the limit exists and does not depend on the points $\xi_k$.
+- The definition does not need an antiderivative. The fundamental theorems will provide the link.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "We split [1, 3] into 4 equal subintervals. What is Δx?", opts: ["1/2", "1/4", "3/4"], ans: 0,
+     why: "Δx = (3 − 1)/4 = 1/2."},
+    {q: "f is increasing and non-negative. Compared with the area, the sum with left endpoints is:", opts: ["Always equal", "Greater or equal", "Less or equal"], ans: 2,
+     why: "On each subinterval the smallest value is at the left endpoint, so the rectangles stay below the curve."},
+    {q: "For f(x) = x² on [0, 1] and n = 2, the sum with right endpoints is:", opts: ["1/8", "5/8", "1/3"], ans: 1,
+     why: "½ · (½)² + ½ · 1² = 1/8 + 1/2 = 5/8."},
+    {q: "The limit of (1/n)(√(1/n) + √(2/n) + … + √(n/n)) is:", opts: ["∫₀ⁿ √x dx", "∫₀¹ √x dx", "∫₁² √x dx"], ans: 1,
+     why: "Δx = 1/n and ξₖ = k/n, which runs through [0, 1]."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Compute $\displaystyle\int_1^3 x\,dx$ using Riemann sums with right endpoints. Check with the area of a trapezium.
+
+**3.** Compute $\displaystyle\int_0^1 x^3\,dx$, given that $1^3 + 2^3 + \dots + n^3 = \left(\dfrac{n(n+1)}{2}\right)^2$.
+
+**4.** Write the limit $\displaystyle\lim_{n\to\infty} \sum_{k=1}^{n} \frac{n}{n^2+k^2}$ as a definite integral.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. Here $\Delta x = \frac2n$ and $\xi_k = 1 + \frac{2k}{n}$, so
+$$
+\begin{aligned}
+R_n = \sum_{k=1}^{n}\left(1 + \frac{2k}{n}\right)\frac2n &= 2 + \frac{4}{n^2}\cdot\frac{n(n+1)}{2} \\
+&= 4 + \frac2n \longrightarrow 4 .
+\end{aligned}
+$$
+The trapezium has parallel sides $1$ and $3$ and height $2$, so its area is $\frac{1+3}{2}\cdot 2 = 4$.
+3. With right endpoints
+$$R_n = \frac{1}{n^4}\cdot\frac{n^2(n+1)^2}{4} = \frac14\left(1+\frac1n\right)^2 \longrightarrow \frac14 .$$
+4. Divide numerator and denominator by $n^2$:
+$$\sum_{k=1}^{n} \frac{n}{n^2+k^2} = \sum_{k=1}^{n} \frac{1}{1+\left(\frac kn\right)^2}\cdot\frac1n .$$
+This is a Riemann sum with right endpoints on $[0, 1]$, so the limit is $\displaystyle\int_0^1 \frac{dx}{1+x^2}$.
+:::
+
+---
+
+**Next post:** *When is the integral an area?*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
