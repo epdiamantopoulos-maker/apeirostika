@@ -1,0 +1,242 @@
+---
+title: "Εμβαδά επίπεδων χωρίων"
+description: "Κόβουμε το χωρίο σε κατακόρυφες ή οριζόντιες τομές και ολοκληρώνουμε το μήκος τους. Η σωστή κατεύθυνση μπορεί να κάνει δύο ολοκληρώματα ένα."
+date: 2027-04-23
+image: thumbnail.png
+categories: [Εφαρμογές, R, Διαδραστικό]
+keywords: [εμβαδόν χωρίου, εμβαδόν ανάμεσα σε καμπύλες, ορισμένο ολοκλήρωμα, οριζόντιες τομές, ολοκλήρωση ως προς y, σημεία τομής]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Στα επόμενα άρθρα χρησιμοποιούμε το ολοκλήρωμα για να μετρήσουμε εμβαδά, όγκους και μήκη. Ξεκινάμε με το εμβαδόν ενός χωρίου που περικλείεται από καμπύλες. Το δύσκολο σημείο δεν είναι το ολοκλήρωμα, αλλά η περιγραφή του χωρίου.
+
+## Κατακόρυφες τομές
+
+Έστω ότι κάθε κατακόρυφη ευθεία στη θέση $x \in [c, d]$ κόβει το χωρίο σε ένα τμήμα, από την κάτω καμπύλη $y = g_1(x)$ ως την πάνω $y = g_2(x)$. Το μήκος του τμήματος είναι $g_2(x) - g_1(x)$ και το εμβαδόν
+
+$$
+E = \int_c^d \left[g_2(x) - g_1(x)\right]dx .
+$$
+
+Ο τύπος ισχύει όπου κι αν βρίσκεται το χωρίο ως προς τον άξονα $x$, γιατί μετράμε τη διαφορά των δύο καμπυλών.
+
+**Παράδειγμα.** Για το χωρίο ανάμεσα στις $y = x^2$ και $x + y = 2$ βρίσκουμε πρώτα τα σημεία τομής: $x^2 = 2 - x$, δηλαδή $x = -2$ ή $x = 1$. Στο ενδιάμεσο η ευθεία είναι πάνω, άρα
+
+$$
+\begin{aligned}
+E &= \int_{-2}^{1}\left(2 - x - x^2\right)dx \\
+&= \left[2x - \frac{x^2}{2} - \frac{x^3}{3}\right]_{-2}^{1} = \frac92 .
+\end{aligned}
+$$
+
+## Οριζόντιες τομές
+
+Τα $x$ και $y$ μπορούν να αλλάξουν ρόλους. Αν κάθε οριζόντια ευθεία στο ύψος $y \in [k, m]$ κόβει το χωρίο από $x = h_1(y)$ ως $x = h_2(y)$, τότε
+
+$$
+E = \int_k^m \left[h_2(y) - h_1(y)\right]dy ,
+$$
+
+δηλαδή δεξιά μείον αριστερά.
+
+**Παράδειγμα.** Το χωρίο ορίζεται από τον άξονα $x$, την $y = x^2$ και την $x + y = 2$, με $x \ge 0$. Με κατακόρυφες τομές το πάνω όριο αλλάζει στο $x = 1$ και χρειάζονται δύο ολοκληρώματα:
+
+$$
+\int_0^1 x^2\,dx + \int_1^2 (2-x)\,dx = \frac13 + \frac12 = \frac56 .
+$$
+
+Με οριζόντιες τομές, για $0 \le y \le 1$, το $x$ πάει πάντα από $\sqrt y$ ως $2 - y$:
+
+$$
+\int_0^1 \left(2 - y - \sqrt y\right)dy = 2 - \frac12 - \frac23 = \frac56 .
+$$
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: κατακόρυφα ή οριζόντια;
+:::
+
+```{ojs}
+//| echo: false
+// κάθε χωρίο: κατακόρυφες τομές [lo(x), hi(x)] και οριζόντιες τομές [left(y), right(y)]
+regions = {
+  const r = Math.sqrt, m = Math.min;
+  return [
+    {name: "y = x², x = y²", box: [-0.15, 1.25, -0.15, 1.25], V: [0, 1, x => x * x, x => r(x)], H: [0, 1, y => y * y, y => r(y)], v: ["∫₀¹ (√x − x²) dx"], h: ["∫₀¹ (√y − y²) dy"], A: "1/3"},
+    {name: "y = 0, y = x², x + y = 2", box: [-0.25, 2.3, -0.25, 1.35], V: [0, 2, x => 0, x => m(x * x, 2 - x)], H: [0, 1, y => r(y), y => 2 - y], v: ["∫₀¹ x² dx", "∫₁² (2 − x) dx"], h: ["∫₀¹ (2 − y − √y) dy"], A: "5/6"},
+    {name: "y = x², x + y = 2", box: [-2.4, 1.6, -0.4, 4.4], V: [-2, 1, x => x * x, x => 2 - x], H: [0, 4, y => -r(y), y => m(r(y), 2 - y)], v: ["∫₋₂¹ (2 − x − x²) dx"], h: ["∫₀¹ 2√y dy", "∫₁⁴ (2 − y + √y) dy"], A: "9/2"},
+    {name: "x = y², x = 2 − y²", box: [-0.25, 2.3, -1.3, 1.3], V: [0, 2, x => -r(m(x, 2 - x)), x => r(m(x, 2 - x))], H: [-1, 1, y => y * y, y => 2 - y * y], v: ["∫₀¹ 2√x dx", "∫₁² 2√(2 − x) dx"], h: ["∫₋₁¹ (2 − 2y²) dy"], A: "8/3"},
+    {name: "y = x², 4, x/3 − 1 (x ≥ 0)", box: [-1, 16, -1.6, 4.8], V: [0, 15, x => x / 3 - 1, x => m(x * x, 4)], H: [-1, 4, y => y < 0 ? 0 : r(y), y => 3 * y + 3], v: ["∫₀² (x² − x/3 + 1) dx", "∫₂¹⁵ (5 − x/3) dx"], h: ["∫₋₁⁰ (3y + 3) dy", "∫₀⁴ (3y + 3 − √y) dy"], A: "193/6"}
+  ];
+}
+viewof c1 = Inputs.select(d3.range(regions.length), {label: "χωρίο", format: i => regions[i].name})
+viewof d1 = Inputs.radio(["κατακόρυφες", "οριζόντιες"], {label: "τομές", value: "κατακόρυφες"})
+viewof s1 = Inputs.range([0, 100], {step: 1, value: 40, label: "θέση (%)"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = regions[c1], ver = d1 === "κατακόρυφες", [p, q, lo, hi] = ver ? c.V : c.H, t = p + (q - p) * s1 / 100, [x0, x1, y0, y1] = c.box;
+  const W = 420, H = 270, X = d3.scaleLinear([x0, x1], [0, W]), Y = d3.scaleLinear([y0, y1], [H, 0]), g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  const pt = ver ? (a, b) => [X(a), Y(b)] : (a, b) => [X(b), Y(a)], path = a => "M" + a.map(z => z.map(w => w.toFixed(1)).join(",")).join("L"), us = d3.range(0, 401).map(i => p + (q - p) * i / 400);
+  const shape = b => { const u = us.filter(z => z <= b).concat([b]); return path(u.map(z => pt(z, lo(z))).concat(u.slice().reverse().map(z => pt(z, hi(z))))) + "Z"; };
+  g.append("path").attr("d", shape(q)).attr("fill", "#dbe5f0"); g.append("path").attr("d", shape(t)).attr("fill", "#9ecae1");
+  g.append("path").attr("d", shape(q)).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888"); g.append("line").attr("y1", 0).attr("y2", H).attr("x1", X(0)).attr("x2", X(0)).attr("stroke", "#888");
+  const A = pt(t, lo(t)), B = pt(t, hi(t)); g.append("line").attr("x1", A[0]).attr("y1", A[1]).attr("x2", B[0]).attr("y2", B[1]).attr("stroke", "#e15759").attr("stroke-width", 4);
+  const area = b => { const N = 20000, h = (b - p) / N; let s = 0; for (let i = 0; i < N; i++) { const z = p + (i + 0.5) * h; s += h * (hi(z) - lo(z)); } return s; };
+  const v = ver ? "x" : "y", w = ver ? "y" : "x", I = ver ? c.v : c.h, tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>τομή στο ${v} = ${num(t, 2)}</td><td>${num(lo(t), 3)} ≤ ${w} ≤ ${num(hi(t), 3)}</td></tr><tr><td>μήκος τομής</td><td>${num(hi(t) - lo(t), 3)}</td></tr><tr><td>εμβαδόν ως εδώ</td><td>${num(area(t), 4)}</td></tr><tr><td>όλο το εμβαδόν</td><td><b>${I.join(" + ")} = ${c.A}</b> ≈ ${num(area(q), 4)}</td></tr>`;
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = `<span>${I.length === 1 ? "✓ Σε αυτή την κατεύθυνση αρκεί ένα ολοκλήρωμα." : "Σε αυτή την κατεύθυνση χρειάζονται δύο ολοκληρώματα, γιατί κάποιο άκρο της τομής αλλάζει τύπο."}</span>`;
+  return html`<div>${g.node()}${tb}${n}</div>`;
+}
+```
+:::
+
+## Όταν οι καμπύλες αλλάζουν θέση
+
+Αν οι καμπύλες τέμνονται μέσα στο $[c, d]$, μπορεί να αλλάζει ποια είναι πάνω. Τότε χωρίζουμε στα σημεία τομής. Ο γενικός τύπος είναι
+
+$$
+E = \int_c^d \left|g_2(x) - g_1(x)\right|dx .
+$$
+
+Το ίδιο ισχύει όταν η μία «καμπύλη» είναι ο άξονας $x$ και η συνάρτηση παίρνει και αρνητικές τιμές. Εκεί το [ολοκλήρωμα και το εμβαδόν διαφέρουν](../integral-vs-area/index.qmd).
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: ποιο ολοκλήρωμα είναι το σωστό;
+:::
+
+```{ojs}
+//| echo: false
+// για κάθε περίπτωση: οι επιλογές και η κρίση (1 σωστή, 0 λάθος, 2 σωστό αποτέλεσμα αλλά χρειάζεται κάτι ακόμη)
+cases2 = [{"name": "y = x, y = x²", "opts": [{"f": "∫₀¹ (x² − x) dx", "v": 0, "res": "−1/6", "why": "Αρνητικό εμβαδόν δεν υπάρχει. Στο (0, 1) πάνω είναι η y = x, όχι η παραβολή."}, {"f": "∫₀¹ (x − x²) dx", "v": 1, "res": "1/6", "why": "Πάνω μείον κάτω, με άκρα τα σημεία τομής."}, {"f": "∫₀¹ (√y − y) dy", "v": 1, "res": "1/6", "why": "Οριζόντιες τομές: για κάθε y το x πάει από y έως √y."}]}, {"name": "y = x² − 3x + 2, y = 0, x = 0, x = 3", "opts": [{"f": "∫₀³ (x² − 3x + 2) dx", "v": 0, "res": "3/2", "why": "Αυτό είναι το ολοκλήρωμα, όχι το εμβαδόν. Στο (1, 2) η συνάρτηση είναι αρνητική."}, {"f": "∫₀³ |x² − 3x + 2| dx", "v": 1, "res": "5/6 + 1/6 + 5/6 = 11/6", "why": "Χωρίζουμε στις ρίζες 1 και 2 και παίρνουμε απόλυτες τιμές."}, {"f": "∫₁² (x² − 3x + 2) dx", "v": 0, "res": "−1/6", "why": "Παίρνει μόνο το μεσαίο κομμάτι, και με αρνητικό πρόσημο."}]}, {"name": "κάτω από 2x και −x² + 6x", "opts": [{"f": "∫₀⁴ (−x² + 6x − 2x) dx", "v": 0, "res": "32/3", "why": "Αυτό είναι το χωρίο ανάμεσα στην παραβολή και στην ευθεία, όχι αυτό που ακουμπά στον άξονα."}, {"f": "∫₀⁴ 2x dx + ∫₄⁶ (−x² + 6x) dx", "v": 1, "res": "16 + 28/3 = 76/3", "why": "Ως το x = 4 πάνω είναι η ευθεία, μετά η παραβολή."}, {"f": "∫₀⁶ (−x² + 6x) dx − ∫₀⁴ (−x² + 4x) dx", "v": 2, "res": "36 − 32/3 = 76/3", "why": "Σωστό: από όλο το χωρίο κάτω από την παραβολή αφαιρούμε το κομμάτι πάνω από την ευθεία. Απλώς θέλει περισσότερες πράξεις."}]}, {"name": "cos x, sin x, 0 ≤ x ≤ π", "opts": [{"f": "∫₀^π (sin x − cos x) dx", "v": 0, "res": "2", "why": "Οι καμπύλες τέμνονται στο π/4 και αλλάζει ποια είναι πάνω."}, {"f": "∫₀^(π/4) (cos x − sin x) dx + ∫_(π/4)^π (sin x − cos x) dx", "v": 1, "res": "(√2 − 1) + (√2 + 1) = 2√2", "why": "Βρίσκουμε πρώτα το σημείο τομής και χωρίζουμε εκεί."}]}]
+viewof q2 = Inputs.select(d3.range(cases2.length), {label: "όρια χωρίου", format: i => cases2[i].name})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases2[q2], out = html`<div style="margin-top:10px"></div>`, row = html`<div style="display:flex;flex-wrap:wrap;gap:8px"></div>`;
+  const btns = c.opts.map(o => {
+    const b = html`<button type="button" class="ix-btn" style="padding:6px 12px;border:1px solid #4e79a7;border-radius:6px;background:#fff;color:#2f5d8a;cursor:pointer"></button>`;
+    b.innerHTML = o.f;
+    b.onclick = () => {
+      btns.forEach(z => { z.style.outline = ""; });
+      b.style.outline = "3px solid #1f6f6b";
+      out.innerHTML = `<div style="font-size:1.1em;margin-bottom:4px">${o.res}</div><div>${o.v === 0 ? '<b class="ix-no">✗</b>' : o.v === 1 ? '<b class="ix-ok">✓</b>' : '<b style="color:#c0702a">↻</b>'} ${o.why}</div>`;
+    };
+    row.append(b);
+    return b;
+  });
+  return html`<div><div style="margin:6px 0">Ποιο ολοκλήρωμα δίνει το εμβαδόν;</div>${row}${out}</div>`;
+}
+```
+:::
+
+## Τα βήματα
+
+1. Κάνουμε ένα σχήμα.
+2. Βρίσκουμε τα σημεία τομής.
+3. Διαλέγουμε τομές που δεν αλλάζουν τύπο, αν γίνεται.
+4. Ολοκληρώνουμε πάνω μείον κάτω ή δεξιά μείον αριστερά.
+5. Ελέγχουμε ότι το αποτέλεσμα είναι θετικό και ταιριάζει με το σχήμα.
+
+## Στην R
+
+```{r}
+#| label: area
+area <- function(top, bottom, from, to)
+  integrate(function(x) abs(top(x) - bottom(x)), from, to)$value
+
+g <- function(x) x^2 - (2 - x)
+left  <- uniroot(g, c(-3, 0), tol = 1e-10)$root
+right <- uniroot(g, c(0, 3), tol = 1e-10)$root
+c(left, right)
+area(function(x) 2 - x, function(x) x^2, left, right)
+```
+
+Η `uniroot` βρίσκει τα σημεία τομής και η `area` ολοκληρώνει την απόλυτη τιμή της διαφοράς. Το αποτέλεσμα είναι το $\frac92$ που βρήκαμε.
+
+## Σύνοψη
+
+- Εμβαδόν είναι το ολοκλήρωμα του μήκους των τομών.
+- Κατακόρυφες τομές: πάνω μείον κάτω, ως προς $x$. Οριζόντιες: δεξιά μείον αριστερά, ως προς $y$.
+- Αν ένα όριο αλλάζει τύπο, χωρίζουμε το χωρίο ή αλλάζουμε κατεύθυνση.
+- Όπου οι καμπύλες αλλάζουν θέση, χρειάζεται απόλυτη τιμή.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Τι ολοκληρώνουμε με κατακόρυφες τομές;", opts: ["Δεξιά μείον αριστερά, ως προς y", "Πάνω μείον κάτω, ως προς x", "Πάνω συν κάτω, ως προς x"], ans: 1,
+     why: "Το μήκος της τομής στη θέση x είναι η πάνω τιμή μείον την κάτω."},
+    {q: "Πόσο είναι το εμβαδόν ανάμεσα στις y = x² και x = y²;", opts: ["1/3", "1/2", "2/3"], ans: 0,
+     why: "∫₀¹ (√x − x²) dx = 2/3 − 1/3 = 1/3."},
+    {q: "Για το χωρίο ανάμεσα στις x = y² και x = 2 − y², ποιες τομές θέλουν ένα μόνο ολοκλήρωμα;", opts: ["Οι κατακόρυφες", "Καμία", "Οι οριζόντιες"], ans: 2,
+     why: "Κάθε οριζόντια τομή πάει από y² έως 2 − y². Οι κατακόρυφες αλλάζουν τύπο στο x = 1."},
+    {q: "Πότε το ολοκλήρωμα της f από c έως d ισούται με το εμβαδόν ανάμεσα στη γραφική παράσταση και στον άξονα x;", opts: ["Πάντα", "Όταν η f είναι συνεχής", "Όταν f(x) ≥ 0"], ans: 2,
+     why: "Όπου η f είναι αρνητική, το ολοκλήρωμα αφαιρεί το εμβαδόν."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Βρείτε το εμβαδόν ανάμεσα στις $y = \sin x$ και $y = \cos x$, από $x = \frac\pi4$ έως $x = \frac{5\pi}{4}$.
+
+**3.** Βρείτε το εμβαδόν ανάμεσα στην $y = x^3 - 4x$ και στον άξονα $x$, από $x = -1$ έως $x = 3$. Πόσο είναι το αντίστοιχο ολοκλήρωμα;
+
+**4.** Έστω $f(x) = 1 - e^{-x}$ και $s$ η τετμημένη του σημείου όπου η $y = f(x)$ τέμνει την $x + y = 2$. Δείξτε ότι το χωρίο ανάμεσα στην $y = f(x)$, στην αντίστροφή της $y = f^{-1}(x)$ και στην ευθεία έχει εμβαδόν $2 - s^2$.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Στο διάστημα αυτό $\sin x \ge \cos x$, άρα $E = \left[-\cos x - \sin x\right]_{\pi/4}^{5\pi/4} = \sqrt2 + \sqrt2 = 2\sqrt2$.
+3. Μια αρχική είναι η $\frac{x^4}{4} - 2x^2$ και οι ρίζες μέσα στο διάστημα είναι $0$ και $2$. Τα ολοκληρώματα στα τρία κομμάτια είναι $\frac74$, $-4$ και $\frac{25}{4}$. Το εμβαδόν είναι $\frac74 + 4 + \frac{25}{4} = 12$, ενώ το ολοκλήρωμα είναι $4$.
+4. Το χωρίο είναι συμμετρικό ως προς την $y = x$, άρα είναι διπλάσιο από το κομμάτι ανάμεσα στην $y = x$, στην ευθεία και στην $f$. Η $y = x$ τέμνει την ευθεία στο $x = 1$, οπότε το μισό εμβαδόν είναι
+$$
+\begin{aligned}
+\frac E2 &= \int_0^1 x\,dx + \int_1^s (2-x)\,dx - \int_0^s f(x)\,dx \\
+&= \left(2s - \frac{s^2}{2} - 1\right) - \left(s + e^{-s} - 1\right) .
+\end{aligned}
+$$
+Από το σημείο τομής $1 - e^{-s} = 2 - s$, δηλαδή $e^{-s} = s - 1$. Άρα $\frac E2 = 1 - \frac{s^2}{2}$ και $E = 2 - s^2$. Αριθμητικά $s \approx 1{,}278$ και $E \approx 0{,}366$.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Όγκοι με δίσκους.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

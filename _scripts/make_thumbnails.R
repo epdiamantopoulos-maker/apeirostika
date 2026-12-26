@@ -341,6 +341,17 @@ thumbs[["convolution"]] <- function() {
   abline(h = 0, col = "grey50", lwd = 4)
 }
 
+thumbs[["areas-plane-regions"]] <- function() {
+  # χωρίο ανάμεσα στις y = x^2 και x + y = 2, με κατακόρυφες τομές
+  plot.new(); plot.window(c(-2.5, 1.7), c(-0.4, 4.6))
+  x <- seq(-2, 1, length.out = 300)
+  polygon(c(x, rev(x)), c(x^2, 2 - rev(x)), col = a(col["blue"], 0.3), border = NA)
+  abline(h = 0, v = 0, col = "grey60", lwd = 4)
+  s <- seq(-1.8, 0.8, by = 0.2); segments(s, s^2, s, 2 - s, col = col["orange"], lwd = 9)
+  x <- seq(-2.15, 1.6, length.out = 300)
+  lines(x, x^2, col = ink, lwd = 13); lines(c(-2.5, 1.7), c(4.5, 0.3), col = ink, lwd = 13)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
