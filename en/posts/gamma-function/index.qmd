@@ -1,0 +1,220 @@
+---
+title: "The Gamma function"
+description: "An improper integral that produces the factorials but also makes sense between the integers. It even explains why 0! = 1."
+date: 2027-04-16
+image: thumbnail.png
+categories: [Improper integral, R, Interactive]
+keywords: [Gamma function, factorial, improper integral, recurrence formula, Γ(1/2) = √π, Euler integral]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+The factorial $n!$ is a product of integers, so something like $\left(\frac12\right)!$ seems meaningless. But there is an integral that gives exactly the factorials at the integers and can be computed for every positive number. For $x > 0$ we define
+
+$$
+\Gamma(x) = \int_0^{+\infty} t^{x-1} e^{-t}\,dt .
+$$
+
+The variable of integration is $t$. The number $x$ stays fixed while we integrate.
+
+## Why it converges
+
+There are two difficult endpoints, so we split at $1$ and use the [comparison test](../improper-convergence-tests/index.qmd).
+
+- **Near $0$:** we have $t^{x-1}e^{-t} \le t^{x-1} = \frac{1}{t^{1-x}}$. Here $p = 1 - x < 1$, so the integral on $(0, 1]$ converges.
+- **At $+\infty$:** we have $\frac{t^{x-1}e^{-t}}{1/t^2} = \frac{t^{x+1}}{e^t} \to 0$, because the exponential beats every power. The integral $\int_1^{+\infty}\frac{dt}{t^2}$ converges, so ours does too.
+
+## The recurrence formula
+
+[Integrating by parts](../integration-by-parts/index.qmd), for $x > 0$,
+
+$$
+\begin{aligned}
+\Gamma(x+1) &= \int_0^{+\infty} t^x e^{-t}\,dt \\
+&= \left[-t^x e^{-t}\right]_0^{+\infty} + x\int_0^{+\infty} t^{x-1}e^{-t}\,dt \\
+&= x\,\Gamma(x) .
+\end{aligned}
+$$
+
+The bracket is $0$ at both ends. Also $\Gamma(1) = \int_0^{+\infty} e^{-t}\,dt = 1$. So $\Gamma(2) = 1$, $\Gamma(3) = 2\cdot1$, $\Gamma(4) = 3\cdot2\cdot1$, and by [induction](../binomial-theorem-induction/index.qmd)
+
+$$
+\Gamma(n+1) = n! \qquad \text{for } n = 0, 1, 2, \dots
+$$
+
+For $n = 0$ the formula says $0! = \Gamma(1) = 1$, which is how we define it in combinatorics. Mind the shift: $\Gamma(5) = 4!$, not $5!$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: from the integral to the curve
+:::
+
+```{ojs}
+//| echo: false
+// Γ(x) με την προσέγγιση Lanczos
+gam = { const G = x => { if (x < 0.5) return Math.PI / (Math.sin(Math.PI * x) * G(1 - x)); x -= 1; const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7]; let a = c[0]; for (let i = 1; i < 9; i++) a += c[i] / (x + i); const t = x + 7.5; return Math.sqrt(2 * Math.PI) * Math.pow(t, x + 0.5) * Math.exp(-t) * a; }; return G; }
+viewof x1 = Inputs.range([0.2, 5], {step: 0.1, value: 3, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const x = Math.round(x1 * 10) / 10, W = 440, H = 170, f = t => Math.pow(t, x - 1) * Math.exp(-t), G = gam(x);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${2 * H + 30}`).style("width", "100%").style("max-width", W + "px");
+  const X = d3.scaleLinear([0, 14], [6, W - 4]), ts = d3.range(0, 1401).map(i => Math.max(0.002, i / 100)), top = x <= 1 ? 1.5 : 1.1 * f(x - 1), Y = d3.scaleLinear([0, top], [H - 4, 22]);
+  g.append("path").attr("d", d3.area().x(t => X(t)).y0(Y(0)).y1(t => Y(Math.min(top, f(t))))(ts)).attr("fill", "#9ecae1");
+  g.append("path").attr("d", d3.line().x(t => X(t)).y(t => Y(f(t)))(ts.filter(t => f(t) <= top))).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.4);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#999");
+  g.append("text").attr("x", W - 6).attr("y", 16).attr("text-anchor", "end").attr("font-size", 13).attr("fill", "#4e79a7").text("t^(x − 1) · e^(−t)");
+  const U = d3.scaleLinear([0, 5.1], [6, W - 4]), V = d3.scaleLinear([0, 25], [2 * H + 24, H + 44]);
+  g.append("path").attr("d", d3.line().x(u => U(u)).y(u => V(gam(u)))(d3.range(0.045, 5.001, 0.005).filter(u => gam(u) <= 25))).attr("fill", "none").attr("stroke", "#c0702a").attr("stroke-width", 2.4);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", V(0)).attr("y2", V(0)).attr("stroke", "#999");
+  [1, 2, 3, 4, 5].forEach((n, i) => g.append("circle").attr("cx", U(n)).attr("cy", V([1, 1, 2, 6, 24][i])).attr("r", 4).attr("fill", "#33415c"));
+  g.append("circle").attr("cx", U(x)).attr("cy", V(G)).attr("r", 6).attr("fill", "none").attr("stroke", "#e15759").attr("stroke-width", 3);
+  g.append("text").attr("x", 40).attr("y", H + 40).attr("font-size", 13).attr("fill", "#c0702a").text("Γ(x)");
+  const n = html`<div class="ix-row"></div>`, k = Math.round(x); n.innerHTML = `<span>Blue area = Γ(${num(x, 1)}) = <b>${num(G, 4)}</b>` + (x === k ? ` = ${k - 1}!` : "") + "</span>";
+  return html`<div>${g.node()}${n}<div class="ix-note">Top: the function we integrate, for the x you chose. Bottom: the curve of Γ. The dark points are the factorials 0!, 1!, 2!, 3!, 4!.</div></div>`;
+}
+```
+:::
+
+## At one half
+
+In $\Gamma\left(\frac12\right) = \int_0^{+\infty}\frac{e^{-t}}{\sqrt t}\,dt$ we set $t = u^2$:
+
+$$
+\Gamma\left(\tfrac12\right) = 2\int_0^{+\infty} e^{-u^2}\,du = \sqrt\pi .
+$$
+
+We used the Gaussian integral $\int_{-\infty}^{+\infty} e^{-u^2}\,du = \sqrt\pi$, whose proof needs double integrals. The recurrence then gives all the other halves:
+
+$$
+\Gamma\left(\tfrac32\right) = \tfrac12\sqrt\pi , \qquad \Gamma\left(\tfrac52\right) = \tfrac32\cdot\tfrac12\sqrt\pi = \tfrac{3\sqrt\pi}{4} .
+$$
+
+So if we agree that $x! = \Gamma(x+1)$, then $\left(\frac12\right)! = \frac{\sqrt\pi}{2} \approx 0.886$.
+
+Infinitely many curves pass through the points $(n+1, n!)$. What singles out $\Gamma$ is that it is the only positive function on $(0, +\infty)$ with $\Gamma(1) = 1$, $\Gamma(x+1) = x\Gamma(x)$ and a convex logarithm ([Bohr–Mollerup theorem](https://en.wikipedia.org/wiki/Bohr%E2%80%93Mollerup_theorem)).
+
+## A family of integrals
+
+For $p > -1$ and $k > 0$, with $u = kt$,
+
+$$
+\int_0^{+\infty} t^p e^{-kt}\,dt = \frac{\Gamma(p+1)}{k^{p+1}} .
+$$
+
+This saves us from integrating by parts $p$ times. For example $\int_0^{+\infty} t^4 e^{-t}\,dt = 4! = 24$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: the integral of $t^p e^{-kt}$
+:::
+
+```{ojs}
+//| echo: false
+viewof p2 = Inputs.range([0, 6], {step: 0.5, value: 2.5, label: "p"})
+viewof k2 = Inputs.range([1, 5], {step: 1, value: 2, label: "k"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const p = p2, k = k2, half = p % 1 !== 0, fr = v => v % 1 ? `${2 * v}/2` : `${v}`, fac = d3.range(p, half ? 0 : 0.5, -1);
+  const prod = fac.length ? fac.map(v => half ? `(${fr(v)})` : fr(v)).join(" · ") : "", tail = half ? "√π" : prod ? "" : "1", G = gam(p + 1);
+  const I = G / Math.pow(k, p + 1), N = 40000, B = 60 / k, h = B / N; let s = 0; // έλεγχος με u² = t, ώστε να μην υπάρχει πρόβλημα στο 0
+  const R = Math.sqrt(B), hh = R / N, f = u => 2 * Math.pow(u, 2 * p + 1) * Math.exp(-k * u * u); for (let i = 0; i < N; i++) s += hh * f((i + 0.5) * hh);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>Γ(p + 1) = Γ(${fr(p + 1)})</td><td>${prod}${prod && tail ? " · " : ""}${tail} = ${num(G, 5)}</td></tr><tr><td>k^(p + 1)</td><td>${num(Math.pow(k, p + 1), 4)}</td></tr><tr><td><b>integral = quotient</b></td><td><b>${num(I, 6)}</b></td></tr><tr><td>numerical check</td><td>${num(s, 6)}</td></tr>`;
+  return tb;
+}
+```
+:::
+
+## In R
+
+```{r}
+#| label: gamma
+x <- c(1, 2, 3, 4, 5, 0.5, 1.5)
+by_integral <- sapply(x, function(v)
+  integrate(function(t) t^(v - 1) * exp(-t), 0, Inf)$value)
+data.frame(x, by_integral, gamma = gamma(x))
+c(gamma(0.5)^2, pi)
+```
+
+The function `gamma` is built into R and agrees with the integral. The last line checks that $\Gamma\left(\frac12\right)^2 = \pi$.
+
+## Summary
+
+- $\Gamma(x) = \int_0^{+\infty} t^{x-1}e^{-t}\,dt$, and it converges for every $x > 0$.
+- $\Gamma(x+1) = x\,\Gamma(x)$, so $\Gamma(n+1) = n!$.
+- $\Gamma\left(\frac12\right) = \sqrt\pi$, which gives the values at $\frac32, \frac52, \dots$
+- $\int_0^{+\infty} t^p e^{-kt}\,dt = \frac{\Gamma(p+1)}{k^{p+1}}$.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "What is Γ(5)?", opts: ["120", "24", "5"], ans: 1,
+     why: "Γ(n + 1) = n!, so Γ(5) = 4! = 24."},
+    {q: "Which relation holds for every x > 0?", opts: ["Γ(x + 1) = x·Γ(x)", "Γ(x + 1) = (x + 1)·Γ(x)", "Γ(x + 1) = Γ(x) + 1"], ans: 0,
+     why: "It follows from one integration by parts."},
+    {q: "For x = 1/2, where is the integral difficult?", opts: ["Only at +∞", "Only at 0", "At both ends"], ans: 2,
+     why: "t^(−1/2) becomes infinite at 0 and the interval is infinite. The integral converges at both ends."},
+    {q: "What is Γ(3/2)?", opts: ["√π/2", "√π", "3√π/2"], ans: 0,
+     why: "Γ(3/2) = (1/2)·Γ(1/2) = √π/2."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Compute $\displaystyle\int_0^{+\infty} t^3 e^{-2t}\,dt$.
+
+**3.** Compute $\displaystyle\int_0^{+\infty} u^2 e^{-u^2}\,du$ by setting $t = u^2$.
+
+**4.** Show that $\displaystyle\int_0^1 (\ln x)^n\,dx = (-1)^n\,n!$ for $n = 0, 1, 2, \dots$
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. With $p = 3$ and $k = 2$: $\frac{\Gamma(4)}{2^4} = \frac{6}{16} = \frac38$.
+3. For $t = u^2$ we have $du = \frac{dt}{2\sqrt t}$, so
+$$\int_0^{+\infty} u^2e^{-u^2}\,du = \frac12\int_0^{+\infty} t^{1/2}e^{-t}\,dt = \frac12\Gamma\left(\tfrac32\right) = \frac{\sqrt\pi}{4} .$$
+4. Set $x = e^{-t}$, so $\ln x = -t$ and $dx = -e^{-t}\,dt$. Here $x = 0$ corresponds to $t \to +\infty$ and $x = 1$ to $t = 0$. So
+$$\int_0^1(\ln x)^n\,dx = \int_0^{+\infty}(-t)^n e^{-t}\,dt = (-1)^n\,\Gamma(n+1) = (-1)^n\,n!$$
+:::
+
+---
+
+**Next post:** *Convolution.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
