@@ -1,0 +1,242 @@
+---
+title: "Areas of plane regions"
+description: "Cut the region into vertical or horizontal slices and integrate their length. The right direction can turn two integrals into one."
+date: 2027-04-23
+image: thumbnail.png
+categories: [Applications, R, Interactive]
+keywords: [area of a region, area between curves, definite integral, horizontal slices, integration with respect to y, intersection points]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+In the next posts we use the integral to measure areas, volumes and lengths. We start with the area of a region enclosed by curves. The hard part is not the integral but the description of the region.
+
+## Vertical slices
+
+Suppose that every vertical line at $x \in [c, d]$ cuts the region in one segment, from the bottom curve $y = g_1(x)$ to the top one $y = g_2(x)$. The length of the segment is $g_2(x) - g_1(x)$ and the area is
+
+$$
+E = \int_c^d \left[g_2(x) - g_1(x)\right]dx .
+$$
+
+The formula holds wherever the region lies relative to the $x$-axis, because we measure the difference of the two curves.
+
+**Example.** For the region between $y = x^2$ and $x + y = 2$ we first find the intersection points: $x^2 = 2 - x$, that is $x = -2$ or $x = 1$. In between the line is on top, so
+
+$$
+\begin{aligned}
+E &= \int_{-2}^{1}\left(2 - x - x^2\right)dx \\
+&= \left[2x - \frac{x^2}{2} - \frac{x^3}{3}\right]_{-2}^{1} = \frac92 .
+\end{aligned}
+$$
+
+## Horizontal slices
+
+The variables $x$ and $y$ can swap roles. If every horizontal line at height $y \in [k, m]$ cuts the region from $x = h_1(y)$ to $x = h_2(y)$, then
+
+$$
+E = \int_k^m \left[h_2(y) - h_1(y)\right]dy ,
+$$
+
+that is, right minus left.
+
+**Example.** The region is bounded by the $x$-axis, $y = x^2$ and $x + y = 2$, with $x \ge 0$. With vertical slices the top boundary changes at $x = 1$ and we need two integrals:
+
+$$
+\int_0^1 x^2\,dx + \int_1^2 (2-x)\,dx = \frac13 + \frac12 = \frac56 .
+$$
+
+With horizontal slices, for $0 \le y \le 1$, $x$ always runs from $\sqrt y$ to $2 - y$:
+
+$$
+\int_0^1 \left(2 - y - \sqrt y\right)dy = 2 - \frac12 - \frac23 = \frac56 .
+$$
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: vertical or horizontal?
+:::
+
+```{ojs}
+//| echo: false
+// κάθε χωρίο: κατακόρυφες τομές [lo(x), hi(x)] και οριζόντιες τομές [left(y), right(y)]
+regions = {
+  const r = Math.sqrt, m = Math.min;
+  return [
+    {name: "y = x², x = y²", box: [-0.15, 1.25, -0.15, 1.25], V: [0, 1, x => x * x, x => r(x)], H: [0, 1, y => y * y, y => r(y)], v: ["∫₀¹ (√x − x²) dx"], h: ["∫₀¹ (√y − y²) dy"], A: "1/3"},
+    {name: "y = 0, y = x², x + y = 2", box: [-0.25, 2.3, -0.25, 1.35], V: [0, 2, x => 0, x => m(x * x, 2 - x)], H: [0, 1, y => r(y), y => 2 - y], v: ["∫₀¹ x² dx", "∫₁² (2 − x) dx"], h: ["∫₀¹ (2 − y − √y) dy"], A: "5/6"},
+    {name: "y = x², x + y = 2", box: [-2.4, 1.6, -0.4, 4.4], V: [-2, 1, x => x * x, x => 2 - x], H: [0, 4, y => -r(y), y => m(r(y), 2 - y)], v: ["∫₋₂¹ (2 − x − x²) dx"], h: ["∫₀¹ 2√y dy", "∫₁⁴ (2 − y + √y) dy"], A: "9/2"},
+    {name: "x = y², x = 2 − y²", box: [-0.25, 2.3, -1.3, 1.3], V: [0, 2, x => -r(m(x, 2 - x)), x => r(m(x, 2 - x))], H: [-1, 1, y => y * y, y => 2 - y * y], v: ["∫₀¹ 2√x dx", "∫₁² 2√(2 − x) dx"], h: ["∫₋₁¹ (2 − 2y²) dy"], A: "8/3"},
+    {name: "y = x², 4, x/3 − 1 (x ≥ 0)", box: [-1, 16, -1.6, 4.8], V: [0, 15, x => x / 3 - 1, x => m(x * x, 4)], H: [-1, 4, y => y < 0 ? 0 : r(y), y => 3 * y + 3], v: ["∫₀² (x² − x/3 + 1) dx", "∫₂¹⁵ (5 − x/3) dx"], h: ["∫₋₁⁰ (3y + 3) dy", "∫₀⁴ (3y + 3 − √y) dy"], A: "193/6"}
+  ];
+}
+viewof c1 = Inputs.select(d3.range(regions.length), {label: "region", format: i => regions[i].name})
+viewof d1 = Inputs.radio(["vertical", "horizontal"], {label: "slices", value: "vertical"})
+viewof s1 = Inputs.range([0, 100], {step: 1, value: 40, label: "position (%)"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = regions[c1], ver = d1 === "vertical", [p, q, lo, hi] = ver ? c.V : c.H, t = p + (q - p) * s1 / 100, [x0, x1, y0, y1] = c.box;
+  const W = 420, H = 270, X = d3.scaleLinear([x0, x1], [0, W]), Y = d3.scaleLinear([y0, y1], [H, 0]), g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  const pt = ver ? (a, b) => [X(a), Y(b)] : (a, b) => [X(b), Y(a)], path = a => "M" + a.map(z => z.map(w => w.toFixed(1)).join(",")).join("L"), us = d3.range(0, 401).map(i => p + (q - p) * i / 400);
+  const shape = b => { const u = us.filter(z => z <= b).concat([b]); return path(u.map(z => pt(z, lo(z))).concat(u.slice().reverse().map(z => pt(z, hi(z))))) + "Z"; };
+  g.append("path").attr("d", shape(q)).attr("fill", "#dbe5f0"); g.append("path").attr("d", shape(t)).attr("fill", "#9ecae1");
+  g.append("path").attr("d", shape(q)).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888"); g.append("line").attr("y1", 0).attr("y2", H).attr("x1", X(0)).attr("x2", X(0)).attr("stroke", "#888");
+  const A = pt(t, lo(t)), B = pt(t, hi(t)); g.append("line").attr("x1", A[0]).attr("y1", A[1]).attr("x2", B[0]).attr("y2", B[1]).attr("stroke", "#e15759").attr("stroke-width", 4);
+  const area = b => { const N = 20000, h = (b - p) / N; let s = 0; for (let i = 0; i < N; i++) { const z = p + (i + 0.5) * h; s += h * (hi(z) - lo(z)); } return s; };
+  const v = ver ? "x" : "y", w = ver ? "y" : "x", I = ver ? c.v : c.h, tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>slice at ${v} = ${num(t, 2)}</td><td>${num(lo(t), 3)} ≤ ${w} ≤ ${num(hi(t), 3)}</td></tr><tr><td>length of the slice</td><td>${num(hi(t) - lo(t), 3)}</td></tr><tr><td>area so far</td><td>${num(area(t), 4)}</td></tr><tr><td>whole area</td><td><b>${I.join(" + ")} = ${c.A}</b> ≈ ${num(area(q), 4)}</td></tr>`;
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = `<span>${I.length === 1 ? "✓ In this direction one integral is enough." : "In this direction we need two integrals, because an end of the slice changes formula."}</span>`;
+  return html`<div>${g.node()}${tb}${n}</div>`;
+}
+```
+:::
+
+## When the curves swap places
+
+If the curves meet inside $[c, d]$, the one on top may change. Then we split at the intersection points. The general formula is
+
+$$
+E = \int_c^d \left|g_2(x) - g_1(x)\right|dx .
+$$
+
+The same holds when one of the "curves" is the $x$-axis and the function also takes negative values. There the [integral and the area differ](../integral-vs-area/index.qmd).
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: which integral is the right one?
+:::
+
+```{ojs}
+//| echo: false
+// για κάθε περίπτωση: οι επιλογές και η κρίση (1 σωστή, 0 λάθος, 2 σωστό αποτέλεσμα αλλά χρειάζεται κάτι ακόμη)
+cases2 = [{"name": "y = x, y = x²", "opts": [{"f": "∫₀¹ (x² − x) dx", "v": 0, "res": "−1/6", "why": "There is no negative area. On (0, 1) the line y = x is on top, not the parabola."}, {"f": "∫₀¹ (x − x²) dx", "v": 1, "res": "1/6", "why": "Top minus bottom, with the intersection points as endpoints."}, {"f": "∫₀¹ (√y − y) dy", "v": 1, "res": "1/6", "why": "Horizontal slices: for each y, x runs from y to √y."}]}, {"name": "y = x² − 3x + 2, y = 0, x = 0, x = 3", "opts": [{"f": "∫₀³ (x² − 3x + 2) dx", "v": 0, "res": "3/2", "why": "This is the integral, not the area. On (1, 2) the function is negative."}, {"f": "∫₀³ |x² − 3x + 2| dx", "v": 1, "res": "5/6 + 1/6 + 5/6 = 11/6", "why": "We split at the roots 1 and 2 and take absolute values."}, {"f": "∫₁² (x² − 3x + 2) dx", "v": 0, "res": "−1/6", "why": "This takes only the middle piece, and with a negative sign."}]}, {"name": "under 2x and −x² + 6x", "opts": [{"f": "∫₀⁴ (−x² + 6x − 2x) dx", "v": 0, "res": "32/3", "why": "This is the region between the parabola and the line, not the one that touches the axis."}, {"f": "∫₀⁴ 2x dx + ∫₄⁶ (−x² + 6x) dx", "v": 1, "res": "16 + 28/3 = 76/3", "why": "Up to x = 4 the line is on top, then the parabola."}, {"f": "∫₀⁶ (−x² + 6x) dx − ∫₀⁴ (−x² + 4x) dx", "v": 2, "res": "36 − 32/3 = 76/3", "why": "Correct: from the whole region under the parabola we remove the part above the line. It just takes more work."}]}, {"name": "cos x, sin x, 0 ≤ x ≤ π", "opts": [{"f": "∫₀^π (sin x − cos x) dx", "v": 0, "res": "2", "why": "The curves meet at π/4 and the one on top changes."}, {"f": "∫₀^(π/4) (cos x − sin x) dx + ∫_(π/4)^π (sin x − cos x) dx", "v": 1, "res": "(√2 − 1) + (√2 + 1) = 2√2", "why": "First find the intersection point, then split there."}]}]
+viewof q2 = Inputs.select(d3.range(cases2.length), {label: "boundaries", format: i => cases2[i].name})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases2[q2], out = html`<div style="margin-top:10px"></div>`, row = html`<div style="display:flex;flex-wrap:wrap;gap:8px"></div>`;
+  const btns = c.opts.map(o => {
+    const b = html`<button type="button" class="ix-btn" style="padding:6px 12px;border:1px solid #4e79a7;border-radius:6px;background:#fff;color:#2f5d8a;cursor:pointer"></button>`;
+    b.innerHTML = o.f;
+    b.onclick = () => {
+      btns.forEach(z => { z.style.outline = ""; });
+      b.style.outline = "3px solid #1f6f6b";
+      out.innerHTML = `<div style="font-size:1.1em;margin-bottom:4px">${o.res}</div><div>${o.v === 0 ? '<b class="ix-no">✗</b>' : o.v === 1 ? '<b class="ix-ok">✓</b>' : '<b style="color:#c0702a">↻</b>'} ${o.why}</div>`;
+    };
+    row.append(b);
+    return b;
+  });
+  return html`<div><div style="margin:6px 0">Which integral gives the area?</div>${row}${out}</div>`;
+}
+```
+:::
+
+## The steps
+
+1. Make a sketch.
+2. Find the intersection points.
+3. Choose slices whose ends do not change formula, if possible.
+4. Integrate top minus bottom, or right minus left.
+5. Check that the result is positive and agrees with the sketch.
+
+## In R
+
+```{r}
+#| label: area
+area <- function(top, bottom, from, to)
+  integrate(function(x) abs(top(x) - bottom(x)), from, to)$value
+
+g <- function(x) x^2 - (2 - x)
+left  <- uniroot(g, c(-3, 0), tol = 1e-10)$root
+right <- uniroot(g, c(0, 3), tol = 1e-10)$root
+c(left, right)
+area(function(x) 2 - x, function(x) x^2, left, right)
+```
+
+The function `uniroot` finds the intersection points and `area` integrates the absolute value of the difference. The result is the $\frac92$ we found.
+
+## Summary
+
+- Area is the integral of the length of the slices.
+- Vertical slices: top minus bottom, with respect to $x$. Horizontal: right minus left, with respect to $y$.
+- If a boundary changes formula, we split the region or change direction.
+- Where the curves swap places, we need an absolute value.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "What do we integrate with vertical slices?", opts: ["Right minus left, with respect to y", "Top minus bottom, with respect to x", "Top plus bottom, with respect to x"], ans: 1,
+     why: "The length of the slice at x is the top value minus the bottom one."},
+    {q: "What is the area between y = x² and x = y²?", opts: ["1/3", "1/2", "2/3"], ans: 0,
+     why: "∫₀¹ (√x − x²) dx = 2/3 − 1/3 = 1/3."},
+    {q: "For the region between x = y² and x = 2 − y², which slices need only one integral?", opts: ["The vertical ones", "Neither", "The horizontal ones"], ans: 2,
+     why: "Every horizontal slice runs from y² to 2 − y². The vertical ones change formula at x = 1."},
+    {q: "When does the integral of f from c to d equal the area between the graph and the x-axis?", opts: ["Always", "When f is continuous", "When f(x) ≥ 0"], ans: 2,
+     why: "Where f is negative, the integral subtracts the area."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Find the area between $y = \sin x$ and $y = \cos x$, from $x = \frac\pi4$ to $x = \frac{5\pi}{4}$.
+
+**3.** Find the area between $y = x^3 - 4x$ and the $x$-axis, from $x = -1$ to $x = 3$. What is the corresponding integral?
+
+**4.** Let $f(x) = 1 - e^{-x}$ and let $s$ be the $x$-coordinate of the point where $y = f(x)$ meets $x + y = 2$. Show that the region between $y = f(x)$, its inverse $y = f^{-1}(x)$ and the line has area $2 - s^2$.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. On this interval $\sin x \ge \cos x$, so $E = \left[-\cos x - \sin x\right]_{\pi/4}^{5\pi/4} = \sqrt2 + \sqrt2 = 2\sqrt2$.
+3. An antiderivative is $\frac{x^4}{4} - 2x^2$ and the roots inside the interval are $0$ and $2$. The integrals over the three pieces are $\frac74$, $-4$ and $\frac{25}{4}$. The area is $\frac74 + 4 + \frac{25}{4} = 12$, while the integral is $4$.
+4. The region is symmetric about $y = x$, so it is twice the part between $y = x$, the line and $f$. The line $y = x$ meets $x + y = 2$ at $x = 1$, so half the area is
+$$
+\begin{aligned}
+\frac E2 &= \int_0^1 x\,dx + \int_1^s (2-x)\,dx - \int_0^s f(x)\,dx \\
+&= \left(2s - \frac{s^2}{2} - 1\right) - \left(s + e^{-s} - 1\right) .
+\end{aligned}
+$$
+At the intersection point $1 - e^{-s} = 2 - s$, that is $e^{-s} = s - 1$. So $\frac E2 = 1 - \frac{s^2}{2}$ and $E = 2 - s^2$. Numerically $s \approx 1.278$ and $E \approx 0.366$.
+:::
+
+---
+
+**Next post:** *Volumes by disks.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
