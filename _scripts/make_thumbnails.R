@@ -278,6 +278,16 @@ thumbs[["limits-existence"]] <- function() {
   points(1 / (2 * n * pi + 3 * pi / 2), rep(-1, 8), pch = 19, cex = 4.2, col = col["red"])
 }
 
+thumbs[["lhopital-change-of-variable"]] <- function() {
+  # sqrt(1 - exp(-x^2)) / x: όριο 1 από δεξιά και -1 από αριστερά
+  g <- function(x) sqrt(1 - exp(-x^2)) / x
+  plot.new(); plot.window(c(-3, 3), c(-1.25, 1.25))
+  abline(h = 0, v = 0, col = "grey60", lwd = 4)
+  x <- seq(0.02, 3, length.out = 300)
+  lines(x, g(x), col = col["blue"], lwd = 14); lines(-x, g(-x), col = col["red"], lwd = 14)
+  points(c(0, 0), c(1, -1), pch = 21, bg = "white", col = c(col["blue"], col["red"]), cex = 5, lwd = 9)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

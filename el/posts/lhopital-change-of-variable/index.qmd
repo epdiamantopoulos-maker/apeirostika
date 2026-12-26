@@ -1,0 +1,252 @@
+---
+title: "De l’Hospital και αλλαγή μεταβλητής στο όριο"
+description: "Δύο εργαλεία για τα όρια που δεν βγαίνουν με αντικατάσταση: πότε εφαρμόζεται ο κανόνας De l’Hospital, πότε γυρίζει σε κύκλο και πότε επιτρέπεται να αλλάξουμε μεταβλητή."
+date: 2027-04-02
+image: thumbnail.png
+categories: [Βασικά εργαλεία, R, Διαδραστικό]
+keywords: [κανόνας De l’Hospital, αλλαγή μεταβλητής στο όριο, απροσδιόριστες μορφές, όριο σύνθετης συνάρτησης, αριθμός e]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Στο [προηγούμενο άρθρο](../limits-existence/index.qmd) είδαμε πότε ένα όριο υπάρχει. Εδώ υπολογίζουμε όρια με απροσδιόριστη μορφή, όπως $\frac00$ και $\frac\infty\infty$. Τα δύο εργαλεία, ο κανόνας De l’Hospital και η αλλαγή μεταβλητής, έχουν προϋποθέσεις που συχνά ξεχνιούνται.
+
+## Ο κανόνας De l’Hospital
+
+Έστω ότι κοντά στο $x_0$ (πραγματικό ή $\pm\infty$) οι $f$, $g$ παραγωγίζονται και $g'(x) \ne 0$. Αν
+
+1. το $\frac{f(x)}{g(x)}$ έχει μορφή $\frac00$ ή $\frac{\pm\infty}{\pm\infty}$, και
+2. το $\lim_{x\to x_0}\frac{f'(x)}{g'(x)}$ υπάρχει, πεπερασμένο ή άπειρο,
+
+τότε
+
+$$
+\lim_{x\to x_0}\frac{f(x)}{g(x)} = \lim_{x\to x_0}\frac{f'(x)}{g'(x)} .
+$$
+
+Παραγωγίζουμε χωριστά τον αριθμητή και τον παρονομαστή, όχι το πηλίκο. Για παράδειγμα
+
+$$
+\lim_{x\to+\infty}\frac{x}{\ln x} = \lim_{x\to+\infty}\frac{1}{1/x} = +\infty .
+$$
+
+## Όταν ο κανόνας δεν βοηθάει
+
+**Γυρίζει σε κύκλο.** Για την [$\tanh x$](../hyperbolic-functions/index.qmd) $= \frac{e^x - e^{-x}}{e^x + e^{-x}}$ στο $+\infty$, δύο παραγωγίσεις μάς επιστρέφουν στην αρχή. Αρκεί όμως να διαιρέσουμε με $e^x$:
+
+$$
+\lim_{x\to+\infty}\frac{1 - e^{-2x}}{1 + e^{-2x}} = 1 .
+$$
+
+**Κάνει το όριο χειρότερο.** Στο $\lim_{x\to0}\frac{e^{-1/x^2}}{x}$ κάθε παραγώγιση μεγαλώνει τη δύναμη του παρονομαστή. Αν γράψουμε το πηλίκο αλλιώς, μία παραγώγιση αρκεί:
+
+$$
+\begin{aligned}
+\lim_{x\to0}\frac{1/x}{e^{1/x^2}} &= \lim_{x\to0}\frac{-1/x^2}{-\frac{2}{x^3}\,e^{1/x^2}} \\
+&= \lim_{x\to0}\frac{x}{2}\,e^{-1/x^2} = 0 .
+\end{aligned}
+$$
+
+**Δεν εφαρμόζεται.** Στο $\frac{x+\sin x}{x}$ το πηλίκο των παραγώγων είναι $1+\cos x$, που δεν έχει όριο στο $+\infty$. Αυτό δεν σημαίνει ότι δεν υπάρχει το αρχικό όριο. Σημαίνει ότι ο κανόνας δεν απαντά.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: πόσες παραγωγίσεις χρειάζονται;
+:::
+
+```{ojs}
+//| echo: false
+// κάθε βήμα: το πηλίκο, η μορφή του, η συνάρτηση
+cases1 = [
+  {name: "x³/(eˣ + x²), x → +∞", d: [0, 12], end: `<b class="ix-ok">✓</b> Μετά από τρεις παραγωγίσεις το όριο είναι φανερό: <b>0</b>.`, st: [["x³/(eˣ + x²)", "∞/∞", x => x ** 3 / (Math.exp(x) + x * x)], ["3x²/(eˣ + 2x)", "∞/∞", x => 3 * x * x / (Math.exp(x) + 2 * x)], ["6x/(eˣ + 2)", "∞/∞", x => 6 * x / (Math.exp(x) + 2)], ["6/eˣ", "→ 0", x => 6 * Math.exp(-x)]]},
+  {name: "x/ln x, x → +∞", d: [1.6, 30], end: `<b class="ix-ok">✓</b> Μία παραγώγιση αρκεί. Το όριο είναι <b>+∞</b>.`, st: [["x/ln x", "∞/∞", x => x / Math.log(x)], ["1/(1/x) = x", "→ +∞", x => x]]},
+  {name: "(eˣ − e⁻ˣ)/(eˣ + e⁻ˣ), x → +∞", d: [0.5, 4], end: `<b class="ix-no">↻</b> Γυρίσαμε στην αρχή. Διαιρούμε με eˣ: (1 − e⁻²ˣ)/(1 + e⁻²ˣ) → <b>1</b>.`, st: [["(eˣ − e⁻ˣ)/(eˣ + e⁻ˣ)", "∞/∞", x => Math.tanh(x)], ["(eˣ + e⁻ˣ)/(eˣ − e⁻ˣ)", "∞/∞", x => 1 / Math.tanh(x)], ["(eˣ − e⁻ˣ)/(eˣ + e⁻ˣ)", "∞/∞", x => Math.tanh(x)]]},
+  {name: "e^(−1/x²)/x, x → 0⁺", d: [0.02, 1.2], end: `<b class="ix-no">✗</b> Κάθε παραγώγιση το κάνει χειρότερο. Γράφουμε πρώτα (1/x)/e^(1/x²) και τότε μία παραγώγιση δίνει <b>0</b>.`, st: [["e^(−1/x²)/x", "0/0", x => Math.exp(-1 / x / x) / x], ["2e^(−1/x²)/x³", "0/0", x => 2 * Math.exp(-1 / x / x) / x ** 3], ["4e^(−1/x²)/(3x⁵)", "0/0", x => 4 * Math.exp(-1 / x / x) / 3 / x ** 5]]},
+  {name: "(x + sin x)/x, x → +∞", d: [1, 40], end: `<b class="ix-no">✗</b> Το πηλίκο των παραγώγων δεν έχει όριο, άρα ο κανόνας δεν εφαρμόζεται. Το αρχικό όριο όμως υπάρχει: 1 + (sin x)/x → <b>1</b>.`, st: [["(x + sin x)/x", "∞/∞", x => 1 + Math.sin(x) / x], ["(1 + cos x)/1", "δεν έχει όριο", x => 1 + Math.cos(x)]]}
+]
+viewof c1 = Inputs.select(d3.range(cases1.length), {label: "όριο", format: i => cases1[i].name})
+```
+
+```{ojs}
+//| echo: false
+viewof k1 = Inputs.range([0, cases1[c1].st.length - 1], {step: 1, value: 0, label: "παραγωγίσεις"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases1[c1], k = Math.min(k1, c.st.length - 1), last = k === c.st.length - 1;
+  const xs = d3.range(0, 401).map(i => c.d[0] + (c.d[1] - c.d[0]) * i / 400), top = d3.max(xs, x => Math.max(c.st[0][2](x), c.st[k][2](x)));
+  const W = 440, H = 190, X = d3.scaleLinear(c.d, [4, W - 4]), Y = d3.scaleLinear([0, 1.08 * top], [H - 4, 0]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#aaa");
+  const P = f => d3.line().x(x => X(x)).y(x => Y(f(x)))(xs);
+  if (k > 0) g.append("path").attr("d", P(c.st[k][2])).attr("fill", "none").attr("stroke", "#e15759").attr("stroke-width", 2.6).attr("stroke-dasharray", "7 4");
+  g.append("path").attr("d", P(c.st[0][2])).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.6);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = c.st.slice(0, k + 1).map((s, i) => `<tr><td>${i}</td><td style="color:${i === 0 ? "#4e79a7" : i === k ? "#c0393b" : "inherit"}">${s[0]}</td><td>${s[1]}</td></tr>`).join("");
+  const n = html`<div style="margin-top:8px"></div>`; n.innerHTML = last ? c.end : "Η μορφή είναι ακόμη απροσδιόριστη. Παραγωγίστε ξανά αριθμητή και παρονομαστή.";
+  return html`<div>${g.node()}${tb}${n}<div class="ix-note">Μπλε: το αρχικό πηλίκο. Κόκκινη διακεκομμένη: το πηλίκο μετά τις παραγωγίσεις. Όταν ο κανόνας εφαρμόζεται, οι δύο καμπύλες έχουν το ίδιο όριο.</div></div>`;
+}
+```
+:::
+
+## Αλλαγή μεταβλητής
+
+Συχνά γράφουμε $u = g(x)$ και υπολογίζουμε ένα απλούστερο όριο ως προς $u$. Έστω ότι $\lim_{x\to x_0} g(x) = u_0$ και ότι υπάρχει το $\lim_{u\to u_0} f(u) = L$. Τότε
+
+$$
+\lim_{x\to x_0} f(g(x)) = \lim_{u\to u_0} f(u) = L ,
+$$
+
+αρκεί να ισχύει **ένα** από τα παρακάτω:
+
+- το $u_0$ είναι πραγματικός και η $f$ είναι συνεχής στο $u_0$,
+- το $u_0$ είναι πραγματικός και $g(x) \ne u_0$ κοντά στο $x_0$,
+- $u_0 = \pm\infty$.
+
+Το θεώρημα υπάρχει στο βιβλίο των Protter και Morrey, *A First Course in Real Analysis*, και μια απόδειξη στο [Mathematics Stack Exchange](https://math.stackexchange.com/q/4692315).
+
+Γιατί χρειάζεται συνθήκη; Έστω $f(u) = 0$ για $u \ne 0$ και $f(0) = 1$, και $g(x) = x\sin\frac1x$. Είναι $g(x) \to 0$ όταν $x \to 0$, και $f(u) \to 0$ όταν $u \to 0$. Όμως η $g$ μηδενίζεται στα σημεία $\frac{1}{n\pi}$, οπότε εκεί $f(g(x)) = 1$. Οι τιμές $0$ και $1$ εναλλάσσονται όσο κοντά στο $0$ κι αν πάμε, άρα το $\lim_{x\to0} f(g(x))$ δεν υπάρχει.
+
+### Παράδειγμα με δύο πλευρές
+
+Θέλουμε το $\lim_{x\to0^+}\frac{\sqrt{1-e^{-x^2}}}{x}$. Για $x > 0$ είναι $x = \sqrt{x^2}$, άρα με $u = x^2 \to 0^+$
+
+$$
+\begin{aligned}
+\lim_{x\to0^+}\sqrt{\frac{1-e^{-x^2}}{x^2}} &= \sqrt{\lim_{u\to0^+}\frac{1-e^{-u}}{u}} \\
+&= \sqrt{\lim_{u\to0^+}\frac{e^{-u}}{1}} = 1 .
+\end{aligned}
+$$
+
+Για $x < 0$ είναι $x = -\sqrt{x^2}$, οπότε το όριο από αριστερά είναι $-1$. Στο $0$ λοιπόν το όριο δεν υπάρχει.
+
+### Ο αριθμός $e$
+
+Με $u = \frac1n \to 0^+$ παίρνουμε
+
+$$
+n\ln\left(1+\frac1n\right) = \frac{\ln(1+u)}{u} \to 1 ,
+$$
+
+γιατί το πηλίκο των παραγώγων είναι $\frac{1}{1+u} \to 1$. Η εκθετική είναι συνεχής, άρα $\left(1+\frac1n\right)^n \to e^1 = e$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: διαλέξτε αντικατάσταση
+:::
+
+```{ojs}
+//| echo: false
+// για κάθε όριο: οι αντικαταστάσεις και η κρίση (1 καλή, 0 δεν βοηθάει, 2 δουλεύει με περισσότερη δουλειά)
+cases2 = [{"name": "(∛(x + 8) − 2)/x, x → 0", "opts": [{"f": "u = ∛(x + 8)", "v": 1, "res": "(u − 2)/(u³ − 8) = 1/(u² + 2u + 4), &nbsp;u → 2", "why": "Το όριο είναι 1/12. Η ρίζα εξαφανίστηκε και το u − 2 απλοποιήθηκε."}, {"f": "u = x + 8", "v": 2, "res": "(∛u − 2)/(u − 8), &nbsp;u → 8", "why": "Το όριο είναι 1/12, αλλά η ρίζα μένει. Χρειάζεται ένα βήμα ακόμη: είναι η παράγωγος της ∛u στο 8."}, {"f": "u = 1/x", "v": 0, "res": "u(∛(1/u + 8) − 2), &nbsp;u → ±∞", "why": "Η απροσδιοριστία μένει (∞·0) και η ρίζα έγινε πιο σύνθετη."}]}, {"name": "√(1 − e^(−x²))/x, x → 0⁺", "opts": [{"f": "u = √x", "v": 0, "res": "√(1 − e^(−u⁴))/u², &nbsp;u → 0⁺", "why": "Ο εκθέτης μεγάλωσε και η απροσδιοριστία έμεινε."}, {"f": "u = x²", "v": 1, "res": "√[(1 − e⁻ᵘ)/u], &nbsp;u → 0⁺", "why": "Για x > 0 είναι x = √u, οπότε όλα μπαίνουν κάτω από μία ρίζα. Το όριο είναι √1 = 1."}, {"f": "u = e^(−x²)", "v": 2, "res": "√[(1 − u)/(−ln u)], &nbsp;u → 1⁻", "why": "Το όριο είναι 1, αλλά χρειάζεται και το (1 − u)/(−ln u) → 1."}]}, {"name": "(1 + 1/(2n))ⁿ, n → +∞", "opts": [{"f": "u = 1/(2n)", "v": 2, "res": "(1 + u)^(1/(2u)), &nbsp;u → 0⁺", "why": "Το όριο είναι √e, αλλά χρειάζονται λογάριθμος και De l’Hospital."}, {"f": "u = n²", "v": 0, "res": "(1 + 1/(2√u))^√u, &nbsp;u → +∞", "why": "Εμφανίστηκαν ρίζες χωρίς να απλοποιηθεί κάτι."}, {"f": "u = 2n", "v": 1, "res": "[(1 + 1/u)ᵘ]^(1/2), &nbsp;u → +∞", "why": "Το όριο είναι √e, γιατί (1 + 1/u)ᵘ → e."}]}, {"name": "x·sin(1/x), x → +∞", "opts": [{"f": "u = 1/x", "v": 1, "res": "(sin u)/u, &nbsp;u → 0⁺", "why": "Το όριο είναι 1. Το άπειρο έγινε 0 και εμφανίστηκε ένα γνωστό όριο."}, {"f": "u = x²", "v": 0, "res": "√u·sin(1/√u), &nbsp;u → +∞", "why": "Η μορφή είναι ίδια με πριν, με ρίζες επιπλέον."}]}]
+viewof q2 = Inputs.select(d3.range(cases2.length), {label: "όριο", format: i => cases2[i].name})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases2[q2], out = html`<div style="margin-top:10px"></div>`, row = html`<div style="display:flex;flex-wrap:wrap;gap:8px"></div>`;
+  const btns = c.opts.map(o => {
+    const b = html`<button type="button" class="ix-btn" style="padding:6px 12px;border:1px solid #4e79a7;border-radius:6px;background:#fff;color:#2f5d8a;cursor:pointer"></button>`;
+    b.innerHTML = o.f;
+    b.onclick = () => {
+      btns.forEach(z => { z.style.outline = ""; });
+      b.style.outline = "3px solid #1f6f6b";
+      out.innerHTML = `<div style="font-size:1.1em;margin-bottom:4px">${o.res}</div><div>${o.v === 0 ? '<b class="ix-no">✗</b>' : o.v === 1 ? '<b class="ix-ok">✓</b>' : '<b style="color:#c0702a">↻</b>'} ${o.why}</div>`;
+    };
+    row.append(b);
+    return b;
+  });
+  return html`<div><div style="margin:6px 0">Ποια αντικατάσταση βοηθάει;</div>${row}${out}</div>`;
+}
+```
+:::
+
+## Στην R: όταν οι αριθμοί μάς ξεγελούν
+
+```{r}
+#| label: cancellation
+x <- c(1e-2, 1e-4, 1e-8, 1e-9)
+naive  <- sqrt(1 - exp(-x^2)) / x
+stable <- sqrt(-expm1(-x^2)) / x
+data.frame(x, naive = round(naive, 4), stable = round(stable, 4))
+```
+
+Το όριο είναι $1$, αλλά η στήλη `naive` καταλήγει στο $0$. Για πολύ μικρό $x$ το $e^{-x^2}$ στρογγυλοποιείται σε $1$ και η διαφορά χάνεται. Η `expm1(u)` υπολογίζει το $e^u - 1$ χωρίς αυτή την απώλεια.
+
+## Σύνοψη
+
+- Ο κανόνας De l’Hospital θέλει μορφή $\frac00$ ή $\frac{\pm\infty}{\pm\infty}$ και να υπάρχει το όριο του $\frac{f'}{g'}$.
+- Αν το $\frac{f'}{g'}$ δεν έχει όριο, ο κανόνας δεν λέει τίποτα για το $\frac fg$.
+- Αν οι παραγωγίσεις δεν απλοποιούν, ξαναγράφουμε το πηλίκο.
+- Στην αλλαγή μεταβλητής ελέγχουμε ότι η $f$ είναι συνεχής στο $u_0$ ή ότι $g(x) \ne u_0$.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Σε ποιες μορφές εφαρμόζεται ο κανόνας De l’Hospital;", opts: ["Σε κάθε πηλίκο", "0/0 και ∞/∞", "Μόνο 0/0"], ans: 1,
+     why: "Οι άλλες απροσδιόριστες μορφές γράφονται πρώτα ως πηλίκο."},
+    {q: "Πόσο είναι το όριο της x³/(eˣ + x²) στο +∞;", opts: ["+∞", "6", "0"], ans: 2,
+     why: "Μετά από τρεις παραγωγίσεις μένει 6/eˣ → 0."},
+    {q: "Αν το f′/g′ δεν έχει όριο, τότε το f/g:", opts: ["δεν έχει όριο", "μπορεί να έχει όριο", "έχει όριο 0"], ans: 1,
+     why: "Παράδειγμα: (x + sin x)/x → 1, ενώ το 1 + cos x δεν έχει όριο στο +∞."},
+    {q: "Πόσο είναι το όριο της √(1 − e^(−x²))/x όταν x → 0⁻;", opts: ["−1", "1", "0"], ans: 0,
+     why: "Ο αριθμητής είναι θετικός και ο παρονομαστής αρνητικός."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Βρείτε το $\displaystyle\lim_{x\to0}\frac{\sqrt[3]{x+8}-2}{x}$ με δύο τρόπους: με αλλαγή μεταβλητής και με De l’Hospital.
+
+**3.** Βρείτε το $\displaystyle\lim_{n\to+\infty}\left(1+\frac{1}{2n}\right)^n$.
+
+**4.** Βρείτε το $\displaystyle\lim_{x\to0^+} x\ln x$ και μετά το $\displaystyle\lim_{x\to0^+} x^x$.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Με $u = \sqrt[3]{x+8} \to 2$ είναι $x = u^3 - 8$, άρα
+$$\frac{u-2}{u^3-8} = \frac{1}{u^2+2u+4} \to \frac{1}{12} .$$
+Με De l’Hospital: $\frac13 (x+8)^{-2/3} \to \frac13\cdot\frac14 = \frac{1}{12}$.
+3. Με $u = 2n \to +\infty$ γίνεται $\left[\left(1+\frac1u\right)^u\right]^{1/2} \to \sqrt e$.
+4. Γράφουμε $x\ln x = \frac{\ln x}{1/x}$, μορφή $\frac{-\infty}{+\infty}$. Το πηλίκο των παραγώγων είναι $\frac{1/x}{-1/x^2} = -x \to 0$. Άρα $x^x = e^{x\ln x} \to e^0 = 1$.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Γενικευμένα ολοκληρώματα σε άπειρα διαστήματα.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
