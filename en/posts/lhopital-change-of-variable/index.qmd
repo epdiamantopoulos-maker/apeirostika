@@ -1,0 +1,252 @@
+---
+title: "L’Hôpital’s rule and change of variable in limits"
+description: "Two tools for limits that direct substitution cannot settle: when L’Hôpital’s rule applies, when it goes round in circles, and when we are allowed to change variable."
+date: 2027-04-02
+image: thumbnail.png
+categories: [Basic tools, R, Interactive]
+keywords: [L’Hôpital’s rule, change of variable in limits, indeterminate forms, limit of a composite function, number e]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+In the [previous post](../limits-existence/index.qmd) we saw when a limit exists. Here we compute limits of indeterminate form, such as $\frac00$ and $\frac\infty\infty$. The two tools, L’Hôpital’s rule and change of variable, come with conditions that are often forgotten.
+
+## L’Hôpital’s rule
+
+Suppose that near $x_0$ (a real number or $\pm\infty$) the functions $f$, $g$ are differentiable and $g'(x) \ne 0$. If
+
+1. $\frac{f(x)}{g(x)}$ has the form $\frac00$ or $\frac{\pm\infty}{\pm\infty}$, and
+2. $\lim_{x\to x_0}\frac{f'(x)}{g'(x)}$ exists, finite or infinite,
+
+then
+
+$$
+\lim_{x\to x_0}\frac{f(x)}{g(x)} = \lim_{x\to x_0}\frac{f'(x)}{g'(x)} .
+$$
+
+We differentiate the numerator and the denominator separately, not the quotient. For example
+
+$$
+\lim_{x\to+\infty}\frac{x}{\ln x} = \lim_{x\to+\infty}\frac{1}{1/x} = +\infty .
+$$
+
+## When the rule does not help
+
+**It goes round in circles.** For [$\tanh x$](../hyperbolic-functions/index.qmd) $= \frac{e^x - e^{-x}}{e^x + e^{-x}}$ at $+\infty$, two differentiations bring us back to the start. But it is enough to divide by $e^x$:
+
+$$
+\lim_{x\to+\infty}\frac{1 - e^{-2x}}{1 + e^{-2x}} = 1 .
+$$
+
+**It makes the limit worse.** In $\lim_{x\to0}\frac{e^{-1/x^2}}{x}$ each differentiation raises the power in the denominator. If we write the quotient differently, one differentiation is enough:
+
+$$
+\begin{aligned}
+\lim_{x\to0}\frac{1/x}{e^{1/x^2}} &= \lim_{x\to0}\frac{-1/x^2}{-\frac{2}{x^3}\,e^{1/x^2}} \\
+&= \lim_{x\to0}\frac{x}{2}\,e^{-1/x^2} = 0 .
+\end{aligned}
+$$
+
+**It does not apply.** For $\frac{x+\sin x}{x}$ the quotient of the derivatives is $1+\cos x$, which has no limit at $+\infty$. This does not mean that the original limit fails to exist. It means that the rule gives no answer.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: how many differentiations does it take?
+:::
+
+```{ojs}
+//| echo: false
+// κάθε βήμα: το πηλίκο, η μορφή του, η συνάρτηση
+cases1 = [
+  {name: "x³/(eˣ + x²), x → +∞", d: [0, 12], end: `<b class="ix-ok">✓</b> After three differentiations the limit is clear: <b>0</b>.`, st: [["x³/(eˣ + x²)", "∞/∞", x => x ** 3 / (Math.exp(x) + x * x)], ["3x²/(eˣ + 2x)", "∞/∞", x => 3 * x * x / (Math.exp(x) + 2 * x)], ["6x/(eˣ + 2)", "∞/∞", x => 6 * x / (Math.exp(x) + 2)], ["6/eˣ", "→ 0", x => 6 * Math.exp(-x)]]},
+  {name: "x/ln x, x → +∞", d: [1.6, 30], end: `<b class="ix-ok">✓</b> One differentiation is enough. The limit is <b>+∞</b>.`, st: [["x/ln x", "∞/∞", x => x / Math.log(x)], ["1/(1/x) = x", "→ +∞", x => x]]},
+  {name: "(eˣ − e⁻ˣ)/(eˣ + e⁻ˣ), x → +∞", d: [0.5, 4], end: `<b class="ix-no">↻</b> We are back where we started. Divide by eˣ: (1 − e⁻²ˣ)/(1 + e⁻²ˣ) → <b>1</b>.`, st: [["(eˣ − e⁻ˣ)/(eˣ + e⁻ˣ)", "∞/∞", x => Math.tanh(x)], ["(eˣ + e⁻ˣ)/(eˣ − e⁻ˣ)", "∞/∞", x => 1 / Math.tanh(x)], ["(eˣ − e⁻ˣ)/(eˣ + e⁻ˣ)", "∞/∞", x => Math.tanh(x)]]},
+  {name: "e^(−1/x²)/x, x → 0⁺", d: [0.02, 1.2], end: `<b class="ix-no">✗</b> Each differentiation makes it worse. First write (1/x)/e^(1/x²); then one differentiation gives <b>0</b>.`, st: [["e^(−1/x²)/x", "0/0", x => Math.exp(-1 / x / x) / x], ["2e^(−1/x²)/x³", "0/0", x => 2 * Math.exp(-1 / x / x) / x ** 3], ["4e^(−1/x²)/(3x⁵)", "0/0", x => 4 * Math.exp(-1 / x / x) / 3 / x ** 5]]},
+  {name: "(x + sin x)/x, x → +∞", d: [1, 40], end: `<b class="ix-no">✗</b> The quotient of the derivatives has no limit, so the rule does not apply. But the original limit exists: 1 + (sin x)/x → <b>1</b>.`, st: [["(x + sin x)/x", "∞/∞", x => 1 + Math.sin(x) / x], ["(1 + cos x)/1", "no limit", x => 1 + Math.cos(x)]]}
+]
+viewof c1 = Inputs.select(d3.range(cases1.length), {label: "limit", format: i => cases1[i].name})
+```
+
+```{ojs}
+//| echo: false
+viewof k1 = Inputs.range([0, cases1[c1].st.length - 1], {step: 1, value: 0, label: "differentiations"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases1[c1], k = Math.min(k1, c.st.length - 1), last = k === c.st.length - 1;
+  const xs = d3.range(0, 401).map(i => c.d[0] + (c.d[1] - c.d[0]) * i / 400), top = d3.max(xs, x => Math.max(c.st[0][2](x), c.st[k][2](x)));
+  const W = 440, H = 190, X = d3.scaleLinear(c.d, [4, W - 4]), Y = d3.scaleLinear([0, 1.08 * top], [H - 4, 0]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#aaa");
+  const P = f => d3.line().x(x => X(x)).y(x => Y(f(x)))(xs);
+  if (k > 0) g.append("path").attr("d", P(c.st[k][2])).attr("fill", "none").attr("stroke", "#e15759").attr("stroke-width", 2.6).attr("stroke-dasharray", "7 4");
+  g.append("path").attr("d", P(c.st[0][2])).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.6);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = c.st.slice(0, k + 1).map((s, i) => `<tr><td>${i}</td><td style="color:${i === 0 ? "#4e79a7" : i === k ? "#c0393b" : "inherit"}">${s[0]}</td><td>${s[1]}</td></tr>`).join("");
+  const n = html`<div style="margin-top:8px"></div>`; n.innerHTML = last ? c.end : "The form is still indeterminate. Differentiate numerator and denominator again.";
+  return html`<div>${g.node()}${tb}${n}<div class="ix-note">Blue: the original quotient. Red dashed: the quotient after differentiating. When the rule applies, the two curves have the same limit.</div></div>`;
+}
+```
+:::
+
+## Change of variable
+
+We often write $u = g(x)$ and compute a simpler limit in $u$. Suppose that $\lim_{x\to x_0} g(x) = u_0$ and that $\lim_{u\to u_0} f(u) = L$ exists. Then
+
+$$
+\lim_{x\to x_0} f(g(x)) = \lim_{u\to u_0} f(u) = L ,
+$$
+
+provided **one** of the following holds:
+
+- $u_0$ is a real number and $f$ is continuous at $u_0$,
+- $u_0$ is a real number and $g(x) \ne u_0$ near $x_0$,
+- $u_0 = \pm\infty$.
+
+The theorem can be found in Protter and Morrey, *A First Course in Real Analysis*, and a proof on [Mathematics Stack Exchange](https://math.stackexchange.com/q/4692315).
+
+Why is a condition needed? Let $f(u) = 0$ for $u \ne 0$ and $f(0) = 1$, and let $g(x) = x\sin\frac1x$. We have $g(x) \to 0$ as $x \to 0$, and $f(u) \to 0$ as $u \to 0$. But $g$ vanishes at the points $\frac{1}{n\pi}$, so there $f(g(x)) = 1$. The values $0$ and $1$ keep alternating however close to $0$ we go, so $\lim_{x\to0} f(g(x))$ does not exist.
+
+### An example with two sides
+
+We want $\lim_{x\to0^+}\frac{\sqrt{1-e^{-x^2}}}{x}$. For $x > 0$ we have $x = \sqrt{x^2}$, so with $u = x^2 \to 0^+$
+
+$$
+\begin{aligned}
+\lim_{x\to0^+}\sqrt{\frac{1-e^{-x^2}}{x^2}} &= \sqrt{\lim_{u\to0^+}\frac{1-e^{-u}}{u}} \\
+&= \sqrt{\lim_{u\to0^+}\frac{e^{-u}}{1}} = 1 .
+\end{aligned}
+$$
+
+For $x < 0$ we have $x = -\sqrt{x^2}$, so the limit from the left is $-1$. Hence the limit at $0$ does not exist.
+
+### The number $e$
+
+With $u = \frac1n \to 0^+$ we get
+
+$$
+n\ln\left(1+\frac1n\right) = \frac{\ln(1+u)}{u} \to 1 ,
+$$
+
+because the quotient of the derivatives is $\frac{1}{1+u} \to 1$. The exponential is continuous, so $\left(1+\frac1n\right)^n \to e^1 = e$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: choose a substitution
+:::
+
+```{ojs}
+//| echo: false
+// για κάθε όριο: οι αντικαταστάσεις και η κρίση (1 καλή, 0 δεν βοηθάει, 2 δουλεύει με περισσότερη δουλειά)
+cases2 = [{"name": "(∛(x + 8) − 2)/x, x → 0", "opts": [{"f": "u = ∛(x + 8)", "v": 1, "res": "(u − 2)/(u³ − 8) = 1/(u² + 2u + 4), &nbsp;u → 2", "why": "The limit is 1/12. The root is gone and u − 2 has cancelled."}, {"f": "u = x + 8", "v": 2, "res": "(∛u − 2)/(u − 8), &nbsp;u → 8", "why": "The limit is 1/12, but the root is still there. One more step is needed: this is the derivative of ∛u at 8."}, {"f": "u = 1/x", "v": 0, "res": "u(∛(1/u + 8) − 2), &nbsp;u → ±∞", "why": "The form is still indeterminate (∞·0) and the root has become more complicated."}]}, {"name": "√(1 − e^(−x²))/x, x → 0⁺", "opts": [{"f": "u = √x", "v": 0, "res": "√(1 − e^(−u⁴))/u², &nbsp;u → 0⁺", "why": "The exponent has grown and the form is still indeterminate."}, {"f": "u = x²", "v": 1, "res": "√[(1 − e⁻ᵘ)/u], &nbsp;u → 0⁺", "why": "For x > 0 we have x = √u, so everything goes under one root. The limit is √1 = 1."}, {"f": "u = e^(−x²)", "v": 2, "res": "√[(1 − u)/(−ln u)], &nbsp;u → 1⁻", "why": "The limit is 1, but we also need (1 − u)/(−ln u) → 1."}]}, {"name": "(1 + 1/(2n))ⁿ, n → +∞", "opts": [{"f": "u = 1/(2n)", "v": 2, "res": "(1 + u)^(1/(2u)), &nbsp;u → 0⁺", "why": "The limit is √e, but a logarithm and L’Hôpital’s rule are needed."}, {"f": "u = n²", "v": 0, "res": "(1 + 1/(2√u))^√u, &nbsp;u → +∞", "why": "Roots have appeared and nothing has simplified."}, {"f": "u = 2n", "v": 1, "res": "[(1 + 1/u)ᵘ]^(1/2), &nbsp;u → +∞", "why": "The limit is √e, because (1 + 1/u)ᵘ → e."}]}, {"name": "x·sin(1/x), x → +∞", "opts": [{"f": "u = 1/x", "v": 1, "res": "(sin u)/u, &nbsp;u → 0⁺", "why": "The limit is 1. Infinity became 0 and a familiar limit appeared."}, {"f": "u = x²", "v": 0, "res": "√u·sin(1/√u), &nbsp;u → +∞", "why": "Same form as before, with extra roots."}]}]
+viewof q2 = Inputs.select(d3.range(cases2.length), {label: "limit", format: i => cases2[i].name})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases2[q2], out = html`<div style="margin-top:10px"></div>`, row = html`<div style="display:flex;flex-wrap:wrap;gap:8px"></div>`;
+  const btns = c.opts.map(o => {
+    const b = html`<button type="button" class="ix-btn" style="padding:6px 12px;border:1px solid #4e79a7;border-radius:6px;background:#fff;color:#2f5d8a;cursor:pointer"></button>`;
+    b.innerHTML = o.f;
+    b.onclick = () => {
+      btns.forEach(z => { z.style.outline = ""; });
+      b.style.outline = "3px solid #1f6f6b";
+      out.innerHTML = `<div style="font-size:1.1em;margin-bottom:4px">${o.res}</div><div>${o.v === 0 ? '<b class="ix-no">✗</b>' : o.v === 1 ? '<b class="ix-ok">✓</b>' : '<b style="color:#c0702a">↻</b>'} ${o.why}</div>`;
+    };
+    row.append(b);
+    return b;
+  });
+  return html`<div><div style="margin:6px 0">Which substitution helps?</div>${row}${out}</div>`;
+}
+```
+:::
+
+## In R: when the numbers mislead us
+
+```{r}
+#| label: cancellation
+x <- c(1e-2, 1e-4, 1e-8, 1e-9)
+naive  <- sqrt(1 - exp(-x^2)) / x
+stable <- sqrt(-expm1(-x^2)) / x
+data.frame(x, naive = round(naive, 4), stable = round(stable, 4))
+```
+
+The limit is $1$, but the `naive` column ends up at $0$. For very small $x$ the value of $e^{-x^2}$ is rounded to $1$ and the difference is lost. The function `expm1(u)` computes $e^u - 1$ without this loss.
+
+## Summary
+
+- L’Hôpital’s rule needs the form $\frac00$ or $\frac{\pm\infty}{\pm\infty}$, and the limit of $\frac{f'}{g'}$ must exist.
+- If $\frac{f'}{g'}$ has no limit, the rule says nothing about $\frac fg$.
+- If differentiating does not simplify things, we rewrite the quotient.
+- When changing variable, we check that $f$ is continuous at $u_0$ or that $g(x) \ne u_0$.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "To which forms does L’Hôpital’s rule apply?", opts: ["Any quotient", "0/0 and ∞/∞", "Only 0/0"], ans: 1,
+     why: "The other indeterminate forms are first rewritten as a quotient."},
+    {q: "What is the limit of x³/(eˣ + x²) at +∞?", opts: ["+∞", "6", "0"], ans: 2,
+     why: "After three differentiations 6/eˣ → 0 is left."},
+    {q: "If f′/g′ has no limit, then f/g:", opts: ["has no limit", "may have a limit", "has limit 0"], ans: 1,
+     why: "Example: (x + sin x)/x → 1, while 1 + cos x has no limit at +∞."},
+    {q: "What is the limit of √(1 − e^(−x²))/x as x → 0⁻?", opts: ["−1", "1", "0"], ans: 0,
+     why: "The numerator is positive and the denominator negative."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Find $\displaystyle\lim_{x\to0}\frac{\sqrt[3]{x+8}-2}{x}$ in two ways: by a change of variable and by L’Hôpital’s rule.
+
+**3.** Find $\displaystyle\lim_{n\to+\infty}\left(1+\frac{1}{2n}\right)^n$.
+
+**4.** Find $\displaystyle\lim_{x\to0^+} x\ln x$ and then $\displaystyle\lim_{x\to0^+} x^x$.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. With $u = \sqrt[3]{x+8} \to 2$ we have $x = u^3 - 8$, so
+$$\frac{u-2}{u^3-8} = \frac{1}{u^2+2u+4} \to \frac{1}{12} .$$
+By L’Hôpital’s rule: $\frac13 (x+8)^{-2/3} \to \frac13\cdot\frac14 = \frac{1}{12}$.
+3. With $u = 2n \to +\infty$ it becomes $\left[\left(1+\frac1u\right)^u\right]^{1/2} \to \sqrt e$.
+4. Write $x\ln x = \frac{\ln x}{1/x}$, of the form $\frac{-\infty}{+\infty}$. The quotient of the derivatives is $\frac{1/x}{-1/x^2} = -x \to 0$. So $x^x = e^{x\ln x} \to e^0 = 1$.
+:::
+
+---
+
+**Next post:** *Improper integrals over infinite intervals.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
