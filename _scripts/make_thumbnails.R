@@ -288,6 +288,16 @@ thumbs[["lhopital-change-of-variable"]] <- function() {
   points(c(0, 0), c(1, -1), pch = 21, bg = "white", col = c(col["blue"], col["red"]), cex = 5, lwd = 9)
 }
 
+thumbs[["improper-integrals-infinite"]] <- function() {
+  # το χωρίο κάτω από την 1/x^2 συνεχίζεται ως το άπειρο, με εμβαδόν 1
+  plot.new(); plot.window(c(0.6, 6.4), c(-0.12, 1.1))
+  x <- seq(1, 6, length.out = 400)
+  polygon(c(1, x, 6), c(0, 1 / x^2, 0), col = a(col["blue"], 0.45), border = NA)
+  arrows(0.6, 0, 6.4, 0, col = "grey50", lwd = 6, length = 0.3)
+  lines(x, 1 / x^2, col = ink, lwd = 13); segments(1, 0, 1, 1, col = ink, lwd = 7)
+  text(4.2, 0.62, expression(integral(frac(dx, x^2), 1, infinity) == 1), cex = 4, col = ink)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
