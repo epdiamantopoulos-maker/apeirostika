@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:270px">Σε πόσα κομμάτια<br>κόβεται ο κύκλος;</div>
+  <svg id="g" width="1080" height="560" style="position:absolute;left:0;top:490px"></svg>
+  <div class="mid" id="n1" style="top:1070px;white-space:nowrap"></div>
+  <div class="big" id="n2" style="top:1170px;white-space:nowrap"></div>
+</div>
+<div class="scene" id="s2">
+  <div class="big" style="top:280px">31, όχι 32!</div>
+  <div class="mid" id="a1" style="top:440px">Πέντε σωστές περιπτώσεις δεν είναι απόδειξη.</div>
+  <div class="mid" id="a2" style="top:640px">Χρειάζεται <span class="blue"><b>επαγωγή</b></span>:</div>
+  <div class="mid" id="a3" style="top:750px">1. Ισχύει για το πρώτο <span class="m">n</span>.</div>
+  <div class="mid" id="a4" style="top:850px">2. Αν ισχύει για το <span class="m">n</span>, ισχύει και για το <span class="m">n</span> + 1.</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Pascal, διώνυμο και επαγωγή:");
+const ang = [0.13, 2.31, 4.28, 1.22, 3.37, 5.31], pt = ang.map(a => [500 + 255 * Math.cos(a), 280 + 255 * Math.sin(a)]), reg = [0, 1, 2, 4, 8, 16, 31], when = [1.4, 3, 4.8, 6.6, 8.6, 11.4];
+const scenes = [["s1", 0, 16.4], ["s2", 16.4, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  const n = when.filter(w => t >= w).length;
+  let h = `<circle cx="500" cy="280" r="255" fill="#dcebf3" stroke="#17302e" stroke-width="7"/>`;
+  for (let j = 1; j < n; j++) { const e = ease((t - when[j]) / 0.9); for (let i = 0; i < j; i++) { const [a, b] = [pt[j], pt[i]]; h += `<line x1="${a[0]}" y1="${a[1]}" x2="${a[0] + (b[0] - a[0]) * e}" y2="${a[1] + (b[1] - a[1]) * e}" stroke="#4e79a7" stroke-width="5"/>`; } }
+  for (let j = 0; j < n; j++) h += `<circle cx="${pt[j][0]}" cy="${pt[j][1]}" r="17" fill="#f28e2b"/>`;
+  $("g").innerHTML = h;
+  $("n1").innerHTML = n ? `${n} ${n === 1 ? "σημείο" : "σημεία"}` : "";
+  const done = n === 6 && t > 14;
+  $("n2").innerHTML = reg.slice(1, n + (n === 6 && !done ? 0 : 1)).join(", ") + (n === 6 ? (done ? "" : ", ;") : "");
+  if (done) $("n2").innerHTML = `1, 2, 4, 8, 16, <span class="red">31</span>`;
+  [["a1", 17.6], ["a2", 19.8], ["a3", 20.8], ["a4", 22]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>
