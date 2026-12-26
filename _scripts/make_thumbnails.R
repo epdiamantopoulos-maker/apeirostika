@@ -247,6 +247,16 @@ thumbs[["reduction-formulas"]] <- function() {
   lines(x, sin(x)^6, col = ink, lwd = 13)
 }
 
+thumbs[["binomial-theorem-induction"]] <- function() {
+  # τρίγωνο του Pascal με χρωματισμένους τους περιττούς
+  plot.new(); plot.window(c(-4.1, 4.1), c(-7.5, 0.55), asp = 1)
+  for (n in 0:7) for (k in 0:n) {
+    v <- choose(n, k); x <- k - n / 2; odd <- v %% 2 == 1
+    symbols(x, -n * 0.98, circles = 0.45, inches = FALSE, add = TRUE, bg = if (odd) col["blue"] else "#e9edef", fg = NA)
+    text(x, -n * 0.98, v, cex = 2, font = 2, col = if (odd) "white" else ink)
+  }
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
