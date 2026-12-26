@@ -225,6 +225,17 @@ thumbs[["second-fundamental-theorem"]] <- function() {
   segments(4.55, g(k), 4.55, g(k + 0.8), col = col[c("blue", "orange", "blue", "orange", "blue")], lwd = 34, lend = 1)
 }
 
+thumbs[["definite-integral-techniques"]] <- function() {
+  # περιττή συνάρτηση: τα δύο μέρη αναιρούνται
+  g <- function(x) (x * cos(x))^3
+  plot.new(); plot.window(c(-1.35, 1.35), c(-0.2, 0.2))
+  x <- seq(0, 1.2, length.out = 200)
+  polygon(c(x, 1.2, 0), c(g(x), 0, 0), col = a(col["blue"], 0.55), border = NA)
+  polygon(-c(x, 1.2, 0), -c(g(x), 0, 0), col = a(col["orange"], 0.6), border = NA)
+  abline(h = 0, v = 0, col = "grey50", lwd = 4)
+  z <- seq(-1.32, 1.32, length.out = 500); lines(z, g(z), col = ink, lwd = 13)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
