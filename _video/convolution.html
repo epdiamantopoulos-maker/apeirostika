@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:290px;font-size:84px">Δύο ορθογώνια<br>κάνουν τρίγωνο</div>
+  <div class="mid" id="p1" style="top:510px">Το κόκκινο γλιστράει<br>πάνω στο μπλε.</div>
+  <svg id="g" width="1080" height="620" style="position:absolute;left:0;top:650px"></svg>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" style="top:280px">Σε κάθε θέση μετράμε<br>το <b>κοινό εμβαδόν</b>.</div>
+  <div class="big" id="q1" style="top:470px;font-size:100px"><span class="hl">Συνέλιξη</span></div>
+  <div class="mid" id="q2" style="top:660px">Αναποδογυρίζουμε,<br>μετατοπίζουμε,<br>πολλαπλασιάζουμε,<br>ολοκληρώνουμε.</div>
+  <div class="mid" id="q3" style="top:980px">Πολλά ορθογώνια δίνουν<br>την <span class="blue"><b>κανονική καμπύλη</b></span>.</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Η συνέλιξη, βήμα βήμα:");
+const X = v => 500 + 140 * v, scenes = [["s1", 0, 14], ["s2", 14, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  $("p1").style.opacity = fadeIn(t, 1.8);
+  const x = -2.95 + 5.9 * ease((t - 3) / 9.4), y0 = 230, h = 170, lo = Math.max(-1, x - 1), hi = Math.min(1, x + 1), Y = v => 600 - 125 * v;
+  let s = `<rect x="${X(-1)}" y="${y0 - h}" width="280" height="${h}" fill="#4e79a7" opacity="0.35"/><rect x="${X(x - 1)}" y="${y0 - h}" width="280" height="${h}" fill="none" stroke="#e15759" stroke-width="9"/>`;
+  if (hi > lo) s += `<rect x="${X(lo)}" y="${y0 - h}" width="${X(hi) - X(lo)}" height="${h}" fill="#59a14f" opacity="0.75"/>`;
+  const p = []; for (let u = -2.95; u <= x + 1e-9; u += 0.05) p.push(X(u).toFixed(1) + "," + Y(Math.max(0, 2 - Math.abs(u))).toFixed(1));
+  p.push(X(x).toFixed(1) + "," + Y(Math.max(0, 2 - Math.abs(x))).toFixed(1));
+  s += `<line x1="80" x2="920" y1="${y0}" y2="${y0}" stroke="#7f9694" stroke-width="4"/><line x1="80" x2="920" y1="600" y2="600" stroke="#7f9694" stroke-width="4"/><path d="M${p.join("L")}" fill="none" stroke="#3f7f37" stroke-width="10"/><circle cx="${X(x)}" cy="${Y(Math.max(0, 2 - Math.abs(x)))}" r="18" fill="#3f7f37"/>`;
+  $("g").innerHTML = s;
+  [["q1", 16], ["q2", 18], ["q3", 22]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>

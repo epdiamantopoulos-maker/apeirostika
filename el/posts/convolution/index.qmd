@@ -1,0 +1,254 @@
+---
+title: "Συνέλιξη"
+description: "Αναποδογυρίζουμε τη μία συνάρτηση, τη σύρουμε πάνω στην άλλη και ολοκληρώνουμε το γινόμενο. Έτσι δύο ορθογώνιοι παλμοί δίνουν ένα τρίγωνο."
+date: 2027-04-21
+image: thumbnail.png
+categories: [Γενικευμένο ολοκλήρωμα, R, Διαδραστικό]
+keywords: [συνέλιξη, συνέλιξη συναρτήσεων, ορθογώνιος παλμός, γενικευμένο ολοκλήρωμα, αλλαγή μεταβλητής, άθροισμα τυχαίων μεταβλητών]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Η συνέλιξη συνδυάζει δύο συναρτήσεις και δίνει μια τρίτη. Τη συναντάμε στην επεξεργασία σήματος και εικόνας, στις διαφορικές εξισώσεις και στις πιθανότητες. Ο τύπος της μοιάζει περίεργος, αλλά η εικόνα πίσω του είναι απλή: μια συνάρτηση γλιστράει πάνω στην άλλη.
+
+## Ο ορισμός
+
+Η **συνέλιξη** δύο συναρτήσεων $f$, $g$ ορισμένων στο $\mathbb{R}$ είναι η συνάρτηση
+
+$$
+(f * g)(x) = \int_{-\infty}^{+\infty} f(x-t)\,g(t)\,dt ,
+$$
+
+για κάθε $x$ όπου το [γενικευμένο ολοκλήρωμα](../improper-integrals-infinite/index.qmd) συγκλίνει. Δεν υπάρχει πάντα: για $f = g = 1$ το ολοκλήρωμα αποκλίνει.
+
+Για κάθε $x$ κάνουμε τέσσερα βήματα:
+
+1. αναποδογυρίζουμε την $f$: από $f(t)$ σε $f(-t)$,
+2. τη μετατοπίζουμε κατά $x$: $f(x-t)$,
+3. την πολλαπλασιάζουμε με την $g(t)$,
+4. ολοκληρώνουμε ως προς $t$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: σύρετε το x
+:::
+
+```{ojs}
+//| echo: false
+// κάθε ζευγάρι: f, g και η συνέλιξη F σε κλειστή μορφή
+pairs = {
+  const P = t => Math.abs(t) < 1 ? 1 : 0, T = t => Math.max(0, 2 - Math.abs(t)), E = t => t >= 0 ? Math.exp(-t) : 0;
+  const S = u => u < -2 ? 0 : u < 0 ? (u + 2) ** 2 / 2 : u < 2 ? 4 - (2 - u) ** 2 / 2 : 4; // αρχική της τριγωνικής
+  return [
+    {name: "παλμός * παλμός", f: P, g: P, F: T},
+    {name: "παλμός * τρίγωνο", f: P, g: T, F: x => S(x + 1) - S(x - 1)},
+    {name: "παλμός * e⁻ᵗ", f: P, g: E, F: x => x <= -1 ? 0 : Math.exp(-Math.max(0, x - 1)) - Math.exp(-(x + 1))},
+    {name: "e⁻ᵗ * e⁻ᵗ", f: E, g: E, F: x => x <= 0 ? 0 : x * Math.exp(-x)}
+  ];
+}
+viewof c1 = Inputs.select(d3.range(pairs.length), {label: "f * g", format: i => pairs[i].name})
+viewof x1 = Inputs.range([-4, 5], {step: 0.1, value: 0.8, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = pairs[c1], x = Math.round(x1 * 10) / 10, W = 440, H = 160, X = d3.scaleLinear([-4, 5], [4, W - 4]), ts = d3.range(-800, 1001).map(i => i / 200 + 0.0011);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${2 * H + 30}`).style("width", "100%").style("max-width", W + "px");
+  const top = c1 === 1 ? 2.2 : 1.15, Y = d3.scaleLinear([0, top], [H - 4, 18]), line = f => d3.line().x(t => X(t)).y(t => Y(f(t)))(ts), h = t => c.f(x - t);
+  g.append("path").attr("d", d3.area().x(t => X(t)).y0(Y(0)).y1(t => Y(h(t) * c.g(t)))(ts)).attr("fill", "#b9d7a8");
+  g.append("path").attr("d", line(c.g)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.4);
+  g.append("path").attr("d", line(h)).attr("fill", "none").attr("stroke", "#e15759").attr("stroke-width", 2.4).attr("stroke-dasharray", "7 4");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#999");
+  const m = d3.max(ts, c.F), V = d3.scaleLinear([0, 1.1 * m], [2 * H + 24, H + 44]);
+  g.append("path").attr("d", d3.line().x(t => X(t)).y(t => V(c.F(t)))(ts)).attr("fill", "none").attr("stroke", "#59a14f").attr("stroke-width", 2.6);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", V(0)).attr("y2", V(0)).attr("stroke", "#999");
+  g.append("circle").attr("cx", X(x)).attr("cy", V(c.F(x))).attr("r", 6).attr("fill", "#59a14f");
+  [[H + 38, "#4a8a41", "(f * g)(x)"], [14, "#c0393b", "f(x − t)"], [30, "#4e79a7", "g(t)"]].forEach(([y, col, s]) => g.append("text").attr("x", W - 6).attr("y", y).attr("text-anchor", "end").attr("font-size", 13).attr("fill", col).text(s));
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = `<span>Πράσινο εμβαδόν = (f * g)(${num(x, 1)}) = <b>${num(c.F(x), 4)}</b></span>`;
+  return html`<div>${g.node()}${n}<div class="ix-note">Πάνω: η g και η f αναποδογυρισμένη και μετατοπισμένη κατά x. Πράσινο: το γινόμενό τους. Κάτω: η συνέλιξη. Παλμός είναι η συνάρτηση με τιμή 1 στο (−1, 1) και 0 αλλού.</div></div>`;
+}
+```
+:::
+
+## Παλμός με παλμό
+
+Έστω $g(t) = 1$ για $|t| < 1$ και $g(t) = 0$ αλλού. Θα βρούμε την $g * g$.
+
+Το γινόμενο $g(x-t)\,g(t)$ είναι $1$ όταν το $t$ ανήκει ταυτόχρονα στα διαστήματα $(-1, 1)$ και $(x-1, x+1)$, και $0$ αλλού. Άρα το ολοκλήρωμα είναι το μήκος της τομής τους.
+
+- Για $0 \le x < 2$ η τομή είναι $(x-1, 1)$, με μήκος $2 - x$.
+- Για $-2 < x < 0$ η τομή είναι $(-1, x+1)$, με μήκος $2 + x$.
+- Για $|x| \ge 2$ τα διαστήματα δεν τέμνονται.
+
+Επομένως
+
+$$
+(g * g)(x) =
+\begin{cases}
+2 - |x|, & |x| < 2 \\
+0, & |x| \ge 2 .
+\end{cases}
+$$
+
+Δύο ασυνεχείς συναρτήσεις έδωσαν μια συνεχή. Η συνέλιξη συχνά εξομαλύνει, γιατί κάθε τιμή της μαζεύει πληροφορία από ένα ολόκληρο διάστημα.
+
+## Συναρτήσεις στο $[0, +\infty)$
+
+Αν οι $f$, $g$ είναι μηδέν για αρνητικές τιμές, το γινόμενο $f(x-t)\,g(t)$ μηδενίζεται όταν $t < 0$ ή $t > x$. Τότε για $x \ge 0$
+
+$$
+(f * g)(x) = \int_0^x f(x-t)\,g(t)\,dt ,
+$$
+
+και δεν υπάρχει πια άπειρο άκρο. Για παράδειγμα, αν $f(t) = g(t) = e^{-t}$ για $t \ge 0$,
+
+$$
+(f * g)(x) = \int_0^x e^{-(x-t)}e^{-t}\,dt = \int_0^x e^{-x}\,dt = x e^{-x} .
+$$
+
+## Ιδιότητες
+
+Όταν οι $f$, $g$, $h$ και οι $|f|$, $|g|$, $|h|$ έχουν ολοκληρώματα που συγκλίνουν στο $\mathbb{R}$ και είναι φραγμένες, ισχύουν:
+
+- $f * g = g * f$,
+- $f * (g * h) = (f * g) * h$,
+- $f * (g + h) = f * g + f * h$.
+
+Για την πρώτη θέτουμε $u = x - t$, οπότε $t = x - u$ και $dt = -du$:
+
+$$
+\int_{-\infty}^{+\infty} f(x-t)\,g(t)\,dt = \int_{-\infty}^{+\infty} f(u)\,g(x-u)\,du .
+$$
+
+Το μείον χάθηκε επειδή αντιστράφηκαν τα άκρα.
+
+## Από τον παλμό στην καμπάνα
+
+Αν δύο ανεξάρτητες τυχαίες μεταβλητές έχουν πυκνότητες $f$ και $g$, το άθροισμά τους έχει πυκνότητα $f * g$. Ο παλμός ύψους $\frac12$ στο $(-1, 1)$ είναι η πυκνότητα της ομοιόμορφης κατανομής. Τι βγαίνει αν προσθέσουμε $n$ τέτοιες μεταβλητές;
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: n παλμοί στη σειρά
+:::
+
+```{ojs}
+//| echo: false
+viewof n2 = Inputs.range([1, 8], {step: 1, value: 2, label: "αντίγραφα n"})
+```
+
+```{ojs}
+//| echo: false
+{
+  // διαδοχικές συνελίξεις με τον παλμό ύψους 1/2 στο (−1, 1): ο μέσος όρος σε παράθυρο πλάτους 2
+  const n = n2, h = 0.01, M = 900, box = 100; let a = Array.from({length: 2 * M + 1}, (_, i) => Math.abs(i - M) < box ? 0.5 : Math.abs(i - M) === box ? 0.25 : 0);
+  for (let k = 1; k < n; k++) { const c = [0]; for (let i = 1; i < a.length; i++) c[i] = c[i - 1] + h * (a[i] + a[i - 1]) / 2; const L = c.length - 1; a = a.map((_, i) => 0.5 * (c[Math.min(L, i + box)] - c[Math.max(0, i - box)])); }
+  const s2 = n / 3, q = x => Math.exp(-x * x / (2 * s2)) / Math.sqrt(2 * Math.PI * s2), xs = d3.range(0, 2 * M + 1).map(i => (i - M) * h).filter(x => Math.abs(x) <= 5);
+  const W = 440, H = 200, X = d3.scaleLinear([-5, 5], [4, W - 4]), Y = d3.scaleLinear([0, 0.74], [H - 4, 6]), f = x => a[Math.round(x / h) + M];
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px"), line = f => d3.line().x(x => X(x)).y(x => Y(f(x)))(xs);
+  g.append("path").attr("d", line(q)).attr("fill", "none").attr("stroke", "#f28e2b").attr("stroke-width", 2.2).attr("stroke-dasharray", "6 4");
+  g.append("path").attr("d", line(f)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.8);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#999");
+  const d = d3.max(xs.filter(x => n > 1 || Math.abs(Math.abs(x) - 1) > h / 2), x => Math.abs(f(x) - q(x)));
+  const r = html`<div class="ix-row"></div>`; r.innerHTML = `<span>μεγαλύτερη απόσταση από την κανονική καμπύλη: <b>${num(d, 4)}</b></span>`;
+  return html`<div>${g.node()}${r}<div class="ix-note">Μπλε: η συνέλιξη n παλμών ύψους 1/2. Πορτοκαλί διακεκομμένη: η κανονική πυκνότητα με μέσο 0 και διασπορά n/3.</div></div>`;
+}
+```
+:::
+
+Με δύο αντίγραφα έχουμε τρίγωνο. Με τέσσερα ή πέντε η καμπύλη μοιάζει πολύ με την κανονική. Την εξήγηση τη δίνει το [Κεντρικό Οριακό Θεώρημα](https://stochastika.com/el/posts/central-limit-theorem/).
+
+## Στην R
+
+```{r}
+#| label: convolution
+conv <- function(f, g, x, lower, upper)
+  sapply(x, function(s)
+    integrate(function(t) f(s - t) * g(t), lower, upper, subdivisions = 1000)$value)
+
+pulse <- function(t) as.numeric(abs(t) < 1)
+x <- c(-2, -1, -0.5, 0, 0.5, 1, 2)
+data.frame(x, numeric = round(conv(pulse, pulse, x, -1, 1), 4), exact = 2 - abs(x))
+```
+
+Ο αριθμητικός υπολογισμός συμφωνεί με τον τύπο $2 - |x|$. Στην `conv` δίνουμε ως άκρα το διάστημα όπου η $g$ δεν είναι μηδέν.
+
+## Σύνοψη
+
+- $(f * g)(x) = \int_{-\infty}^{+\infty} f(x-t)\,g(t)\,dt$, όπου το ολοκλήρωμα συγκλίνει.
+- Αναποδογυρίζουμε, μετατοπίζουμε, πολλαπλασιάζουμε, ολοκληρώνουμε.
+- Για συναρτήσεις στο $[0, +\infty)$ ολοκληρώνουμε μόνο από $0$ έως $x$.
+- Παλμός με παλμό δίνει τρίγωνο, και πολλοί παλμοί πλησιάζουν την κανονική καμπύλη.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Στον τύπο (f * g)(x) = ∫ f(x − t) g(t) dt, ποια είναι η μεταβλητή ολοκλήρωσης;", opts: ["Το t", "Το x", "Το x − t"], ans: 0,
+     why: "Το x μένει σταθερό σε κάθε υπολογισμό. Το αποτέλεσμα είναι συνάρτηση του x."},
+    {q: "Πόσο είναι η συνέλιξη του παλμού με τον εαυτό του στο x = 0;", opts: ["0", "1", "2"], ans: 2,
+     why: "Για x = 0 οι δύο παλμοί συμπίπτουν στο (−1, 1), που έχει μήκος 2."},
+    {q: "Ποια σχέση ισχύει όταν η συνέλιξη υπάρχει;", opts: ["f * g = f · g", "f * g = g * f", "f * g = f + g"], ans: 1,
+     why: "Με την αλλαγή μεταβλητής u = x − t οι δύο συναρτήσεις ανταλλάσσουν ρόλους."},
+    {q: "Αν f = g = 1 σε όλο το R, η συνέλιξη f * g:", opts: ["είναι 1", "είναι x", "δεν υπάρχει"], ans: 2,
+     why: "Το ολοκλήρωμα της σταθερής 1 από −∞ έως +∞ αποκλίνει."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Για $f(t) = e^{-t}$ και $g(t) = e^{-2t}$ στο $[0, +\infty)$, υπολογίστε την $(f * g)(x)$.
+
+**3.** Για $f(t) = 1$ και $g(t) = \sin t$ στο $[0, +\infty)$, υπολογίστε την $(f * g)(x)$. Τι κάνει η συνέλιξη με τη σταθερή $1$;
+
+**4.** Για $f(t) = t$ και $g(t) = e^{-t}$ στο $[0, +\infty)$, δείξτε ότι $(f * g)(x) = x - 1 + e^{-x}$.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Είναι $\int_0^x e^{-(x-t)}e^{-2t}\,dt = e^{-x}\int_0^x e^{-t}\,dt = e^{-x}\left(1 - e^{-x}\right) = e^{-x} - e^{-2x}$.
+3. Είναι $\int_0^x \sin t\,dt = 1 - \cos x$. Η συνέλιξη με τη $1$ δίνει το ολοκλήρωμα της $g$ από $0$ έως $x$.
+4. Χωρίζουμε το ολοκλήρωμα:
+$$
+\begin{aligned}
+\int_0^x (x-t)e^{-t}\,dt &= x\left(1 - e^{-x}\right) - \int_0^x te^{-t}\,dt \\
+&= x - xe^{-x} - \left(1 - (x+1)e^{-x}\right) \\
+&= x - 1 + e^{-x} .
+\end{aligned}
+$$
+:::
+
+---
+
+**Επόμενο άρθρο:** *Εμβαδά επίπεδων χωρίων.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
