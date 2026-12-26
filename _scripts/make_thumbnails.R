@@ -332,6 +332,15 @@ thumbs[["gamma-function"]] <- function() {
   text(1.1, 5.2, expression(Gamma(n + 1) == n * "!"), cex = 4.6, col = ink)
 }
 
+thumbs[["convolution"]] <- function() {
+  # δύο παλμοί που επικαλύπτονται και το τρίγωνο της συνέλιξης
+  plot.new(); plot.window(c(-2.3, 2.3), c(-0.1, 2.3))
+  rect(-1, 0, 1, 1, col = a(col["blue"], 0.4), border = col["blue"], lwd = 9)
+  rect(-0.2, 0, 1.8, 1, col = a(col["red"], 0.3), border = col["red"], lwd = 9)
+  lines(c(-2.3, -2, 0, 2, 2.3), c(0, 0, 2, 0, 0), col = col["green"], lwd = 15)
+  abline(h = 0, col = "grey50", lwd = 4)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

@@ -1,0 +1,254 @@
+---
+title: "Convolution"
+description: "Flip one function, slide it over the other and integrate the product. This is how two rectangular pulses produce a triangle."
+date: 2027-04-21
+image: thumbnail.png
+categories: [Improper integral, R, Interactive]
+keywords: [convolution, convolution of functions, rectangular pulse, improper integral, change of variable, sum of random variables]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Convolution combines two functions and produces a third. It appears in signal and image processing, in differential equations and in probability. Its formula looks odd, but the picture behind it is simple: one function slides over the other.
+
+## The definition
+
+The **convolution** of two functions $f$, $g$ defined on $\mathbb{R}$ is the function
+
+$$
+(f * g)(x) = \int_{-\infty}^{+\infty} f(x-t)\,g(t)\,dt ,
+$$
+
+for every $x$ where the [improper integral](../improper-integrals-infinite/index.qmd) converges. It does not always exist: for $f = g = 1$ the integral diverges.
+
+For each $x$ there are four steps:
+
+1. flip $f$: from $f(t)$ to $f(-t)$,
+2. shift it by $x$: $f(x-t)$,
+3. multiply it by $g(t)$,
+4. integrate with respect to $t$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: drag x
+:::
+
+```{ojs}
+//| echo: false
+// κάθε ζευγάρι: f, g και η συνέλιξη F σε κλειστή μορφή
+pairs = {
+  const P = t => Math.abs(t) < 1 ? 1 : 0, T = t => Math.max(0, 2 - Math.abs(t)), E = t => t >= 0 ? Math.exp(-t) : 0;
+  const S = u => u < -2 ? 0 : u < 0 ? (u + 2) ** 2 / 2 : u < 2 ? 4 - (2 - u) ** 2 / 2 : 4; // αρχική της τριγωνικής
+  return [
+    {name: "pulse * pulse", f: P, g: P, F: T},
+    {name: "pulse * triangle", f: P, g: T, F: x => S(x + 1) - S(x - 1)},
+    {name: "pulse * e⁻ᵗ", f: P, g: E, F: x => x <= -1 ? 0 : Math.exp(-Math.max(0, x - 1)) - Math.exp(-(x + 1))},
+    {name: "e⁻ᵗ * e⁻ᵗ", f: E, g: E, F: x => x <= 0 ? 0 : x * Math.exp(-x)}
+  ];
+}
+viewof c1 = Inputs.select(d3.range(pairs.length), {label: "f * g", format: i => pairs[i].name})
+viewof x1 = Inputs.range([-4, 5], {step: 0.1, value: 0.8, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = pairs[c1], x = Math.round(x1 * 10) / 10, W = 440, H = 160, X = d3.scaleLinear([-4, 5], [4, W - 4]), ts = d3.range(-800, 1001).map(i => i / 200 + 0.0011);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${2 * H + 30}`).style("width", "100%").style("max-width", W + "px");
+  const top = c1 === 1 ? 2.2 : 1.15, Y = d3.scaleLinear([0, top], [H - 4, 18]), line = f => d3.line().x(t => X(t)).y(t => Y(f(t)))(ts), h = t => c.f(x - t);
+  g.append("path").attr("d", d3.area().x(t => X(t)).y0(Y(0)).y1(t => Y(h(t) * c.g(t)))(ts)).attr("fill", "#b9d7a8");
+  g.append("path").attr("d", line(c.g)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.4);
+  g.append("path").attr("d", line(h)).attr("fill", "none").attr("stroke", "#e15759").attr("stroke-width", 2.4).attr("stroke-dasharray", "7 4");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#999");
+  const m = d3.max(ts, c.F), V = d3.scaleLinear([0, 1.1 * m], [2 * H + 24, H + 44]);
+  g.append("path").attr("d", d3.line().x(t => X(t)).y(t => V(c.F(t)))(ts)).attr("fill", "none").attr("stroke", "#59a14f").attr("stroke-width", 2.6);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", V(0)).attr("y2", V(0)).attr("stroke", "#999");
+  g.append("circle").attr("cx", X(x)).attr("cy", V(c.F(x))).attr("r", 6).attr("fill", "#59a14f");
+  [[H + 38, "#4a8a41", "(f * g)(x)"], [14, "#c0393b", "f(x − t)"], [30, "#4e79a7", "g(t)"]].forEach(([y, col, s]) => g.append("text").attr("x", W - 6).attr("y", y).attr("text-anchor", "end").attr("font-size", 13).attr("fill", col).text(s));
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = `<span>Green area = (f * g)(${num(x, 1)}) = <b>${num(c.F(x), 4)}</b></span>`;
+  return html`<div>${g.node()}${n}<div class="ix-note">Top: g, and f flipped and shifted by x. Green: their product. Bottom: the convolution. The pulse is the function with value 1 on (−1, 1) and 0 elsewhere.</div></div>`;
+}
+```
+:::
+
+## Pulse with pulse
+
+Let $g(t) = 1$ for $|t| < 1$ and $g(t) = 0$ elsewhere. We will find $g * g$.
+
+The product $g(x-t)\,g(t)$ is $1$ when $t$ belongs to both intervals $(-1, 1)$ and $(x-1, x+1)$, and $0$ elsewhere. So the integral is the length of their intersection.
+
+- For $0 \le x < 2$ the intersection is $(x-1, 1)$, of length $2 - x$.
+- For $-2 < x < 0$ the intersection is $(-1, x+1)$, of length $2 + x$.
+- For $|x| \ge 2$ the intervals do not meet.
+
+Therefore
+
+$$
+(g * g)(x) =
+\begin{cases}
+2 - |x|, & |x| < 2 \\
+0, & |x| \ge 2 .
+\end{cases}
+$$
+
+Two discontinuous functions gave a continuous one. Convolution often smooths, because each of its values gathers information from a whole interval.
+
+## Functions on $[0, +\infty)$
+
+If $f$, $g$ are zero for negative values, the product $f(x-t)\,g(t)$ vanishes when $t < 0$ or $t > x$. Then for $x \ge 0$
+
+$$
+(f * g)(x) = \int_0^x f(x-t)\,g(t)\,dt ,
+$$
+
+and there is no longer an infinite endpoint. For example, if $f(t) = g(t) = e^{-t}$ for $t \ge 0$,
+
+$$
+(f * g)(x) = \int_0^x e^{-(x-t)}e^{-t}\,dt = \int_0^x e^{-x}\,dt = x e^{-x} .
+$$
+
+## Properties
+
+When $f$, $g$, $h$ and $|f|$, $|g|$, $|h|$ have convergent integrals on $\mathbb{R}$ and the functions are bounded, we have:
+
+- $f * g = g * f$,
+- $f * (g * h) = (f * g) * h$,
+- $f * (g + h) = f * g + f * h$.
+
+For the first one we set $u = x - t$, so $t = x - u$ and $dt = -du$:
+
+$$
+\int_{-\infty}^{+\infty} f(x-t)\,g(t)\,dt = \int_{-\infty}^{+\infty} f(u)\,g(x-u)\,du .
+$$
+
+The minus sign disappeared because the endpoints were swapped.
+
+## From the pulse to the bell
+
+If two independent random variables have densities $f$ and $g$, their sum has density $f * g$. The pulse of height $\frac12$ on $(-1, 1)$ is the density of the uniform distribution. What do we get if we add $n$ such variables?
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: n pulses in a row
+:::
+
+```{ojs}
+//| echo: false
+viewof n2 = Inputs.range([1, 8], {step: 1, value: 2, label: "copies n"})
+```
+
+```{ojs}
+//| echo: false
+{
+  // διαδοχικές συνελίξεις με τον παλμό ύψους 1/2 στο (−1, 1): ο μέσος όρος σε παράθυρο πλάτους 2
+  const n = n2, h = 0.01, M = 900, box = 100; let a = Array.from({length: 2 * M + 1}, (_, i) => Math.abs(i - M) < box ? 0.5 : Math.abs(i - M) === box ? 0.25 : 0);
+  for (let k = 1; k < n; k++) { const c = [0]; for (let i = 1; i < a.length; i++) c[i] = c[i - 1] + h * (a[i] + a[i - 1]) / 2; const L = c.length - 1; a = a.map((_, i) => 0.5 * (c[Math.min(L, i + box)] - c[Math.max(0, i - box)])); }
+  const s2 = n / 3, q = x => Math.exp(-x * x / (2 * s2)) / Math.sqrt(2 * Math.PI * s2), xs = d3.range(0, 2 * M + 1).map(i => (i - M) * h).filter(x => Math.abs(x) <= 5);
+  const W = 440, H = 200, X = d3.scaleLinear([-5, 5], [4, W - 4]), Y = d3.scaleLinear([0, 0.74], [H - 4, 6]), f = x => a[Math.round(x / h) + M];
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px"), line = f => d3.line().x(x => X(x)).y(x => Y(f(x)))(xs);
+  g.append("path").attr("d", line(q)).attr("fill", "none").attr("stroke", "#f28e2b").attr("stroke-width", 2.2).attr("stroke-dasharray", "6 4");
+  g.append("path").attr("d", line(f)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.8);
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#999");
+  const d = d3.max(xs.filter(x => n > 1 || Math.abs(Math.abs(x) - 1) > h / 2), x => Math.abs(f(x) - q(x)));
+  const r = html`<div class="ix-row"></div>`; r.innerHTML = `<span>largest distance from the normal curve: <b>${num(d, 4)}</b></span>`;
+  return html`<div>${g.node()}${r}<div class="ix-note">Blue: the convolution of n pulses of height 1/2. Orange dashed: the normal density with mean 0 and variance n/3.</div></div>`;
+}
+```
+:::
+
+Two copies give a triangle. With four or five the curve looks very much like the normal one. The explanation is given by the [Central Limit Theorem](https://stochastika.com/en/posts/central-limit-theorem/).
+
+## In R
+
+```{r}
+#| label: convolution
+conv <- function(f, g, x, lower, upper)
+  sapply(x, function(s)
+    integrate(function(t) f(s - t) * g(t), lower, upper, subdivisions = 1000)$value)
+
+pulse <- function(t) as.numeric(abs(t) < 1)
+x <- c(-2, -1, -0.5, 0, 0.5, 1, 2)
+data.frame(x, numeric = round(conv(pulse, pulse, x, -1, 1), 4), exact = 2 - abs(x))
+```
+
+The numerical computation agrees with the formula $2 - |x|$. In `conv` the endpoints we pass are those of the interval where $g$ is not zero.
+
+## Summary
+
+- $(f * g)(x) = \int_{-\infty}^{+\infty} f(x-t)\,g(t)\,dt$, wherever the integral converges.
+- Flip, shift, multiply, integrate.
+- For functions on $[0, +\infty)$ we integrate only from $0$ to $x$.
+- Pulse with pulse gives a triangle, and many pulses approach the normal curve.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "In (f * g)(x) = ∫ f(x − t) g(t) dt, what is the variable of integration?", opts: ["t", "x", "x − t"], ans: 0,
+     why: "x stays fixed in each computation. The result is a function of x."},
+    {q: "What is the convolution of the pulse with itself at x = 0?", opts: ["0", "1", "2"], ans: 2,
+     why: "For x = 0 the two pulses coincide on (−1, 1), which has length 2."},
+    {q: "Which relation holds when the convolution exists?", opts: ["f * g = f · g", "f * g = g * f", "f * g = f + g"], ans: 1,
+     why: "With the change of variable u = x − t the two functions swap roles."},
+    {q: "If f = g = 1 on the whole of R, the convolution f * g:", opts: ["is 1", "is x", "does not exist"], ans: 2,
+     why: "The integral of the constant 1 from −∞ to +∞ diverges."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** For $f(t) = e^{-t}$ and $g(t) = e^{-2t}$ on $[0, +\infty)$, compute $(f * g)(x)$.
+
+**3.** For $f(t) = 1$ and $g(t) = \sin t$ on $[0, +\infty)$, compute $(f * g)(x)$. What does convolution with the constant $1$ do?
+
+**4.** For $f(t) = t$ and $g(t) = e^{-t}$ on $[0, +\infty)$, show that $(f * g)(x) = x - 1 + e^{-x}$.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. We have $\int_0^x e^{-(x-t)}e^{-2t}\,dt = e^{-x}\int_0^x e^{-t}\,dt = e^{-x}\left(1 - e^{-x}\right) = e^{-x} - e^{-2x}$.
+3. We have $\int_0^x \sin t\,dt = 1 - \cos x$. Convolution with $1$ gives the integral of $g$ from $0$ to $x$.
+4. Split the integral:
+$$
+\begin{aligned}
+\int_0^x (x-t)e^{-t}\,dt &= x\left(1 - e^{-x}\right) - \int_0^x te^{-t}\,dt \\
+&= x - xe^{-x} - \left(1 - (x+1)e^{-x}\right) \\
+&= x - 1 + e^{-x} .
+\end{aligned}
+$$
+:::
+
+---
+
+**Next post:** *Areas of plane regions.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
