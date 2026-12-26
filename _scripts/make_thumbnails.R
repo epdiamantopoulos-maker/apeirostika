@@ -203,6 +203,17 @@ thumbs[["integral-vs-area"]] <- function() {
   text(pi / 2, 0.45, "+", cex = 11, font = 2, col = "white"); text(3 * pi / 2, -0.42, "\u2212", cex = 11, font = 2, col = "white")
 }
 
+thumbs[["first-fundamental-theorem"]] <- function() {
+  # εμβαδόν ως το x και η επόμενη λεπτή λωρίδα
+  g <- function(x) 1.25 + sin(1.5 * x)
+  plot.new(); plot.window(c(-0.15, 5.4), c(-0.1, 2.4))
+  x <- seq(0, 3.7, length.out = 300); polygon(c(x, 3.7, 0), c(g(x), 0, 0), col = a(col["blue"], 0.4), border = NA)
+  x <- seq(3.7, 4.1, length.out = 60); polygon(c(x, 4.1, 3.7), c(g(x), 0, 0), col = col["orange"], border = NA)
+  abline(h = 0, col = "grey50", lwd = 4)
+  x <- seq(0, 5.3, length.out = 400); lines(x, g(x), col = ink, lwd = 13)
+  segments(3.7, 0, 3.7, g(3.7), col = col["green"], lwd = 14)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

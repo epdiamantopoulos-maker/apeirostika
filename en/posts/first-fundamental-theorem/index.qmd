@@ -1,0 +1,252 @@
+---
+title: "The first fundamental theorem: how fast does an area grow?"
+description: "Why the derivative of the integral from a to x is the function itself. The proof with one thin strip, and the variations with other limits."
+date: 2027-03-10
+image: thumbnail.png
+categories: [Definite integral, R, Interactive]
+keywords: [first fundamental theorem of calculus, fundamental theorem of calculus, derivative of an integral, antiderivative, definite integral]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+So far we have met two notions with the same symbol. The indefinite integral is about [antiderivatives](../antiderivative-dx/index.qmd), the definite integral is a limit of [sums](../riemann-sums/index.qmd). Nothing in one definition recalls the other. The first fundamental theorem shows that they are connected, and the argument fits in one thin strip.
+
+## An area that depends on x
+
+Keep the left limit $a$ fixed and let the right one move. Each $x$ gives a number, so we have a new function:
+
+$$
+F(x) = \int_a^x f(t)\,dt .
+$$
+
+The variable inside the integral is written $t$, because $x$ is already the limit.
+
+**Example.** For $f(t) = t$ and $a = 0$, the region is a right triangle with legs $x$ and $x$. So
+
+$$
+F(1) = \frac12, \quad F(2) = 2, \quad F(x) = \frac{x^2}{2} .
+$$
+
+The derivative of $\frac{x^2}{2}$ is $x$, the function we started from. This is no coincidence.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: the slope of F is the height of f
+:::
+
+```{ojs}
+//| echo: false
+gauss1 = x => { const n = 200, h = x / n; let s = 0; for (let i = 0; i <= n; i++) s += (i === 0 || i === n ? 1 : i % 2 ? 4 : 2) * Math.exp(-((i * h) ** 2)); return s * h / 3; }
+// f και μια παράγουσα G της f. Τότε F(x) = G(x) − G(a)
+funs1 = [
+  {name: "t", f: t => t, G: x => x * x / 2},
+  {name: "cos t", f: t => Math.cos(t), G: x => Math.sin(x)},
+  {name: "t² − 1", f: t => t * t - 1, G: x => x ** 3 / 3 - x},
+  {name: "exp(−t²)", f: t => Math.exp(-t * t), G: gauss1}
+]
+viewof f1 = Inputs.select(d3.range(funs1.length), {label: "f(t)", value: 1, format: i => funs1[i].name})
+viewof a1 = Inputs.range([-3, 3], {step: 0.1, value: -1, label: "start a"})
+viewof x1 = Inputs.range([-3, 3], {step: 0.1, value: 1, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const {f, G} = funs1[f1], a = a1, x0 = x1, F = x => G(x) - G(a), W = 440, H = 190, xs = d3.range(0, 241).map(i => -3 + i / 40), X = d3.scaleLinear([-3.1, 3.1], [0, W]);
+  const base = (e, pad) => { const Y = d3.scaleLinear([Math.min(0, e[0]) - pad, Math.max(0, e[1]) + pad], [H - 3, 3]);
+    const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px").style("display", "block");
+    g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#999");
+    g.append("line").attr("y1", 0).attr("y2", H).attr("x1", X(0)).attr("x2", X(0)).attr("stroke", "#ccc"); return [g, Y]; };
+  const path = (g, Y, h, pts, c, w) => g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(h(x)))(pts)).attr("fill", "none").attr("stroke", c).attr("stroke-width", w);
+  const seg = d3.range(0, 121).map(i => a + (x0 - a) * i / 120);
+  const [g1, Y1] = base(d3.extent(xs, f), 0.3);
+  // μπλε όσο το κομμάτι προσθέτει στο F, πορτοκαλί όσο αφαιρεί
+  const sg = x0 >= a ? 1 : -1, fill = (t, c) => g1.append("path").attr("d", d3.area().x(x => X(x)).y0(Y1(0)).y1(x => Y1(t(f(x))))(seg)).attr("fill", c).attr("opacity", 0.55);
+  fill(v => Math.max(v, 0), sg > 0 ? "#4e79a7" : "#f28e2b"); fill(v => Math.min(v, 0), sg > 0 ? "#f28e2b" : "#4e79a7");
+  path(g1, Y1, f, xs, "#33415c", 2.6);
+  g1.append("line").attr("x1", X(x0)).attr("x2", X(x0)).attr("y1", Y1(0)).attr("y2", Y1(f(x0))).attr("stroke", "#59a14f").attr("stroke-width", 4);
+  [[a, "a"], [x0, "x"]].forEach(([v, t]) => g1.append("text").attr("x", X(v)).attr("y", Y1(0) + (f(v) >= 0 ? 17 : -7)).attr("text-anchor", "middle").attr("font-size", 16).attr("font-style", "italic").attr("fill", "#33415c").text(t));
+  const [g2, Y2] = base(d3.extent(xs, F), 0.4);
+  path(g2, Y2, F, xs, "#c5cdd0", 2.2); path(g2, Y2, F, seg, "#4e79a7", 3.5);
+  const m = f(x0), d = Math.min(0.9, 1.6 / Math.max(1, Math.abs(m)));
+  g2.append("line").attr("x1", X(x0 - d)).attr("y1", Y2(F(x0) - m * d)).attr("x2", X(x0 + d)).attr("y2", Y2(F(x0) + m * d)).attr("stroke", "#59a14f").attr("stroke-width", 3);
+  g2.append("circle").attr("cx", X(x0)).attr("cy", Y2(F(x0))).attr("r", 5.5).attr("fill", "#4e79a7").attr("stroke", "#fff").attr("stroke-width", 1.5);
+  const z = v => num(Math.abs(v) < 5e-4 ? 0 : v, 3), tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><b style="color:#4e79a7">F(x)</b></td><td>${z(F(x0))}</td></tr><tr><td><b style="color:#3b8f3b">height f(x)</b></td><td>${z(m)}</td></tr><tr><td><b style="color:#3b8f3b">slope F′(x)</b></td><td>${z((F(x0 + 1e-4) - F(x0 - 1e-4)) / 2e-4)}</td></tr>`;
+  return html`<div><div class="ix-note">f and the signed area from a to x.</div>${g1.node()}<div class="ix-note">F(x), with its tangent at x.</div>${g2.node()}${tb}</div>`;
+}
+```
+:::
+
+Move $x$. When the green height above is large, $F$ below rises steeply. When $f$ is negative, $F$ goes down. Then move $a$: $F$ shifts vertically, but its slope does not change.
+
+## The theorem
+
+If $f$ is **continuous** on an interval containing $a$, then $F(x) = \int_a^x f(t)\,dt$ is differentiable and
+
+$$
+F'(x) = \left(\int_a^x f(t)\,dt\right)' = f(x) .
+$$
+
+In words: the rate at which the area grows is the height of the curve at the point where we stand.
+
+## The proof: one thin strip
+
+Let $h > 0$. By additivity of the integral, the difference $F(x+h) - F(x)$ is the integral over a strip of width $h$:
+
+$$
+F(x+h) - F(x) = \int_x^{x+h} f(t)\,dt .
+$$
+
+Let $m_h$ be the smallest and $M_h$ the largest value of $f$ on $[x, x+h]$. The integral lies between the two rectangles with these heights, $m_h\,h$ and $M_h\,h$. Divide by $h$:
+
+$$
+m_h \le \frac{F(x+h) - F(x)}{h} \le M_h .
+$$
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: shrink the strip
+:::
+
+```{ojs}
+//| echo: false
+viewof h2 = Inputs.range([-1, 1], {step: 0.02, value: 0.8, label: "h"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const f = t => 1.6 + Math.sin(1.7 * t), x0 = 1.6, h = h2, W = 440, H = 250, X = d3.scaleLinear([0, 3.1], [6, W - 6]), Y = d3.scaleLinear([-0.3, 2.9], [H, 0]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  const lo = Math.min(x0, x0 + h), hi = Math.max(x0, x0 + h), pts = d3.range(0, 401).map(i => lo + (hi - lo) * i / 400), mn = d3.min(pts, f), mx = d3.max(pts, f);
+  g.append("path").attr("d", d3.area().x(t => X(t)).y0(Y(0)).y1(t => Y(f(t)))(pts)).attr("fill", "#9ecae1");
+  const box = (v, c) => g.append("rect").attr("x", X(lo)).attr("y", Y(v)).attr("width", X(hi) - X(lo)).attr("height", Y(0) - Y(v)).attr("fill", "none").attr("stroke", c).attr("stroke-width", 2.5);
+  if (h !== 0) { box(mx, "#f28e2b"); box(mn, "#4e79a7"); }
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+  g.append("path").attr("d", d3.line().x(t => X(t)).y(t => Y(f(t)))(d3.range(0, 3.101, 0.02))).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.8);
+  g.append("line").attr("x1", X(x0)).attr("x2", X(x0)).attr("y1", Y(0)).attr("y2", Y(f(x0))).attr("stroke", "#59a14f").attr("stroke-width", 4);
+  g.append("text").attr("x", X(x0)).attr("y", Y(0) + 17).attr("text-anchor", "middle").attr("font-size", 16).attr("font-style", "italic").attr("fill", "#33415c").text("x");
+  if (Math.abs(h) > 0.25) g.append("text").attr("x", X(x0 + h)).attr("y", Y(0) + 17).attr("text-anchor", "middle").attr("font-size", 16).attr("font-style", "italic").attr("fill", "#33415c").text("x + h");
+  const q = 1.6 + (Math.cos(1.7 * x0) - Math.cos(1.7 * (x0 + h))) / (1.7 * h), tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><b style="color:#4e79a7">minimum of f on the strip</b></td><td>${num(mn, 4)}</td></tr><tr><td>[F(x + h) − F(x)] / h</td><td><b>${h === 0 ? "–" : num(q, 4)}</b></td></tr><tr><td><b style="color:#c0702a">maximum of f on the strip</b></td><td>${num(mx, 4)}</td></tr><tr><td><b style="color:#3b8f3b">f(x)</b></td><td>${num(f(x0), 4)}</td></tr>`;
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = h === 0 ? "For h = 0 the quotient is undefined. We only care about the limit." : h < 0 ? "For h < 0 the strip is to the left of x, but the quotient still lies between the minimum and the maximum." : "Make h smaller: the minimum and the maximum both approach f(x).";
+  return html`<div>${g.node()}${tb}${nt}</div>`;
+}
+```
+:::
+
+Since $f$ is continuous at $x$, as $h \to 0$ both $m_h$ and $M_h$ tend to $f(x)$. So the quotient also tends to $f(x)$. For $h < 0$ we work with the interval $[x+h, x]$ and reach the same double inequality. $\blacksquare$
+
+Continuity is needed. If $f(t) = 0$ for $t < 1$ and $f(t) = 1$ for $t \ge 1$, then with $a = 0$ we have $F(x) = 0$ up to $1$ and $F(x) = x - 1$ after it. At $x = 1$ the graph of $F$ has a corner and $F$ is not differentiable.
+
+## What we gain
+
+**Every continuous function has an antiderivative.** This is true even when we cannot write it with the familiar functions. For $e^{-t^2}$ [no such formula exists](https://en.wikipedia.org/wiki/Nonelementary_integral), yet $F(x) = \int_0^x e^{-t^2}\,dt$ is a perfectly definite antiderivative of it. Since $F'(x) = e^{-x^2} > 0$, we know at once that it is strictly increasing.
+
+**We can differentiate integrals without computing them.** If the variable limit is the lower one, first reverse the limits:
+
+$$
+\begin{aligned}
+\left(\int_x^1 \cos(t^3)\,dt\right)' &= \left(-\int_1^x \cos(t^3)\,dt\right)' \\
+&= -\cos(x^3) .
+\end{aligned}
+$$
+
+If the upper limit is a differentiable function $g(x)$, the integral is the composition $F(g(x))$ and we need the chain rule:
+
+$$
+\left(\int_a^{g(x)} f(t)\,dt\right)' = f(g(x))\,g'(x) .
+$$
+
+For example, the derivative of $\int_0^{x^2} \sin t\,dt$ is $2x\sin(x^2)$.
+
+## In R
+
+We define $F(x) = \int_0^x e^{-t^2}\,dt$ with `integrate` and compare its slope with $f$:
+
+```{r}
+#| label: derivative
+f <- function(t) exp(-t^2)
+F <- function(x) sapply(x, function(b) integrate(f, 0, b)$value)
+x <- c(-1, 0, 0.5, 1, 2)
+h <- 1e-3
+data.frame(x, F = F(x), slope = (F(x + h) - F(x - h)) / (2 * h), f = f(x))
+```
+
+The last two columns agree. For $x = -1$ the value of $F$ is negative, because we integrate from $0$ to the left, but its slope is still positive.
+
+## Summary
+
+- $F(x) = \int_a^x f(t)\,dt$ is a function of the upper limit.
+- If $f$ is continuous, then $F'(x) = f(x)$. The constant limit $a$ does not affect the derivative.
+- Every continuous function has an antiderivative, even without a closed formula.
+- A lower limit $x$ brings a minus sign, an upper limit $g(x)$ brings a factor $g'(x)$.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "The derivative of F(x) = ∫₄ˣ exp(t²) dt is:", opts: ["exp(x²) − exp(16)", "exp(x²)", "2x exp(x²)"], ans: 1,
+     why: "The first fundamental theorem gives f(x) directly. The constant limit plays no role."},
+    {q: "The derivative with respect to x of the integral of cos(t³) from x to 1 is:", opts: ["−cos(x³)", "cos(x³)", "cos 1 − cos(x³)"], ans: 0,
+     why: "Reverse the limits, and a minus sign appears."},
+    {q: "The derivative with respect to x of the integral of sin t from 0 to x² is:", opts: ["sin(x²)", "2x sin x", "2x sin(x²)"], ans: 2,
+     why: "Chain rule: f(g(x)) · g′(x) with g(x) = x²."},
+    {q: "f is positive and decreasing. F(x) = ∫ₐˣ f(t) dt is:", opts: ["Decreasing", "Increasing", "Constant"], ans: 1,
+     why: "F′ = f > 0, so F increases. Since f gets smaller, F increases more and more slowly."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Let $F(x) = \displaystyle\int_{-5}^{x} (t^2 + \sin t)\,dt$. Find $F'(x)$, then $F(x)$ together with its constant, and finally $\displaystyle\int_{-5}^{5} (t^2 + \sin t)\,dt$.
+
+**3.** Find the derivative of $\displaystyle\int_x^{x^2} e^{t^2}\,dt$.
+
+**4.** Study $F(x) = \displaystyle\int_0^x e^{-t^2}\,dt$: where it increases, where it is convex or concave, and its symmetry.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. By the theorem $F'(x) = x^2 + \sin x$, so $F(x) = \frac{x^3}{3} - \cos x + c$. Since $F(-5) = 0$, we get $c = \frac{125}{3} + \cos 5$. Finally
+$$F(5) = \frac{125}{3} - \cos 5 + \frac{125}{3} + \cos 5 = \frac{250}{3} .$$
+3. Cut at $0$: the integral is $\int_0^{x^2} e^{t^2}\,dt - \int_0^x e^{t^2}\,dt$. Its derivative is $2x\,e^{x^4} - e^{x^2}$.
+4. $F'(x) = e^{-x^2} > 0$, so $F$ is strictly increasing. $F''(x) = -2x\,e^{-x^2}$, so $F$ is convex for $x \le 0$ and concave for $x \ge 0$. Since $e^{-t^2}$ is even, the areas from $0$ to $x$ and from $-x$ to $0$ are equal, so $F(-x) = -F(x)$: $F$ is odd.
+:::
+
+---
+
+**Next post:** *The second fundamental theorem.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
