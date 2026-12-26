@@ -1,0 +1,271 @@
+---
+title: "Τεχνικές στο ορισμένο ολοκλήρωμα: νέα άκρα, άρτιες και περιττές"
+description: "Ολοκλήρωση κατά παράγοντες και αντικατάσταση με άκρα, το λάθος με τα παλιά άκρα, και πώς η συμμετρία μηδενίζει ή διπλασιάζει ένα ολοκλήρωμα χωρίς πράξεις."
+date: 2027-03-17
+image: thumbnail.png
+categories: [Ορισμένο ολοκλήρωμα, R, Διαδραστικό]
+keywords: [αλλαγή μεταβλητής σε ορισμένο ολοκλήρωμα, αλλαγή άκρων, ολοκλήρωμα περιττής συνάρτησης, ολοκλήρωμα άρτιας συνάρτησης, ολοκλήρωση κατά παράγοντες, ορισμένο ολοκλήρωμα]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Με το [2ο Θεμελιώδες Θεώρημα](../second-fundamental-theorem/index.qmd) το ορισμένο ολοκλήρωμα μιας συνεχούς συνάρτησης υπολογίζεται αν βρούμε μια παράγουσά της. Όταν όμως υπάρχουν άκρα, συχνά υπάρχει πιο σύντομος δρόμος: τα άκρα αλλάζουν μαζί με τη μεταβλητή, και μερικές φορές η συμμετρία δίνει την απάντηση χωρίς καμία πράξη.
+
+## Κατά παράγοντες, με άκρα
+
+Ο τύπος της [ολοκλήρωσης κατά παράγοντες](../integration-by-parts/index.qmd) μένει ο ίδιος, για $f$ και $g$ με συνεχείς παραγώγους στο $[a, b]$. Στον όρο χωρίς ολοκλήρωμα βάζουμε αμέσως τα άκρα:
+
+$$
+\int_a^b f(x)\,g'(x)\,dx = \big[f(x)\,g(x)\big]_a^b - \int_a^b f'(x)\,g(x)\,dx .
+$$
+
+Για παράδειγμα, με $f(x) = \ln x$ και $g'(x) = 1$:
+
+$$
+\int_1^e \ln x\,dx = \big[x\ln x\big]_1^e - \int_1^e 1\,dx = e - (e-1) = 1 .
+$$
+
+## Αντικατάσταση: αλλάζουν και τα άκρα
+
+Αν η $\varphi$ έχει συνεχή παράγωγο στο $[a, b]$ και η $f$ είναι συνεχής στις τιμές της $\varphi$, τότε με $u = \varphi(x)$
+
+$$
+\int_a^b f(\varphi(x))\,\varphi'(x)\,dx = \int_{\varphi(a)}^{\varphi(b)} f(u)\,du .
+$$
+
+Η απόδειξη είναι ο κανόνας της αλυσίδας. Αν $F' = f$, τότε η $F(\varphi(x))$ είναι παράγουσα της συνάρτησης αριστερά, και τα δύο μέλη είναι ίσα με $F(\varphi(b)) - F(\varphi(a))$.
+
+**Παράδειγμα.** Στο $\int_0^2 x\cos(x^2+1)\,dx$ θέτουμε $u = x^2+1$, οπότε $du = 2x\,dx$. Για $x = 0$ είναι $u = 1$ και για $x = 2$ είναι $u = 5$. Άρα
+
+$$
+\int_0^2 x\cos(x^2+1)\,dx = \frac12\int_1^5 \cos u\,du = \frac{\sin 5 - \sin 1}{2} .
+$$
+
+Αφού αλλάξαμε τα άκρα, **δεν επιστρέφουμε στο $x$**. Ένα εύκολο λάθος είναι να γράψουμε το ολοκλήρωμα ως προς $u$ και να αφήσουμε τα παλιά άκρα.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: παλιά και νέα άκρα
+:::
+
+```{ojs}
+//| echo: false
+// h(x) = f(φ(x)) φ′(x), P παράγουσα της f, B το μεγαλύτερο b
+subs1 = [
+  {name: "x cos(x² + 1)", u: "u = x² + 1", fu: "½ cos u", h: x => x * Math.cos(x * x + 1), phi: x => x * x + 1, f: u => Math.cos(u) / 2, P: u => Math.sin(u) / 2, B: 2},
+  {name: "x / √(4 − x²)", u: "u = 4 − x²", fu: "−1/(2√u)", h: x => x / Math.sqrt(4 - x * x), phi: x => 4 - x * x, f: u => -0.5 / Math.sqrt(u), P: u => -Math.sqrt(u), B: 1.8},
+  {name: "sin²x cos x", u: "u = sin x", fu: "u²", h: x => Math.sin(x) ** 2 * Math.cos(x), phi: x => Math.sin(x), f: u => u * u, P: u => u ** 3 / 3, B: 3}
+]
+viewof f1 = Inputs.select(d3.range(subs1.length), {label: "συνάρτηση", format: i => subs1[i].name})
+```
+
+```{ojs}
+//| echo: false
+viewof b1 = Inputs.range([0.1, subs1[f1].B], {step: 0.1, value: Math.round(subs1[f1].B * 8) / 10, label: "άνω άκρο b"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const S = subs1[f1], b = Math.min(b1, S.B), {h, phi, f, P} = S, W = 330, H = 220, n = 12, cols = ["#4e79a7", "#f28e2b"];
+  const us = d3.range(0, 301).map(i => phi(S.B * i / 300)), U = d3.extent([...us, ...(f1 === 1 ? [0.1] : [0])]);
+  const draw = (fn, dom, segs, ends) => {
+    const xs = d3.range(0, 301).map(i => dom[0] + (dom[1] - dom[0]) * i / 300), e = d3.extent([...xs.map(fn), 0]), p = (e[1] - e[0]) * 0.13, m = (dom[1] - dom[0]) * 0.06;
+    const X = d3.scaleLinear([dom[0] - m, dom[1] + m], [0, W]), Y = d3.scaleLinear([e[0] - p, e[1] + p], [H, 0]), g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+    segs.forEach(([l, r], k) => g.append("path").attr("d", d3.area().x(x => X(x)).y0(Y(0)).y1(x => Y(fn(x)))(d3.range(0, 31).map(i => l + (r - l) * i / 30))).attr("fill", cols[k % 2]).attr("opacity", 0.5));
+    g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+    g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(fn(x)))(xs)).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.5);
+    ends.forEach(([v, t]) => { g.append("line").attr("x1", X(v)).attr("x2", X(v)).attr("y1", Y(0) - 6).attr("y2", Y(0) + 6).attr("stroke", "#33415c").attr("stroke-width", 2.5);
+      g.append("text").attr("x", X(v)).attr("y", Y(0) + (fn(v) < 0 ? -11 : 21)).attr("text-anchor", "middle").attr("font-size", 15).attr("fill", "#33415c").attr("stroke", "#fbfcfd").attr("stroke-width", 3).attr("paint-order", "stroke").text(t); });
+    return g.node();
+  };
+  const cut = d3.range(n).map(k => [b * k / n, b * (k + 1) / n]);
+  const g1 = draw(h, [0, S.B], cut, [[0, "0"], [b, num(b, 1)]]), g2 = draw(f, U, cut.map(([l, r]) => [phi(l), phi(r)]), [[phi(0), num(phi(0), 0)], [phi(b), num(phi(b), 2)]]);
+  const I = P(phi(b)) - P(phi(0)), N = 4000; let R = 0; for (let k = 0; k < N; k++) R += h(b * (k + 0.5) / N) * b / N;
+  const old = P(b) - P(0), same = Math.abs(old - I) < 5e-5, z = v => num(Math.abs(v) < 5e-5 ? 0 : v, 4), tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>ως προς x: 0 → ${num(b, 1)}</td><td>${z(R)}</td></tr><tr><td>ως προς u, νέα άκρα: ${num(phi(0), 0)} → ${num(phi(b), 2)}</td><td><b>${z(I)}</b> <b class="ix-ok">✓</b></td></tr><tr><td>ως προς u, παλιά άκρα: 0 → ${num(b, 1)}</td><td>${z(old)} ${same ? "" : '<b class="ix-no">✗</b>'}</td></tr>`;
+  const nt = html`<div class="ix-note"></div>`;
+  nt.innerHTML = f1 === 1 ? "Το u μικραίνει όταν μεγαλώνει το x, άρα τα νέα άκρα βγαίνουν ανάποδα. Τα αφήνουμε όπως είναι." : f1 === 2 && b > Math.PI / 2 ? "Μετά το π/2 το sin x μικραίνει και το u γυρίζει πίσω. Οι λωρίδες που διανύει ανάποδα αφαιρούνται, και ο τύπος εξακολουθεί να ισχύει." : "Κάθε λωρίδα αριστερά έχει το ίδιο εμβαδόν με την αντίστοιχη λωρίδα δεξιά.";
+  return html`<div><div class="ix-row"><div style="flex:1 1 240px">${g1}<div class="ix-note">${S.name}</div></div><div style="flex:1 1 240px">${g2}<div class="ix-note">${S.u}, &nbsp;f(u) = ${S.fu}</div></div></div>${tb}${nt}</div>`;
+}
+```
+:::
+
+Στη $\sin^2 x\cos x$ προχωρήστε το $b$ πέρα από το $\frac\pi2$. Σε αυτή τη μορφή του τύπου η $\varphi$ δεν χρειάζεται να είναι ένα προς ένα.
+
+**Η αντίστροφη κατεύθυνση.** Μπορούμε να θέσουμε και $x = g(t)$. Τότε ψάχνουμε για ποια $t$ παίρνουμε τα άκρα. Στο $\int_0^1 \sqrt{1-x^2}\,dx$ θέτουμε $x = \sin t$. Το $x$ πηγαίνει από $0$ σε $1$ όταν το $t$ πηγαίνει από $0$ σε $\frac\pi2$, όπου $\cos t \ge 0$. Άρα
+
+$$
+\begin{aligned}
+\int_0^1 \sqrt{1-x^2}\,dx &= \int_0^{\pi/2} \cos^2 t\,dt \\
+&= \left[\frac t2 + \frac{\sin 2t}{4}\right]_0^{\pi/2} = \frac\pi4 .
+\end{aligned}
+$$
+
+Είναι το εμβαδόν του ενός τετάρτου του μοναδιαίου κύκλου, όπως έπρεπε.
+
+## Άρτιες και περιττές συναρτήσεις
+
+Μια συνάρτηση είναι **άρτια** όταν $f(-x) = f(x)$ και **περιττή** όταν $f(-x) = -f(x)$. Σε συμμετρικό διάστημα $[-a, a]$, για συνεχή $f$:
+
+- αν η $f$ είναι άρτια, $\displaystyle\int_{-a}^a f(x)\,dx = 2\int_0^a f(x)\,dx$,
+- αν η $f$ είναι περιττή, $\displaystyle\int_{-a}^a f(x)\,dx = 0$.
+
+**Απόδειξη.** Στο αριστερό μισό θέτουμε $x = -t$, οπότε $dx = -dt$ και τα άκρα $-a$, $0$ γίνονται $a$, $0$:
+
+$$
+\int_{-a}^0 f(x)\,dx = -\int_a^0 f(-t)\,dt = \int_0^a f(-t)\,dt .
+$$
+
+Το τελευταίο είναι $\int_0^a f(t)\,dt$ για άρτια και $-\int_0^a f(t)\,dt$ για περιττή $f$. Προσθέτουμε το δεξί μισό και προκύπτουν οι δύο τύποι. $\blacksquare$
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: άρτια, περιττή ή τίποτε από τα δύο;
+:::
+
+```{ojs}
+//| echo: false
+sym2 = [
+  {name: "sin x cos⁴x", f: x => Math.sin(x) * Math.cos(x) ** 4, k: 1},
+  {name: "x³ cos³x", f: x => (x * Math.cos(x)) ** 3, k: 1},
+  {name: "ln[(3 − x)/(3 + x)]", f: x => Math.log((3 - x) / (3 + x)), k: 1},
+  {name: "x sin x", f: x => x * Math.sin(x), k: 0},
+  {name: "x² + x³", f: x => x * x + x ** 3, k: 2},
+  {name: "eˣ", f: x => Math.exp(x), k: 2}
+]
+viewof f2 = Inputs.select(d3.range(sym2.length), {label: "f(x)", format: i => sym2[i].name})
+viewof a2 = Inputs.range([0.1, 2.5], {step: 0.1, value: 1.5, label: "a"})
+viewof k2 = Inputs.radio(["δεν απάντησα", "άρτια", "περιττή", "τίποτε από τα δύο"], {label: "Η f είναι", value: "δεν απάντησα"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const {f, k} = sym2[f2], a = a2, B = Math.min(2.6, Math.max(1, 1.2 * a)), W = 460, H = 240, xs = d3.range(0, 401).map(i => -B + 2 * B * i / 400), e = d3.extent([...xs.map(f), 0]), p = (e[1] - e[0]) * 0.08;
+  const X = d3.scaleLinear([-1.04 * B, 1.04 * B], [0, W]), Y = d3.scaleLinear([e[0] - p, e[1] + p], [H - 2, 2]), g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  const fill = (l, r, c) => g.append("path").attr("d", d3.area().x(x => X(x)).y0(Y(0)).y1(x => Y(f(x)))(d3.range(0, 201).map(i => l + (r - l) * i / 200))).attr("fill", c).attr("opacity", 0.5);
+  fill(-a, 0, "#f28e2b"); fill(0, a, "#4e79a7");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+  g.append("line").attr("y1", 0).attr("y2", H).attr("x1", X(0)).attr("x2", X(0)).attr("stroke", "#ccc");
+  g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(f(x)))(xs)).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.8);
+  const N = 4000, q = (l, r) => { let s = 0; for (let i = 0; i < N; i++) s += f(l + (r - l) * (i + 0.5) / N); return s * (r - l) / N; }, L = q(-a, 0), R = q(0, a), z = v => num(Math.abs(v) < 5e-5 ? 0 : v, 4);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>f(−a), &nbsp;f(a)</td><td>${z(f(-a))}, &nbsp;${z(f(a))}</td></tr><tr><td><b style="color:#c0702a">από −a έως 0</b></td><td>${z(L)}</td></tr><tr><td><b style="color:#4e79a7">από 0 έως a</b></td><td>${z(R)}</td></tr><tr><td>από −a έως a</td><td><b>${z(L + R)}</b></td></tr>`;
+  const names = ["άρτια", "περιττή", "τίποτε από τα δύο"], nt = html`<div style="margin-top:6px;min-height:3em"></div>`;
+  nt.innerHTML = k2 === "δεν απάντησα" ? "Αποφασίστε πρώτα από το γράφημα, και μετά δείτε τους αριθμούς." : k2 === names[k] ? '<b class="ix-ok">✓</b> ' + ["Άρτια: τα δύο μέρη είναι ίσα, άρα το ολοκλήρωμα είναι διπλάσιο του δεξιού.", "Περιττή: τα δύο μέρη είναι αντίθετα, άρα το ολοκλήρωμα είναι 0 για κάθε a.", "Εδώ δεν υπάρχει συμμετρία. Δοκιμάστε όμως να τη γράψετε ως άθροισμα μιας άρτιας και μιας περιττής."][k] : '<b class="ix-no">✗</b> Συγκρίνετε τα f(−a) και f(a).';
+  return html`<div>${g.node()}${tb}${nt}</div>`;
+}
+```
+:::
+
+Έτσι το $\int_{-1}^1 x^3\cos^3 x\,dx$, που με παράγουσα θέλει πολλές ολοκληρώσεις κατά παράγοντες, είναι $0$ με μια ματιά. Χρειάζονται όμως και οι δύο προϋποθέσεις: συμμετρικό διάστημα και συνεχής συνάρτηση.
+
+Αν η $f$ δεν είναι ούτε άρτια ούτε περιττή, δοκιμάζουμε να τη χωρίσουμε. Στη $x^2 + x^3$ το $x^3$ δεν συνεισφέρει, άρα
+
+$$
+\int_{-a}^a (x^2+x^3)\,dx = 2\int_0^a x^2\,dx = \frac{2a^3}{3} .
+$$
+
+## Στην R
+
+Το ίδιο ολοκλήρωμα ως προς $x$, ως προς $u$ με τα νέα άκρα, και με τα παλιά:
+
+```{r}
+#| label: limits
+int <- function(f, a, b) integrate(f, a, b)$value
+c(in_x       = int(function(x) x * cos(x^2 + 1), 0, 2),
+  new_limits = int(function(u) cos(u) / 2, 1, 5),
+  old_limits = int(function(u) cos(u) / 2, 0, 2))
+```
+
+Και η συμμετρία, για την περιττή $\ln\frac{3-x}{3+x}$ και την άρτια $x\sin x$:
+
+```{r}
+#| label: symmetry
+f <- function(x) log((3 - x) / (3 + x))
+g <- function(x) x * sin(x)
+c(odd  = round(int(f, -2, 2), 10),
+  even = int(g, -pi / 2, pi / 2), twice = 2 * int(g, 0, pi / 2))
+```
+
+## Σύνοψη
+
+- Στην ολοκλήρωση κατά παράγοντες βάζουμε τα άκρα και στον όρο χωρίς ολοκλήρωμα.
+- Στην αντικατάσταση αλλάζουμε τα άκρα μαζί με τη μεταβλητή και δεν επιστρέφουμε στο $x$.
+- Σε συμμετρικό διάστημα ελέγχουμε πρώτα τη συμμετρία: περιττή δίνει $0$, άρτια δίνει το διπλάσιο του μισού.
+- Σε άθροισμα, τα περιττά κομμάτια φεύγουν.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Στο ολοκλήρωμα της x cos(x² + 1) από 0 έως 2 θέτουμε u = x² + 1. Ποια είναι τα νέα άκρα;", opts: ["0 και 2", "1 και 5", "1 και 3"], ans: 1,
+     why: "Για x = 0 είναι u = 1, και για x = 2 είναι u = 5."},
+    {q: "Πόσο είναι το ολοκλήρωμα της x³ cos³x από −1 έως 1;", opts: ["0", "Διπλάσιο από το ολοκλήρωμα από 0 έως 1", "Δεν υπολογίζεται"], ans: 0,
+     why: "Η x³ είναι περιττή και η cos³x άρτια, άρα το γινόμενο είναι περιττή συνάρτηση."},
+    {q: "Πόσο είναι το ολοκλήρωμα της x sin x από −π/2 έως π/2;", opts: ["0", "1", "2"], ans: 2,
+     why: "Το γινόμενο δύο περιττών είναι άρτια. Από 0 έως π/2 η τιμή είναι [sin x − x cos x] = 1, άρα συνολικά 2."},
+    {q: "Πόσο είναι το ολοκλήρωμα της ln x από 1 έως e;", opts: ["e", "1", "1/e − 1"], ans: 1,
+     why: "[x ln x − x] από 1 έως e: (e − e) − (0 − 1) = 1."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Υπολογίστε το $\displaystyle\int_0^1 x^2 e^{-x}\,dx$.
+
+**3.** Υπολογίστε το $\displaystyle\int_{-1}^1 \left(\frac{x^3}{\sqrt{4+x^2}} + x^2\right)dx$.
+
+**4.** Έστω $I = \displaystyle\int_0^{\pi/2} \frac{\sin x}{\sin x + \cos x}\,dx$. Θέστε $x = \dfrac\pi2 - t$ και προσθέστε το αποτέλεσμα στο αρχικό.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Κατά παράγοντες δύο φορές, ολοκληρώνοντας κάθε φορά την $e^{-x}$:
+$$
+\begin{aligned}
+\int_0^1 x^2 e^{-x}\,dx &= \big[-x^2 e^{-x}\big]_0^1 + 2\int_0^1 x e^{-x}\,dx \\
+&= -\frac1e + 2\left(1 - \frac2e\right) = 2 - \frac5e .
+\end{aligned}
+$$
+3. Ο πρώτος όρος είναι περιττή συνάρτηση, άρα δίνει $0$. Ο δεύτερος είναι άρτια και δίνει $2\int_0^1 x^2\,dx = \dfrac23$. Άρα το ολοκλήρωμα είναι $\dfrac23$.
+4. Με $x = \frac\pi2 - t$ το ημίτονο και το συνημίτονο αλλάζουν ρόλους, οπότε
+$$I = \int_0^{\pi/2} \frac{\cos t}{\cos t + \sin t}\,dt .$$
+Προσθέτουμε τις δύο μορφές: $2I = \displaystyle\int_0^{\pi/2} 1\,dx = \frac\pi2$, άρα $I = \dfrac\pi4$.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Αναγωγικοί τύποι: από το ∫lnⁿx στο ∫sinⁿx.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
