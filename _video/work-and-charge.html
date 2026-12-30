@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:290px;font-size:84px">Διπλό τέντωμα,<br>πόσο έργο;</div>
+  <div class="mid" id="p1" style="top:510px">Τραβάμε ένα ελατήριο<br>κατά <span class="m">d</span>, μετά κατά 2<span class="m">d</span>.</div>
+  <svg id="g" width="1080" height="230" style="position:absolute;left:0;top:680px"></svg>
+  <svg id="h" width="1080" height="380" style="position:absolute;left:0;top:920px"></svg>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" style="top:280px">Η δύναμη μεγαλώνει:</div>
+  <div class="mid" style="top:360px;white-space:nowrap"><span class="blue"><b><span class="m">F</span> = <span class="m">kx</span></b></span></div>
+  <div class="mid" id="q1" style="top:480px;white-space:nowrap">Έργο = ∫ <span class="m">kx dx</span> = <b>½<span class="m">kd</span> ²</b></div>
+  <div class="big" id="q2" style="top:620px;font-size:84px">Διπλό <span class="m">d</span>,<br><span class="hl">τετραπλάσιο έργο</span></div>
+  <div class="mid" id="q3" style="top:890px">Το δεύτερο μισό θέλει<br><b>τριπλάσιο</b> έργο<br>από το πρώτο.</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Έργο και ηλεκτρικό φορτίο:");
+const scenes = [["s1", 0, 13], ["s2", 13, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  $("p1").style.opacity = fadeIn(t, 2);
+  const u = t < 7.5 ? ease((t - 4) / 2.5) : 1 + ease((t - 8) / 2.5), x0 = 420, d = 230, e = x0 + d * u, n = 9, w = (e - 110) / n;
+  let p = `M90,110`; for (let i = 0; i < n; i++) p += `L${110 + w * (i + 0.25)},60L${110 + w * (i + 0.75)},160`; p += `L${e},110`;
+  $("g").innerHTML = `<rect x="70" y="30" width="20" height="160" fill="#8a97a8"/><path d="${p}" fill="none" stroke="#33415c" stroke-width="8" stroke-linejoin="round"/><rect x="${e}" y="60" width="90" height="100" rx="8" fill="#f28e2b"/>`;
+  const X = v => x0 + d * v, Y = v => 340 - 150 * v;
+  const a = Math.min(u, 1), b = Math.max(0, u - 1);
+  let s = `<path d="M${X(0)},${Y(0)}L${X(a)},${Y(0)}L${X(a)},${Y(a)}Z" fill="#9ecae1"/>`;
+  if (b > 0) s += `<path d="M${X(1)},${Y(0)}L${X(1 + b)},${Y(0)}L${X(1 + b)},${Y(1 + b)}L${X(1)},${Y(1)}Z" fill="#f6c08a"/>`;
+  s += `<path d="M${X(0)},${Y(0)}L${X(2.1)},${Y(0)}" stroke="#777" stroke-width="4"/><path d="M${X(0)},${Y(0)}L${X(u)},${Y(u)}" stroke="#33415c" stroke-width="7"/>`;
+  if (t > 10.8) s += `<g opacity="${fadeIn(t, 10.8)}" font-size="54" font-weight="700" fill="#33415c" text-anchor="middle"><text x="${X(0.7)}" y="${Y(0.12)}">1</text><text x="${X(1.5)}" y="${Y(0.5)}">3</text></g>`;
+  $("h").innerHTML = t > 3.6 ? s : "";
+  [["q1", 15.2], ["q2", 17.8], ["q3", 21.2]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>

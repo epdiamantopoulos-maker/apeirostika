@@ -1,0 +1,257 @@
+---
+title: "Work of a force and electric charge"
+description: "Stretching a spring twice as far takes four times the work. The same integral gives work, charge, energy and the escape velocity from the Earth."
+date: 2027-05-12
+image: thumbnail.png
+categories: [Applications, R, Interactive]
+keywords: [work of a force, electric charge, electric current, Hooke's law, escape velocity, kilowatt-hour]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Stretch a spring by $5$ centimetres, and then by as much again. The second half takes three times the work of the first, because the force grows as we pull. When a quantity varies, multiplication becomes an integral. We will see this for work, energy and electric charge.
+
+## Work of a variable force
+
+A constant force $F$, along the direction of motion, does work $F\,\Delta x$ over a displacement $\Delta x$. If the force is a continuous function $F(x)$ of position, we divide the path into small pieces. On each one the force is almost constant. The sum of the terms $F(x_i)\,\Delta x$ is a [Riemann sum](../riemann-sums/index.qmd), and in the limit
+
+$$
+W = \int_c^d F(x)\,dx .
+$$
+
+With force in newtons and distance in metres, the work comes out in joules.
+
+**Example.** The force $F(x) = 3x-5$ moves a body from the position where $F = 1$ to the position where $F = 4$. From $3x-5 = 1$ and $3x-5 = 4$ we find $x = 2$ and $x = 3$. So
+
+$$
+W = \int_2^3(3x-5)\,dx = \left[\frac{3x^2}{2}-5x\right]_2^3 = \frac52 .
+$$
+
+**Spring.** Hooke's law says that an extension $x$ needs a force $kx$. To stretch the spring from its rest position by $d$, the work is
+
+$$
+W = \int_0^d kx\,dx = \frac12kd^2 .
+$$
+
+Twice the $d$ means four times the work.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: change the force and the path
+:::
+
+```{ojs}
+//| echo: false
+forces = [
+  {name: "F(x) = 2x  (spring)", f: x => 2 * x, W: x => x * x},
+  {name: "F(x) = 3x − 5", f: x => 3 * x - 5, W: x => 1.5 * x * x - 5 * x},
+  {name: "F(x) = 8/x²  (gravity)", f: x => 8 / (x * x), W: x => -8 / x},
+  {name: "F(x) = 3  (constant)", f: x => 3, W: x => 3 * x}
+]
+viewof f1 = Inputs.select(d3.range(forces.length), {label: "force", value: 1, format: i => forces[i].name})
+viewof p1 = Inputs.range([1, 4], {step: 0.1, value: 2, label: "from c"})
+viewof q1 = Inputs.range([1, 4], {step: 0.1, value: 3, label: "to d"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = forces[f1], c = p1, d = q1, W = 440, H = 210, xs = d3.range(0, 301).map(i => 1 + 3 * i / 300), vs = xs.map(s.f), lo = Math.min(0, d3.min(vs)), hi = Math.max(0, d3.max(vs));
+  const X = d3.scaleLinear([0.9, 4.1], [30, W - 8]), Y = d3.scaleLinear([lo - 0.08 * (hi - lo), hi + 0.08 * (hi - lo)], [H - 8, 8]), dir = d >= c ? 1 : -1, m = Math.min(c, d), M = Math.max(c, d);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px"), seg = d3.range(0, 201).map(i => m + (M - m) * i / 200);
+  [[1, "#9ecae1"], [-1, "#f3b5b5"]].forEach(([u, col]) => g.append("path").attr("d", d3.area().x(x => X(x)).y0(Y(0)).y1(x => Y(u * dir * s.f(x) > 0 ? s.f(x) : 0))(seg)).attr("fill", col));
+  g.append("line").attr("x1", 20).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#777");
+  [1, 2, 3, 4].forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 12).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(v));
+  g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(s.f(x)))(xs)).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.4);
+  [[c, "c"], [d, "d"]].forEach(([v, n]) => { g.append("line").attr("x1", X(v)).attr("x2", X(v)).attr("y1", Y(0)).attr("y2", Y(s.f(v))).attr("stroke", "#33415c").attr("stroke-dasharray", "4 3"); g.append("circle").attr("cx", X(v)).attr("cy", Y(0)).attr("r", 4).attr("fill", n === "c" ? "#33415c" : "#f28e2b"); });
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><b>work</b> ∫ F(x) dx</td><td><b>${num(s.W(d) - s.W(c), 3)} J</b></td></tr><tr><td>F(c)·(d − c)</td><td>${num(s.f(c) * (d - c), 3)} J</td></tr><tr><td>F(d)·(d − c)</td><td>${num(s.f(d) * (d - c), 3)} J</td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Blue: positive work. Red: negative work. The last two rows treat the force as constant.</div></div>`;
+}
+```
+:::
+
+For $F(x) = 3x-5$ start from $c = 1$: at first the force opposes the motion and its work is negative.
+
+## How much work to leave the Earth?
+
+At distance $x$ from the centre of the Earth, a body of mass $m$ is pulled with force $mg\frac{R^2}{x^2}$, where $R$ is the radius of the Earth and $g$ the acceleration of gravity at the surface. To move away without bound it needs work
+
+$$
+W = \int_R^{+\infty} mg\frac{R^2}{x^2}\,dx = mgR .
+$$
+
+The path is infinite but the work is finite, because the [improper integral](../improper-integrals-infinite/index.qmd) converges. If all the work comes from the initial kinetic energy $\frac12mv^2$, we find $v = \sqrt{2gR}$. With $g \approx 9.81\ \text{m/s}^2$ and $R \approx 6371\ \text{km}$ this is $v \approx 11.2\ \text{km/s}$, the **escape velocity**. Air resistance has been ignored.
+
+## Energy from power
+
+Power $P$ is the rate at which energy is consumed, $P(t) = W'(t)$. By the [fundamental theorem](../second-fundamental-theorem/index.qmd), for continuous $P$, the energy from time $c$ to time $d$ is
+
+$$
+W = \int_c^d P(t)\,dt .
+$$
+
+This is what your electricity meter measures. One kilowatt-hour is $1000\ \text{W}$ for $3600$ seconds, that is $3.6$ million joules. When we switch appliances on and off, $P$ jumps. The formula still holds: we split the interval at the jumps and add.
+
+## Electric charge
+
+Electric current is the rate at which charge passes through a cross-section of the conductor, $I(t) = Q'(t)$. So the charge that has passed is
+
+$$
+Q = \int_c^d I(t)\,dt .
+$$
+
+**Example.** Let
+
+$$
+I(t) = \begin{cases} 2t, & 0 < t \le 3 \\ t^2-4, & t > 3 \end{cases}
+$$
+
+in amperes. How much charge passes in the first $6$ seconds? $I$ has a jump at $3$, from $6$ to $5$. We split there:
+
+$$
+\begin{aligned}
+Q &= \int_0^3 2t\,dt + \int_3^6(t^2-4)\,dt \\
+&= 9 + \left[\frac{t^3}{3}-4t\right]_3^6 = 9 + 48 - (-3) = 60\ \text{C} .
+\end{aligned}
+$$
+
+The example comes from [math24.net](https://math24.net/integrals-electric-circuits.html).
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: let the current flow
+:::
+
+```{ojs}
+//| echo: false
+currents = [
+  {name: "2t, then t² − 4", f: t => t <= 3 ? 2 * t : t * t - 4, cut: 3},
+  {name: "I(t) = 5 sin(πt/3)", f: t => 5 * Math.sin(Math.PI * t / 3), cut: 3},
+  {name: "I(t) = 6 e^(−t/2)", f: t => 6 * Math.exp(-t / 2), cut: 3}
+]
+viewof c2 = Inputs.select(d3.range(currents.length), {label: "current", format: i => currents[i].name})
+viewof t2 = Inputs.range([0, 6], {step: 0.1, value: 4, label: "time t (s)"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = currents[c2], T = t2, inte = (g, a, b) => { if (b <= a) return 0; const n = 600, h = (b - a) / n; let r = 0; for (let i = 0; i < n; i++) r += h * g(a + (i + 0.5) * h); return r; };
+  const tot = (g, b) => inte(g, 0, Math.min(b, s.cut)) + inte(g, s.cut, b), Q = b => tot(s.f, b), ts = d3.range(0, 121).map(i => i / 20), I = ts.map(s.f), q = ts.map(Q);
+  const W = 440, H = 200, g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 22}`).style("width", "100%").style("max-width", W + "px");
+  const panel = (x0, vals, col, title) => {
+    const lo = Math.min(0, d3.min(vals)), hi = d3.max(vals), X = d3.scaleLinear([0, 6], [x0, x0 + 185]), Y = d3.scaleLinear([lo, hi], [H - 6, 26]);
+    g.append("text").attr("x", x0).attr("y", 14).attr("font-size", 13).attr("font-weight", 600).attr("fill", col).text(title);
+    [0, 3, 6].forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(v));
+    return [X, Y, () => { g.append("line").attr("x1", x0).attr("x2", x0 + 190).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#777"); g.append("line").attr("x1", X(T)).attr("x2", X(T)).attr("y1", H - 6).attr("y2", 26).attr("stroke", "#f28e2b").attr("stroke-dasharray", "4 3"); }];
+  };
+  const [X, Y, ax] = panel(14, I, "#4e79a7", "current I(t)"), a = [ts.filter(t => t <= s.cut + 1e-9), [s.cut + 1e-9, ...ts.filter(t => t > s.cut + 1e-9)]];
+  a.forEach(u => { const w = u.filter(t => t <= T + 1e-10); [[1, "#9ecae1"], [-1, "#f3b5b5"]].forEach(([e, col]) => g.append("path").attr("d", d3.area().x(t => X(t)).y0(Y(0)).y1(t => Y(e * s.f(t) > 0 ? s.f(t) : 0))(w)).attr("fill", col)); });
+  a.forEach(u => g.append("path").attr("d", d3.line().x(t => X(t)).y(t => Y(s.f(t)))(u)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.4)); ax();
+  const [X2, Y2, ax2] = panel(238, q, "#2f7d4f", "charge Q(t)");
+  g.append("path").attr("d", d3.line().x((v, i) => X2(ts[i])).y(v => Y2(v))(q)).attr("fill", "none").attr("stroke", "#2f7d4f").attr("stroke-width", 2.4); ax2();
+  const z = v => num(Math.abs(v) < 5e-4 ? 0 : v, 3); g.append("circle").attr("cx", X2(T)).attr("cy", Y2(Q(T))).attr("r", 5).attr("fill", "#2f7d4f");
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>current I(t)</td><td>${z(s.f(T))} A</td></tr><tr><td><b>charge Q = ∫ I dt</b></td><td><b>${z(Q(T))} C</b></td></tr><tr><td>energy ∫ R·I² dt, R = 1 Ω</td><td>${num(tot(t => s.f(t) ** 2, T), 2)} J</td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Blue: charge is added. Red: the current flows the other way and charge is subtracted.</div></div>`;
+}
+```
+:::
+
+Choose the sinusoidal current and $t = 6$, that is one full period. The total charge is zero, since the current flowed back. The energy, however, is not zero, because the power in a resistance $R$ is $R\,I^2 \ge 0$. This is why lamps light up on alternating current.
+
+## In R
+
+```{r}
+#| label: charge
+current <- function(t) ifelse(t <= 3, 2 * t, t^2 - 4)
+Q <- function(t) integrate(current, 0, min(t, 3))$value +
+  if (t > 3) integrate(current, 3, t)$value else 0
+sapply(c(1, 3, 6), Q)
+```
+
+`integrate` is called separately on the two pieces, just as on paper.
+
+## Summary
+
+- Work of a variable force: $W = \int_c^d F(x)\,dx$. For a spring it is $\frac12kd^2$.
+- Energy from power: $W = \int_c^d P(t)\,dt$. Charge from current: $Q = \int_c^d I(t)\,dt$.
+- Where the function has a jump, we split the integral.
+- An infinite path may need only finite work: this gives the escape velocity.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Stretching a spring by d takes work W. Stretching it by 2d, from the start, takes:", opts: ["2W", "4W", "8W"], ans: 1,
+     why: "The work is ½kd². Twice the d means four times the work."},
+    {q: "The force F(x) = 3 − x moves a body from 0 to 6. Its work is:", opts: ["9", "18", "0"], ans: 2,
+     why: "On [0, 3] the work is 9/2 and on [3, 6] it is −9/2."},
+    {q: "The current I(t) has a jump at time t = 3. The charge Q(t) = ∫₀ᵗ I:", opts: ["is continuous at 3", "has a jump too", "is not defined"], ans: 0,
+     why: "The integral of a bounded function is continuous. At 3 the graph of Q only has a corner."},
+    {q: "The kilowatt-hour measures:", opts: ["power", "charge", "energy"], ans: 2,
+     why: "It is power times time, that is ∫ P dt."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** A spring needs a force of $10\ \text{N}$ to stay stretched by $5\ \text{cm}$. How much work does it take to stretch it from $5$ to $10\ \text{cm}$?
+
+**3.** A current $I(t) = I_0\sin\frac{2\pi t}{T}$ flows through a resistance $R$. Find the charge and the energy over one period $T$.
+
+**4.** A capacitor discharges with current $I(t) = 2e^{-t/3}$, $t \ge 0$. How much charge passes in total? When has half of it passed?
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. We have $k = \frac{10}{0.05} = 200\ \text{N/m}$, so
+$$
+W = \int_{0.05}^{0.1}200x\,dx = 100\,(0.01-0.0025) = 0.75\ \text{J} .
+$$
+For the first $5\ \text{cm}$ the work is $0.25\ \text{J}$, one third of this.
+3. The charge is $0$, because the sine has zero integral over one period. For the energy
+$$
+\begin{aligned}
+W &= \int_0^T R\,I_0^2\sin^2\frac{2\pi t}{T}\,dt \\
+&= \frac{R\,I_0^2}{2}\int_0^T\left(1-\cos\frac{4\pi t}{T}\right)dt = \frac{R\,I_0^2\,T}{2} .
+\end{aligned}
+$$
+4. By time $s$ the charge that has passed is $\int_0^s 2e^{-t/3}\,dt = 6\left(1-e^{-s/3}\right)$, which tends to $6\ \text{C}$. Half of it has passed when $e^{-s/3} = \frac12$, that is $s = 3\ln 2 \approx 2.08\ \text{s}$.
+:::
+
+---
+
+**Next post:** *Limit of a sequence.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
