@@ -385,6 +385,16 @@ thumbs[["arc-length"]] <- function() {
   lines(cos(s)^3, sin(s)^3, col = col["red"], lwd = 7); points(cos(s)^3, sin(s)^3, pch = 19, cex = 3.2, col = ink)
 }
 
+thumbs[["surfaces-of-revolution"]] <- function() {
+  # η σάλπιγγα του Γαβριήλ
+  plot.new(); plot.window(c(0.6, 9.2), c(-1.1, 1.1))
+  x <- seq(1, 9.2, length.out = 400); tt <- seq(0, 2 * pi, length.out = 200); th <- seq(-pi / 2, pi / 2, length.out = 80)
+  polygon(c(x, rev(x)), c(1 / x, -1 / rev(x)), col = "#f3cf9a", border = NA)
+  lines(x, 1 / x, col = "#c0702a", lwd = 12); lines(x, -1 / x, col = "#c0702a", lwd = 12)
+  for (s in c(1.6, 2.4, 3.4, 4.7, 6.3)) lines(s + 0.28 * cos(th) / s, sin(th) / s, col = "#c0702a", lwd = 5)
+  polygon(1 + 0.28 * cos(tt), sin(tt), col = "#fbe9cf", border = "#c0702a", lwd = 12)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

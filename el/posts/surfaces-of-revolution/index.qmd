@@ -1,0 +1,236 @@
+---
+title: "Επιφάνειες εκ περιστροφής: άπειρη επιφάνεια με πεπερασμένο όγκο"
+description: "Υπάρχει ένα χωνί που γεμίζει με λίγη μπογιά, αλλά δεν φτάνει καμία ποσότητα για να το βάψουμε. Το αποδεικνύουμε με δύο ολοκληρώματα."
+date: 2027-05-07
+image: thumbnail.png
+categories: [Εφαρμογές, R, Διαδραστικό]
+keywords: [εμβαδόν επιφάνειας εκ περιστροφής, σάλπιγγα του Γαβριήλ, εμβαδόν σφαίρας, γενικευμένο ολοκλήρωμα, κόλουρος κώνος]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Περιστρέφουμε την $y = \frac1x$, $x \ge 1$, γύρω από τον άξονα $x$. Βγαίνει ένα χωνί που στενεύει χωρίς να τελειώνει, η **σάλπιγγα του Γαβριήλ**. Χωράει $\pi$ κυβικές μονάδες μπογιάς, κι όμως η επιφάνειά της είναι άπειρη. Για να το δούμε, χρειαζόμαστε πρώτα τον τύπο για το εμβαδόν μιας επιφάνειας εκ περιστροφής.
+
+## Ο τύπος
+
+Μια μικρή χορδή της $y = f(x)$, όταν περιστραφεί γύρω από τον άξονα $x$, γράφει την παράπλευρη επιφάνεια ενός κόλουρου κώνου. Αν οι ακτίνες των βάσεων είναι $r_1$, $r_2$ και η πλευρά $\ell$, το εμβαδόν της είναι
+
+$$
+\pi(r_1+r_2)\,\ell = 2\pi\,\frac{r_1+r_2}{2}\,\ell ,
+$$
+
+δηλαδή η μέση περίμετρος επί την πλευρά. Η πλευρά είναι το μήκος της χορδής, που [όπως είδαμε](../arc-length/index.qmd) είναι περίπου $\sqrt{1+f'(x)^2}\,\Delta x$. Αθροίζουμε και περνάμε στο όριο. Για $f$ με συνεχή παράγωγο στο $[c, d]$
+
+$$
+E = 2\pi\int_c^d |f(x)|\sqrt{1+f'(x)^2}\,dx .
+$$
+
+Για καμπύλη $x = x(t)$, $y = y(t)$ αντίστοιχα
+
+$$
+E = 2\pi\int_c^d |y(t)|\sqrt{x'(t)^2+y'(t)^2}\,dt .
+$$
+
+**Γιατί χρειάζεται η ρίζα.** Στους όγκους αρκούσαν λεπτοί κύλινδροι. Εδώ όχι. Για τον κώνο $y = \frac rh x$, $0 \le x \le h$, οι κύλινδροι δίνουν $2\pi\int_0^h \frac rh x\,dx = \pi r h$. Το σωστό είναι $\pi r\lambda$, με $\lambda = \sqrt{r^2+h^2}$ την πλευρά του κώνου. Η κλίση δεν χάνεται όσο λεπτές κι αν γίνουν οι φέτες.
+
+## Η σφαίρα
+
+Για $f(x) = \sqrt{r^2-x^2}$ είναι $f'(x) = -\frac{x}{\sqrt{r^2-x^2}}$, άρα
+
+$$
+f(x)\sqrt{1+f'(x)^2} = \sqrt{r^2-x^2}\cdot\frac{r}{\sqrt{r^2-x^2}} = r .
+$$
+
+Η συνάρτηση που ολοκληρώνουμε είναι σταθερή. Για μια ζώνη της σφαίρας ύψους $h$ το εμβαδόν είναι λοιπόν
+
+$$
+E = 2\pi r h ,
+$$
+
+όπου κι αν βρίσκεται η ζώνη. Για $h = 2r$ παίρνουμε ολόκληρη τη σφαίρα: $E = 4\pi r^2$. Στα άκρα $x = \pm r$ η $f'$ δεν ορίζεται, αλλά φτάνουμε εκεί με όριο.
+
+Το $2\pi r h$ είναι και το εμβαδόν της λωρίδας ύψους $h$ στον κύλινδρο που περιβάλλει τη σφαίρα. Το αποτέλεσμα είναι του Αρχιμήδη.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: μετακινήστε τη ζώνη
+:::
+
+```{ojs}
+//| echo: false
+viewof h2 = Inputs.range([0.1, 2], {step: 0.05, value: 0.5, label: "ύψος ζώνης h"})
+viewof c2 = Inputs.range([0, 100], {step: 1, value: 80, label: "θέση (%)"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const h = h2, c = -1 + (2 - h) * c2 / 100, d = c + h, W = 440, H = 230, k = 96, cx = 220, cy = H / 2, r = y => Math.sqrt(Math.max(0, 1 - y * y)), e = 0.2;
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px"), Y = y => cy - k * y, ys = d3.range(0, 101).map(i => c + h * i / 100);
+  g.append("circle").attr("cx", cx).attr("cy", cy).attr("r", k).attr("fill", "#edf2f7").attr("stroke", "#9fb0c2");
+  [-1, 1].forEach(u => g.append("line").attr("x1", cx + u * k).attr("x2", cx + u * k).attr("y1", Y(1)).attr("y2", Y(-1)).attr("stroke", "#4e79a7").attr("stroke-dasharray", "5 4"));
+  const side = u => ys.map(y => [cx + u * k * r(y), Y(y)]), L = side(-1), R = side(1).reverse(), P = a => a.map(q => q.map(v => v.toFixed(1)).join(",")).join("L");
+  g.append("path").attr("d", `M${P(L)}A${k * r(d)},${e * k * r(d)} 0 0 0 ${cx + k * r(d)},${Y(d)}L${P(R)}A${k * r(c)},${e * k * r(c)} 0 0 1 ${cx - k * r(c)},${Y(c)}Z`).attr("fill", "#f28e2b").attr("opacity", 0.8).attr("stroke", "#c0702a").attr("stroke-width", 1.6);
+  [-1, 1].forEach(u => g.append("line").attr("x1", cx + u * k).attr("x2", cx + u * k).attr("y1", Y(d)).attr("y2", Y(c)).attr("stroke", "#4e79a7").attr("stroke-width", 6));
+  const G = y => (y * r(y) + Math.asin(Math.max(-1, Math.min(1, y)))) / 2, tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><b>εμβαδόν ζώνης</b></td><td><b>${num(2 * Math.PI * h, 4)}</b></td></tr><tr><td>λωρίδα κυλίνδρου 2πr·h</td><td>${num(2 * Math.PI * h, 4)}</td></tr><tr><td>μέρος της σφαίρας</td><td>${num(50 * h, 1)}%</td></tr><tr><td class="ix-no">✗ χωρίς τη ρίζα</td><td>${num(2 * Math.PI * (G(d) - G(c)), 4)}</td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Πορτοκαλί: η ζώνη της σφαίρας ακτίνας 1. Μπλε: ο κύλινδρος που την περιβάλλει και η λωρίδα του στο ίδιο ύψος.</div></div>`;
+}
+```
+:::
+
+## Η σάλπιγγα του Γαβριήλ
+
+**Όγκος.** Με [δίσκους](../volumes-disks/index.qmd) και [γενικευμένο ολοκλήρωμα](../improper-integrals-infinite/index.qmd)
+
+$$
+V = \pi\int_1^{+\infty}\frac{dx}{x^2} = \pi .
+$$
+
+**Επιφάνεια.** Είναι $f'(x) = -\frac{1}{x^2}$ και η ρίζα είναι μεγαλύτερη από $1$, άρα
+
+$$
+E = 2\pi\int_1^{+\infty}\frac1x\sqrt{1+\frac{1}{x^4}}\,dx \ge 2\pi\int_1^{+\infty}\frac{dx}{x} = +\infty .
+$$
+
+Από το [κριτήριο σύγκρισης](../improper-convergence-tests/index.qmd) το ολοκλήρωμα αποκλίνει.
+
+**Το παράδοξο του βαφέα.** Αν γεμίσουμε τη σάλπιγγα με $\pi$ κυβικές μονάδες μπογιάς, δεν βάψαμε και το εσωτερικό της; Η απάντηση είναι στο πάχος. Στρώμα σταθερού πάχους πάνω σε άπειρη επιφάνεια θέλει άπειρη μπογιά. Μέσα στη σάλπιγγα όμως το στρώμα δεν μπορεί να έχει σταθερό πάχος: λεπταίνει μαζί με το χωνί, γιατί δεν ξεπερνά την ακτίνα $\frac1x$. Με στρώμα που λεπταίνει αρκετά γρήγορα, και μια άπειρη επιφάνεια βάφεται με πεπερασμένη ποσότητα.
+
+Τι συμβαίνει με την $y = \frac{1}{x^p}$;
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: αλλάξτε τον εκθέτη
+:::
+
+```{ojs}
+//| echo: false
+viewof p1 = Inputs.range([0.3, 1.5], {step: 0.05, value: 1, label: "εκθέτης p"})
+viewof k1 = Inputs.range([0.5, 6], {step: 0.5, value: 1, label: "m = 10ᵏ, k"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const p = Math.round(p1 * 100) / 100, k = k1, m = Math.pow(10, k), f = x => Math.pow(x, -p);
+  // με x = e^s, κανόνας του μέσου
+  const I = (g, M) => { const S = Math.log(M), N = 20000, h = S / N; let s = 0; for (let i = 0; i < N; i++) { const x = Math.exp((i + 0.5) * h); s += h * x * g(x); } return s; };
+  const vol = M => Math.PI * I(x => f(x) ** 2, M), sur = M => 2 * Math.PI * I(x => f(x) * Math.sqrt(1 + (p * Math.pow(x, -p - 1)) ** 2), M);
+  const W = 440, H = 190, X = d3.scaleLinear([0.7, 10], [0, W]), Y = d3.scaleLinear([-1.1, 1.1], [H, 0]), b = Math.min(10, m), xs = d3.range(0, 301).map(i => 1 + (b - 1) * i / 300), e = 0.16;
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("path").attr("d", d3.area().x(x => X(x)).y0(x => Y(-f(x))).y1(x => Y(f(x)))(xs)).attr("fill", "#f3cf9a").attr("stroke", "#c0702a").attr("stroke-width", 1.8);
+  const ry = Y(0) - Y(1); g.append("ellipse").attr("cx", X(1)).attr("cy", Y(0)).attr("rx", e * ry).attr("ry", ry).attr("fill", "#fbe9cf").attr("stroke", "#c0702a").attr("stroke-width", 1.8);
+  d3.range(2, b, 1).forEach(x => g.append("path").attr("d", `M${X(x)},${Y(f(x))}A${e * ry * f(x)},${ry * f(x)} 0 0 1 ${X(x)},${Y(-f(x))}`).attr("fill", "none").attr("stroke", "#c0702a").attr("stroke-width", 0.8).attr("opacity", 0.7));
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#777").attr("stroke-dasharray", "4 4");
+  const Vf = p > 0.5, Ef = p > 1, tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td></td><td>όγκος</td><td>επιφάνεια</td></tr><tr><td>1 ≤ x ≤ ${num(m, m < 100 ? 1 : 0)}</td><td>${num(vol(m), 4)}</td><td>${num(sur(m), 4)}</td></tr><tr><td>ως το άπειρο</td><td><b>${Vf ? num(Math.PI / (2 * p - 1), 4) : "+∞"}</b></td><td><b>${Ef ? "πεπερασμένη" : "+∞"}</b></td></tr>`;
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = `<span>${Vf && !Ef ? '<span class="ix-ok">Πεπερασμένος όγκος, άπειρη επιφάνεια.</span>' : Ef ? "Και τα δύο είναι πεπερασμένα." : "Και τα δύο είναι άπειρα."}</span>`;
+  return html`<div>${g.node()}${tb}${n}</div>`;
+}
+```
+:::
+
+## Στην R
+
+```{r}
+#| label: horn
+surface <- function(f, df, from, to)
+  2 * pi * integrate(function(x) f(x) * sqrt(1 + df(x)^2), from, to,
+                     subdivisions = 2000)$value
+horn <- function(b) surface(function(x) 1 / x, function(x) -1 / x^2, 1, b)
+m <- 10^(1:4)
+data.frame(m,
+  volume  = pi * (1 - 1 / m),
+  surface = sapply(m, horn))
+```
+
+Ο όγκος πλησιάζει το $\pi$. Η επιφάνεια μεγαλώνει κατά $2\pi\ln 10 \approx 14{,}47$ κάθε φορά που δεκαπλασιάζεται το $m$, και δεν σταματά ποτέ.
+
+## Σύνοψη
+
+- $E = 2\pi\int_c^d |f(x)|\sqrt{1+f'(x)^2}\,dx$ για περιστροφή γύρω από τον άξονα $x$.
+- Η ρίζα δεν παραλείπεται: οι κύλινδροι αρκούν για τον όγκο, όχι για την επιφάνεια.
+- Μια ζώνη σφαίρας έχει εμβαδόν $2\pi rh$, ανεξάρτητα από τη θέση της.
+- Η σάλπιγγα του Γαβριήλ έχει όγκο $\pi$ και άπειρη επιφάνεια.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Ποιος τύπος δίνει το εμβαδόν της επιφάνειας από την περιστροφή της y = f(x) ≥ 0 γύρω από τον άξονα x;", opts: ["2π ∫ f(x) dx", "π ∫ f(x)² dx", "2π ∫ f(x) √(1 + f′(x)²) dx"], ans: 2,
+     why: "Κάθε ζώνη έχει περίμετρο 2πf(x) και πλάτος το μήκος της μικρής χορδής, όχι το dx."},
+    {q: "Η y = 1/x, x ≥ 1, περιστρέφεται γύρω από τον άξονα x. Ο όγκος και η επιφάνεια είναι:", opts: ["π και +∞", "+∞ και π", "π και 2π"], ans: 0,
+     why: "Ο όγκος είναι π ∫ 1/x² dx = π. Η επιφάνεια είναι μεγαλύτερη από 2π ∫ 1/x dx = +∞."},
+    {q: "Δύο ζώνες της ίδιας σφαίρας έχουν το ίδιο ύψος, η μία στον ισημερινό και η άλλη στον πόλο. Μεγαλύτερο εμβαδόν έχει:", opts: ["ο ισημερινός", "καμία", "ο πόλος"], ans: 1,
+     why: "Το εμβαδόν είναι 2πr·h και εξαρτάται μόνο από το ύψος h."},
+    {q: "Με x = x(t), y = y(t), περιστροφή γύρω από τον άξονα x, ποια είναι η ακτίνα κάθε ζώνης;", opts: ["|x(t)|", "|y(t)|", "|y′(t)|"], ans: 1,
+     why: "Ακτίνα είναι η απόσταση από τον άξονα περιστροφής, δηλαδή |y|."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Βρείτε το εμβαδόν της επιφάνειας από την περιστροφή της $y = \sqrt{x-1}$, $1 \le x \le 2$, γύρω από τον άξονα $x$.
+
+**3.** Βρείτε το εμβαδόν της επιφάνειας από την περιστροφή της $y = \sin x$, $0 \le x \le \pi$, γύρω από τον άξονα $x$. Δίνεται ότι
+$$
+2\int\sqrt{1+u^2}\,du = u\sqrt{1+u^2} + \ln\left(u+\sqrt{1+u^2}\right) + c .
+$$
+
+**4.** Για ποια $p > 0$ η περιστροφή της $y = \frac{1}{x^p}$, $x \ge 1$, δίνει πεπερασμένο όγκο αλλά άπειρη επιφάνεια;
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Είναι $1 + y'^2 = 1 + \frac{1}{4(x-1)}$, άρα $y\sqrt{1+y'^2} = \sqrt{x-1+\frac14} = \sqrt{x-\frac34}$ και
+$$
+\begin{aligned}
+E &= 2\pi\int_1^2\sqrt{x-\tfrac34}\,dx = \frac{4\pi}{3}\left[\left(x-\tfrac34\right)^{3/2}\right]_1^2 \\
+&= \frac{4\pi}{3}\left(\frac{5\sqrt5}{8}-\frac18\right) = \frac\pi6\left(5\sqrt5-1\right) .
+\end{aligned}
+$$
+3. Με $u = \cos x$
+$$
+\begin{aligned}
+E &= 2\pi\int_0^\pi\sin x\sqrt{1+\cos^2x}\,dx = 2\pi\int_{-1}^1\sqrt{1+u^2}\,du \\
+&= 2\pi\left(\sqrt2+\ln\left(1+\sqrt2\right)\right) \approx 14{,}42 .
+\end{aligned}
+$$
+4. Ο όγκος είναι $\pi\int_1^{+\infty}\frac{dx}{x^{2p}}$ και συγκλίνει για $2p > 1$. Στην επιφάνεια η ρίζα τείνει στο $1$, άρα από το οριακό κριτήριο συμπεριφέρεται όπως το $\int_1^{+\infty}\frac{dx}{x^p}$, που αποκλίνει για $p \le 1$. Άρα $\frac12 < p \le 1$.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Έργο δύναμης και ηλεκτρικό φορτίο.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
