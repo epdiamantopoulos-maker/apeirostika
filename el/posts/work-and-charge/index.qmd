@@ -1,0 +1,257 @@
+---
+title: "Έργο δύναμης και ηλεκτρικό φορτίο"
+description: "Διπλό τέντωμα σε ένα ελατήριο θέλει τετραπλάσιο έργο. Το ίδιο ολοκλήρωμα δίνει το έργο, το φορτίο, την ενέργεια και την ταχύτητα διαφυγής από τη Γη."
+date: 2027-05-12
+image: thumbnail.png
+categories: [Εφαρμογές, R, Διαδραστικό]
+keywords: [έργο δύναμης, ηλεκτρικό φορτίο, ένταση ρεύματος, νόμος του Hooke, ταχύτητα διαφυγής, κιλοβατώρα]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Τεντώνουμε ένα ελατήριο κατά $5$ εκατοστά και μετά άλλο τόσο. Το δεύτερο μισό θέλει τριπλάσιο έργο από το πρώτο, γιατί η δύναμη μεγαλώνει όσο τραβάμε. Όταν ένα μέγεθος μεταβάλλεται, ο πολλαπλασιασμός γίνεται ολοκλήρωμα. Θα το δούμε σε έργο, ενέργεια και ηλεκτρικό φορτίο.
+
+## Έργο μεταβλητής δύναμης
+
+Σταθερή δύναμη $F$, στη διεύθυνση της κίνησης, παράγει σε μετατόπιση $\Delta x$ έργο $F\,\Delta x$. Αν η δύναμη είναι συνεχής συνάρτηση $F(x)$ της θέσης, χωρίζουμε τη διαδρομή σε μικρά κομμάτια. Σε καθένα η δύναμη είναι σχεδόν σταθερή. Το άθροισμα των $F(x_i)\,\Delta x$ είναι [άθροισμα Riemann](../riemann-sums/index.qmd) και στο όριο
+
+$$
+W = \int_c^d F(x)\,dx .
+$$
+
+Με δύναμη σε νιούτον και απόσταση σε μέτρα, το έργο βγαίνει σε τζάουλ.
+
+**Παράδειγμα.** Η δύναμη $F(x) = 3x-5$ μετακινεί ένα σώμα από τη θέση όπου $F = 1$ ως τη θέση όπου $F = 4$. Από $3x-5 = 1$ και $3x-5 = 4$ βρίσκουμε $x = 2$ και $x = 3$. Άρα
+
+$$
+W = \int_2^3(3x-5)\,dx = \left[\frac{3x^2}{2}-5x\right]_2^3 = \frac52 .
+$$
+
+**Ελατήριο.** Ο νόμος του Hooke λέει ότι για επιμήκυνση $x$ χρειάζεται δύναμη $kx$. Για να τεντώσουμε το ελατήριο από τη θέση ισορροπίας κατά $d$, το έργο είναι
+
+$$
+W = \int_0^d kx\,dx = \frac12kd^2 .
+$$
+
+Διπλό $d$ σημαίνει τετραπλάσιο έργο.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: αλλάξτε δύναμη και διαδρομή
+:::
+
+```{ojs}
+//| echo: false
+forces = [
+  {name: "F(x) = 2x  (ελατήριο)", f: x => 2 * x, W: x => x * x},
+  {name: "F(x) = 3x − 5", f: x => 3 * x - 5, W: x => 1.5 * x * x - 5 * x},
+  {name: "F(x) = 8/x²  (βαρύτητα)", f: x => 8 / (x * x), W: x => -8 / x},
+  {name: "F(x) = 3  (σταθερή)", f: x => 3, W: x => 3 * x}
+]
+viewof f1 = Inputs.select(d3.range(forces.length), {label: "δύναμη", value: 1, format: i => forces[i].name})
+viewof p1 = Inputs.range([1, 4], {step: 0.1, value: 2, label: "από c"})
+viewof q1 = Inputs.range([1, 4], {step: 0.1, value: 3, label: "έως d"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = forces[f1], c = p1, d = q1, W = 440, H = 210, xs = d3.range(0, 301).map(i => 1 + 3 * i / 300), vs = xs.map(s.f), lo = Math.min(0, d3.min(vs)), hi = Math.max(0, d3.max(vs));
+  const X = d3.scaleLinear([0.9, 4.1], [30, W - 8]), Y = d3.scaleLinear([lo - 0.08 * (hi - lo), hi + 0.08 * (hi - lo)], [H - 8, 8]), dir = d >= c ? 1 : -1, m = Math.min(c, d), M = Math.max(c, d);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px"), seg = d3.range(0, 201).map(i => m + (M - m) * i / 200);
+  [[1, "#9ecae1"], [-1, "#f3b5b5"]].forEach(([u, col]) => g.append("path").attr("d", d3.area().x(x => X(x)).y0(Y(0)).y1(x => Y(u * dir * s.f(x) > 0 ? s.f(x) : 0))(seg)).attr("fill", col));
+  g.append("line").attr("x1", 20).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#777");
+  [1, 2, 3, 4].forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 12).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(v));
+  g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(s.f(x)))(xs)).attr("fill", "none").attr("stroke", "#33415c").attr("stroke-width", 2.4);
+  [[c, "c"], [d, "d"]].forEach(([v, n]) => { g.append("line").attr("x1", X(v)).attr("x2", X(v)).attr("y1", Y(0)).attr("y2", Y(s.f(v))).attr("stroke", "#33415c").attr("stroke-dasharray", "4 3"); g.append("circle").attr("cx", X(v)).attr("cy", Y(0)).attr("r", 4).attr("fill", n === "c" ? "#33415c" : "#f28e2b"); });
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><b>έργο</b> ∫ F(x) dx</td><td><b>${num(s.W(d) - s.W(c), 3)} J</b></td></tr><tr><td>F(c)·(d − c)</td><td>${num(s.f(c) * (d - c), 3)} J</td></tr><tr><td>F(d)·(d − c)</td><td>${num(s.f(d) * (d - c), 3)} J</td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Μπλε: θετικό έργο. Κόκκινο: αρνητικό έργο. Οι δύο τελευταίες γραμμές θεωρούν τη δύναμη σταθερή.</div></div>`;
+}
+```
+:::
+
+Για $F(x) = 3x-5$ ξεκινήστε από το $c = 1$: στην αρχή η δύναμη αντιτίθεται στην κίνηση και το έργο της είναι αρνητικό.
+
+## Πόσο έργο για να φύγουμε από τη Γη;
+
+Σε απόσταση $x$ από το κέντρο της Γης, σώμα μάζας $m$ έλκεται με δύναμη $mg\frac{R^2}{x^2}$, όπου $R$ η ακτίνα της Γης και $g$ η επιτάχυνση της βαρύτητας στην επιφάνεια. Για να απομακρυνθεί απεριόριστα χρειάζεται έργο
+
+$$
+W = \int_R^{+\infty} mg\frac{R^2}{x^2}\,dx = mgR .
+$$
+
+Η διαδρομή είναι άπειρη αλλά το έργο πεπερασμένο, γιατί το [γενικευμένο ολοκλήρωμα](../improper-integrals-infinite/index.qmd) συγκλίνει. Αν όλο το έργο το δώσει η αρχική κινητική ενέργεια $\frac12mv^2$, βρίσκουμε $v = \sqrt{2gR}$. Με $g \approx 9{,}81\ \text{m/s}^2$ και $R \approx 6371\ \text{km}$ είναι $v \approx 11{,}2\ \text{km/s}$, η **ταχύτητα διαφυγής**. Η αντίσταση του αέρα έχει αγνοηθεί.
+
+## Ενέργεια από ισχύ
+
+Η ισχύς $P$ είναι ο ρυθμός με τον οποίο καταναλώνεται ενέργεια, $P(t) = W'(t)$. Από το [θεμελιώδες θεώρημα](../second-fundamental-theorem/index.qmd), για συνεχή $P$, η ενέργεια από τη στιγμή $c$ ως τη στιγμή $d$ είναι
+
+$$
+W = \int_c^d P(t)\,dt .
+$$
+
+Αυτό μετράει ο μετρητής του σπιτιού. Μια κιλοβατώρα είναι $1000\ \text{W}$ για $3600$ δευτερόλεπτα, δηλαδή $3{,}6$ εκατομμύρια τζάουλ. Όταν ανάβουμε και σβήνουμε συσκευές, η $P$ κάνει άλματα. Ο τύπος ισχύει και τότε: χωρίζουμε το διάστημα στα σημεία των αλμάτων και προσθέτουμε.
+
+## Ηλεκτρικό φορτίο
+
+Η ένταση του ρεύματος είναι ο ρυθμός με τον οποίο περνά φορτίο από μια διατομή του αγωγού, $I(t) = Q'(t)$. Άρα το φορτίο που πέρασε είναι
+
+$$
+Q = \int_c^d I(t)\,dt .
+$$
+
+**Παράδειγμα.** Έστω
+
+$$
+I(t) = \begin{cases} 2t, & 0 < t \le 3 \\ t^2-4, & t > 3 \end{cases}
+$$
+
+σε αμπέρ. Πόσο φορτίο περνά στα πρώτα $6$ δευτερόλεπτα; Η $I$ έχει άλμα στο $3$, από το $6$ στο $5$. Χωρίζουμε εκεί:
+
+$$
+\begin{aligned}
+Q &= \int_0^3 2t\,dt + \int_3^6(t^2-4)\,dt \\
+&= 9 + \left[\frac{t^3}{3}-4t\right]_3^6 = 9 + 48 - (-3) = 60\ \text{C} .
+\end{aligned}
+$$
+
+Το παράδειγμα είναι από το [math24.net](https://math24.net/integrals-electric-circuits.html).
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: αφήστε το ρεύμα να περάσει
+:::
+
+```{ojs}
+//| echo: false
+currents = [
+  {name: "2t, μετά t² − 4", f: t => t <= 3 ? 2 * t : t * t - 4, cut: 3},
+  {name: "I(t) = 5 sin(πt/3)", f: t => 5 * Math.sin(Math.PI * t / 3), cut: 3},
+  {name: "I(t) = 6 e^(−t/2)", f: t => 6 * Math.exp(-t / 2), cut: 3}
+]
+viewof c2 = Inputs.select(d3.range(currents.length), {label: "ένταση", format: i => currents[i].name})
+viewof t2 = Inputs.range([0, 6], {step: 0.1, value: 4, label: "χρόνος t (s)"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = currents[c2], T = t2, inte = (g, a, b) => { if (b <= a) return 0; const n = 600, h = (b - a) / n; let r = 0; for (let i = 0; i < n; i++) r += h * g(a + (i + 0.5) * h); return r; };
+  const tot = (g, b) => inte(g, 0, Math.min(b, s.cut)) + inte(g, s.cut, b), Q = b => tot(s.f, b), ts = d3.range(0, 121).map(i => i / 20), I = ts.map(s.f), q = ts.map(Q);
+  const W = 440, H = 200, g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 22}`).style("width", "100%").style("max-width", W + "px");
+  const panel = (x0, vals, col, title) => {
+    const lo = Math.min(0, d3.min(vals)), hi = d3.max(vals), X = d3.scaleLinear([0, 6], [x0, x0 + 185]), Y = d3.scaleLinear([lo, hi], [H - 6, 26]);
+    g.append("text").attr("x", x0).attr("y", 14).attr("font-size", 13).attr("font-weight", 600).attr("fill", col).text(title);
+    [0, 3, 6].forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(v));
+    return [X, Y, () => { g.append("line").attr("x1", x0).attr("x2", x0 + 190).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#777"); g.append("line").attr("x1", X(T)).attr("x2", X(T)).attr("y1", H - 6).attr("y2", 26).attr("stroke", "#f28e2b").attr("stroke-dasharray", "4 3"); }];
+  };
+  const [X, Y, ax] = panel(14, I, "#4e79a7", "ένταση I(t)"), a = [ts.filter(t => t <= s.cut + 1e-9), [s.cut + 1e-9, ...ts.filter(t => t > s.cut + 1e-9)]];
+  a.forEach(u => { const w = u.filter(t => t <= T + 1e-10); [[1, "#9ecae1"], [-1, "#f3b5b5"]].forEach(([e, col]) => g.append("path").attr("d", d3.area().x(t => X(t)).y0(Y(0)).y1(t => Y(e * s.f(t) > 0 ? s.f(t) : 0))(w)).attr("fill", col)); });
+  a.forEach(u => g.append("path").attr("d", d3.line().x(t => X(t)).y(t => Y(s.f(t)))(u)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.4)); ax();
+  const [X2, Y2, ax2] = panel(238, q, "#2f7d4f", "φορτίο Q(t)");
+  g.append("path").attr("d", d3.line().x((v, i) => X2(ts[i])).y(v => Y2(v))(q)).attr("fill", "none").attr("stroke", "#2f7d4f").attr("stroke-width", 2.4); ax2();
+  const z = v => num(Math.abs(v) < 5e-4 ? 0 : v, 3); g.append("circle").attr("cx", X2(T)).attr("cy", Y2(Q(T))).attr("r", 5).attr("fill", "#2f7d4f");
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>ένταση I(t)</td><td>${z(s.f(T))} A</td></tr><tr><td><b>φορτίο Q = ∫ I dt</b></td><td><b>${z(Q(T))} C</b></td></tr><tr><td>ενέργεια ∫ R·I² dt, R = 1 Ω</td><td>${num(tot(t => s.f(t) ** 2, T), 2)} J</td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Μπλε: το φορτίο προστίθεται. Κόκκινο: το ρεύμα έχει αντίθετη φορά και το φορτίο αφαιρείται.</div></div>`;
+}
+```
+:::
+
+Επιλέξτε το ημιτονοειδές ρεύμα και $t = 6$, δηλαδή μία πλήρη περίοδο. Το συνολικό φορτίο είναι μηδέν, αφού το ρεύμα γύρισε πίσω. Η ενέργεια όμως δεν είναι μηδέν, γιατί η ισχύς σε αντίσταση $R$ είναι $R\,I^2 \ge 0$. Γι' αυτό οι λάμπες ανάβουν με εναλλασσόμενο ρεύμα.
+
+## Στην R
+
+```{r}
+#| label: charge
+current <- function(t) ifelse(t <= 3, 2 * t, t^2 - 4)
+Q <- function(t) integrate(current, 0, min(t, 3))$value +
+  if (t > 3) integrate(current, 3, t)$value else 0
+sapply(c(1, 3, 6), Q)
+```
+
+Η `integrate` καλείται χωριστά στα δύο κομμάτια, όπως στο χαρτί.
+
+## Σύνοψη
+
+- Έργο μεταβλητής δύναμης: $W = \int_c^d F(x)\,dx$. Για ελατήριο είναι $\frac12kd^2$.
+- Ενέργεια από ισχύ: $W = \int_c^d P(t)\,dt$. Φορτίο από ένταση: $Q = \int_c^d I(t)\,dt$.
+- Όπου η συνάρτηση έχει άλμα, χωρίζουμε το ολοκλήρωμα.
+- Άπειρη διαδρομή μπορεί να θέλει πεπερασμένο έργο: έτσι βγαίνει η ταχύτητα διαφυγής.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Για να τεντώσουμε ένα ελατήριο κατά d χρειάζεται έργο W. Για 2d, από την αρχή, χρειάζεται:", opts: ["2W", "4W", "8W"], ans: 1,
+     why: "Το έργο είναι ½kd². Διπλό d σημαίνει τετραπλάσιο έργο."},
+    {q: "Η δύναμη F(x) = 3 − x μετακινεί ένα σώμα από το 0 στο 6. Το έργο της είναι:", opts: ["9", "18", "0"], ans: 2,
+     why: "Στο [0, 3] το έργο είναι 9/2 και στο [3, 6] είναι −9/2."},
+    {q: "Η ένταση I(t) έχει ένα άλμα τη στιγμή t = 3. Το φορτίο Q(t) = ∫₀ᵗ I:", opts: ["είναι συνεχές στο 3", "έχει κι αυτό άλμα", "δεν ορίζεται"], ans: 0,
+     why: "Το ολοκλήρωμα φραγμένης συνάρτησης είναι συνεχές. Στο 3 το γράφημα του Q κάνει μόνο γωνία."},
+    {q: "Η κιλοβατώρα μετράει:", opts: ["ισχύ", "φορτίο", "ενέργεια"], ans: 2,
+     why: "Είναι ισχύς επί χρόνο, δηλαδή ∫ P dt."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Ένα ελατήριο χρειάζεται δύναμη $10\ \text{N}$ για να μείνει τεντωμένο κατά $5\ \text{cm}$. Πόσο έργο χρειάζεται για να τεντωθεί από τα $5$ στα $10\ \text{cm}$;
+
+**3.** Ρεύμα $I(t) = I_0\sin\frac{2\pi t}{T}$ διαρρέει αντίσταση $R$. Βρείτε το φορτίο και την ενέργεια σε μία περίοδο $T$.
+
+**4.** Ένας πυκνωτής εκφορτίζεται με ρεύμα $I(t) = 2e^{-t/3}$, $t \ge 0$. Πόσο φορτίο περνά συνολικά; Πότε έχει περάσει το μισό;
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Είναι $k = \frac{10}{0{,}05} = 200\ \text{N/m}$, άρα
+$$
+W = \int_{0{,}05}^{0{,}1}200x\,dx = 100\,(0{,}01-0{,}0025) = 0{,}75\ \text{J} .
+$$
+Για τα πρώτα $5\ \text{cm}$ το έργο είναι $0{,}25\ \text{J}$, το ένα τρίτο.
+3. Το φορτίο είναι $0$, γιατί το ημίτονο έχει μηδενικό ολοκλήρωμα σε μία περίοδο. Για την ενέργεια
+$$
+\begin{aligned}
+W &= \int_0^T R\,I_0^2\sin^2\frac{2\pi t}{T}\,dt \\
+&= \frac{R\,I_0^2}{2}\int_0^T\left(1-\cos\frac{4\pi t}{T}\right)dt = \frac{R\,I_0^2\,T}{2} .
+\end{aligned}
+$$
+4. Ως τη στιγμή $s$ έχει περάσει φορτίο $\int_0^s 2e^{-t/3}\,dt = 6\left(1-e^{-s/3}\right)$, που τείνει στο $6\ \text{C}$. Το μισό περνά όταν $e^{-s/3} = \frac12$, δηλαδή $s = 3\ln 2 \approx 2{,}08\ \text{s}$.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Όριο ακολουθίας.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

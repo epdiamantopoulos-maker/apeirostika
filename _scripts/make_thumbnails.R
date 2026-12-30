@@ -395,6 +395,17 @@ thumbs[["surfaces-of-revolution"]] <- function() {
   polygon(1 + 0.28 * cos(tt), sin(tt), col = "#fbe9cf", border = "#c0702a", lwd = 12)
 }
 
+thumbs[["work-and-charge"]] <- function() {
+  # έργο ελατηρίου: 1 προς 3
+  plot.new(); plot.window(c(-0.1, 2.1), c(-0.1, 3.1))
+  xs <- c(0, 0.08, rep(seq(0.16, 1.44, length.out = 9), 1), 1.52, 1.6)
+  lines(xs, 2.72 + c(0, 0, rep(c(0.22, -0.22), 5)[1:9], 0, 0), col = "#33415c", lwd = 9)
+  rect(1.6, 2.44, 1.9, 3, col = "#f28e2b", border = NA)
+  polygon(c(0, 1, 1), c(0, 0, 1.1), col = "#9ecae1", border = NA)
+  polygon(c(1, 2, 2, 1), c(0, 0, 2.2, 1.1), col = "#f6c08a", border = NA)
+  segments(0, 0, 2.1, 0, col = "#777777", lwd = 5); segments(0, 0, 2, 2.2, col = "#33415c", lwd = 12)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
