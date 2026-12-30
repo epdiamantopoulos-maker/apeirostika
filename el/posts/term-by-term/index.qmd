@@ -1,0 +1,245 @@
+---
+title: "Παραγώγιση και ολοκλήρωση όρο προς όρο"
+description: "Μέσα στο διάστημα σύγκλισης μια δυναμοσειρά παραγωγίζεται και ολοκληρώνεται σαν πολυώνυμο. Έτσι από τη γεωμετρική σειρά βγαίνουν οι σειρές του λογαρίθμου και της arctan, και ο π."
+date: 2027-06-04
+image: thumbnail.png
+categories: [Δυναμοσειρές και Taylor, R, Διαδραστικό]
+keywords: [παραγώγιση όρο προς όρο, ολοκλήρωση όρο προς όρο, δυναμοσειρά, σειρά λογαρίθμου, σειρά arctan, υπολογισμός του π]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Πόσο κάνει $\frac12+\frac24+\frac38+\frac4{16}+\cdots$; Δεν είναι γεωμετρική σειρά, βγαίνει όμως από την παράγωγο μιας γεωμετρικής. Στα πολυώνυμα παραγωγίζουμε και ολοκληρώνουμε κάθε όρο χωριστά. Στα άπειρα αθροίσματα αυτό δεν επιτρέπεται πάντα. Στις δυναμοσειρές, όπως θα δούμε, επιτρέπεται.
+
+## Το θεώρημα
+
+Έστω ότι η $f(x) = \sum_{n=0}^{+\infty}a_nx^n$ έχει [ακτίνα σύγκλισης](../radius-of-convergence/index.qmd) $R > 0$. Τότε για κάθε $x$ στο **ανοικτό** διάστημα $(-R, R)$ η $f$ είναι παραγωγίσιμη και
+
+$$
+f'(x) = \sum_{n=1}^{+\infty}n\,a_nx^{n-1}, \qquad \int_0^x f(t)\,dt = \sum_{n=0}^{+\infty}\frac{a_n}{n+1}x^{n+1} .
+$$
+
+Οι νέες δυναμοσειρές έχουν την ίδια ακτίνα $R$. Άρα η διαδικασία επαναλαμβάνεται όσες φορές θέλουμε, π.χ. $f''(x) = \sum_{n=2}^{+\infty}n(n-1)a_nx^{n-2}$. Για κέντρο $x_0$ ισχύουν τα ίδια με $x-x_0$ στη θέση του $x$. Μια απόδειξη υπάρχει [εδώ](https://people.reed.edu/~mayer/math112.html/html2/node40.html).
+
+Προσέξτε τον δείκτη: ο σταθερός όρος χάνεται στην παραγώγιση, γι' αυτό η σειρά της $f'$ ξεκινά από το $n = 1$.
+
+## Τρεις σειρές από μία
+
+Ξεκινάμε από τη [γεωμετρική](../geometric-series-paradoxes/index.qmd)
+
+$$
+\frac{1}{1-x} = 1+x+x^2+x^3+\cdots, \qquad |x| < 1 .
+$$
+
+**Παραγωγίζουμε:**
+
+$$
+\frac{1}{(1-x)^2} = \sum_{n=1}^{+\infty}n\,x^{n-1} = 1+2x+3x^2+\cdots, \qquad |x| < 1 .
+$$
+
+Πολλαπλασιάζουμε με $x$ και έχουμε $\sum_{n=1}^{+\infty}n\,x^n = \frac{x}{(1-x)^2}$. Για $x = \frac12$ βγαίνει η απάντηση στο αρχικό ερώτημα: $\frac{1/2}{1/4} = 2$.
+
+**Ολοκληρώνουμε από $0$ ως $x$:**
+
+$$
+-\ln(1-x) = \sum_{n=1}^{+\infty}\frac{x^n}{n} = x+\frac{x^2}{2}+\frac{x^3}{3}+\cdots, \qquad |x| < 1 .
+$$
+
+**Βάζουμε $-t^2$ στη θέση του $x$ και ολοκληρώνουμε:** από $\frac{1}{1+t^2} = 1-t^2+t^4-\cdots$ παίρνουμε
+
+$$
+\arctan x = x-\frac{x^3}{3}+\frac{x^5}{5}-\frac{x^7}{7}+\cdots, \qquad |x| < 1 .
+$$
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: συνάρτηση και πολυώνυμα
+:::
+
+```{ojs}
+//| echo: false
+tbt = [
+  {name: "1/(1 − x)", f: x => 1 / (1 - x), a: n => 1, s: 0, p: n => n, lo: -2, hi: 6, top: 1},
+  {name: "παράγωγος: 1/(1 − x)²", f: x => 1 / (1 - x) ** 2, a: n => n, s: 1, p: n => n - 1, lo: -2, hi: 10, top: 1},
+  {name: "ολοκλήρωμα: −ln(1 − x)", f: x => -Math.log(1 - x), a: n => 1 / n, s: 1, p: n => n, lo: -1.5, hi: 3, top: 1},
+  {name: "arctan x", f: x => Math.atan(x), a: n => (n % 2 ? -1 : 1) / (2 * n + 1), s: 0, p: n => 2 * n + 1, lo: -1.6, hi: 1.6, top: 9}
+]
+viewof s1 = Inputs.select(d3.range(tbt.length), {label: "συνάρτηση", format: i => tbt[i].name})
+viewof n1 = Inputs.range([1, 40], {step: 1, value: 6, label: "όροι"})
+viewof x1 = Inputs.range([-1.4, 1.4], {step: 0.05, value: 0.5, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = tbt[s1], N = n1, x0 = Math.round(x1 * 100) / 100, S = x => { let v = 0; for (let i = 0; i < N; i++) { const n = s.s + i; v += s.a(n) * Math.pow(x, s.p(n)); } return v; };
+  const W = 440, H = 230, X = d3.scaleLinear([-1.45, 1.45], [28, W - 6]), Y = d3.scaleLinear([s.lo, s.hi], [H, 6]), id = "t42" + Math.random().toString(36).slice(2, 8);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  g.append("clipPath").attr("id", id).append("rect").attr("x", 28).attr("y", 6).attr("width", W - 34).attr("height", H - 6);
+  g.append("rect").attr("x", X(-1)).attr("width", X(1) - X(-1)).attr("y", 6).attr("height", H - 6).attr("fill", "#e6f3ea");
+  Y.ticks(6).filter(Number.isInteger).forEach(v => { g.append("line").attr("x1", 28).attr("x2", W - 6).attr("y1", Y(v)).attr("y2", Y(v)).attr("stroke", v ? "#e6ebf0" : "#888"); g.append("text").attr("x", 23).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#555").text(num(v, 0)); });
+  [-1, 0, 1].forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(num(v, 0)));
+  const xs = d3.range(0, 401).map(i => -1.45 + 2.9 * i / 400), k = g.append("g").attr("clip-path", `url(#${id})`), big = v => Math.max(-1e4, Math.min(1e4, v));
+  k.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(big(s.f(x))))(xs.filter(x => x < s.top - 0.001))).attr("fill", "none").attr("stroke", "#f28e2b").attr("stroke-width", 5).attr("opacity", 0.75);
+  k.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(big(S(x))))(xs)).attr("fill", "none").attr("stroke", "#33587c").attr("stroke-width", 2.2);
+  k.append("line").attr("x1", X(x0)).attr("x2", X(x0)).attr("y1", 6).attr("y2", H).attr("stroke", "#c62828").attr("stroke-dasharray", "4 4");
+  const def = x0 < s.top, fv = def ? s.f(x0) : NaN, sv = S(x0), q = v => Math.abs(v) < 1e6 ? num(Math.abs(v) < 5e-7 ? 0 : v, 5) : (v < 0 ? "−" : "") + "≈ 10<sup>" + Math.round(Math.log10(Math.abs(v))) + "</sup>";
+  const tb = html`<table class="ix-tbl"></table>`; tb.innerHTML = `<tr><td><span style="color:#c96a10;font-weight:600">συνάρτηση</span></td><td>${def ? q(fv) : "δεν ορίζεται"}</td></tr><tr><td><span style="color:#33587c;font-weight:600">πολυώνυμο</span></td><td>${q(sv)}</td></tr>${def ? `<tr><td>διαφορά</td><td>${q(fv - sv)}</td></tr>` : ""}`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Πορτοκαλί: η συνάρτηση. Μπλε: το άθροισμα των πρώτων όρων. Πράσινο φόντο: το (−1, 1). Κόκκινη γραμμή: το x που διαλέξατε.</div></div>`;
+}
+```
+:::
+
+Αυξήστε τους όρους. Μέσα στο $(-1, 1)$ το πολυώνυμο κολλά πάνω στη συνάρτηση, έξω απομακρύνεται όλο και πιο γρήγορα.
+
+## Τι γίνεται στα άκρα
+
+Η ακτίνα δεν αλλάζει, τα άκρα όμως μπορεί να αλλάξουν. Η $\sum\frac{x^n}{n}$ συγκλίνει στο $[-1, 1)$, ενώ η παράγωγός της $\sum x^{n-1}$ μόνο στο $(-1, 1)$: στο $x = -1$ γίνεται $1-1+1-\cdots$. Γενικά, με την παραγώγιση μπορεί να χαθούν άκρα και με την ολοκλήρωση να κερδηθούν.
+
+Όταν η σειρά συγκλίνει σε ένα άκρο, το **θεώρημα του Abel** λέει ότι το άθροισμά της εκεί είναι το όριο της $f$ στο άκρο. Έτσι οι δύο τύποι επεκτείνονται:
+
+- για $x = -1$ ο πρώτος δίνει $\ln 2 = 1-\frac12+\frac13-\cdots$, που είχαμε βρει [αλλιώς](../alternating-series-rearrangements/index.qmd),
+- για $x = 1$ ο δεύτερος δίνει $\frac\pi4 = 1-\frac13+\frac15-\frac17+\cdots$
+
+## Πώς υπολογίζουμε τον $\pi$
+
+Ο τελευταίος τύπος είναι όμορφος αλλά αργός, γιατί στα άκρα οι όροι μικραίνουν αργά. Όσο πιο κοντά στο κέντρο είναι το $x$, τόσο πιο γρήγορη η σύγκλιση. Χρησιμοποιούμε την ταυτότητα
+
+$$
+\frac\pi4 = \arctan\frac12+\arctan\frac13 ,
+$$
+
+που βγαίνει από τον τύπο της εφαπτομένης αθροίσματος: $\frac{\frac12+\frac13}{1-\frac12\cdot\frac13} = 1$. Το ίδιο κόλπο δουλεύει και για το $\ln 2 = -\ln\left(1-\frac12\right) = \sum\frac{1}{n\,2^n}$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: αργή και γρήγορη σειρά
+:::
+
+```{ojs}
+//| echo: false
+at = (x, N) => { let v = 0; for (let n = 0; n < N; n++) v += (n % 2 ? -1 : 1) * Math.pow(x, 2 * n + 1) / (2 * n + 1); return v; }
+ways = [
+  {T: Math.LN2, L: "ln 2", A: ["1 − 1/2 + 1/3 − …", N => { let v = 0; for (let n = 1; n <= N; n++) v += (n % 2 ? 1 : -1) / n; return v; }], B: ["1/2 + 1/(2·2²) + 1/(3·2³) + …", N => { let v = 0; for (let n = 1; n <= N; n++) v += 1 / (n * 2 ** n); return v; }]},
+  {T: Math.PI, L: "π", A: ["4·arctan 1", N => 4 * at(1, N)], B: ["4·(arctan 1/2 + arctan 1/3)", N => 4 * (at(1 / 2, N) + at(1 / 3, N))]}
+]
+viewof w2 = Inputs.select([0, 1], {label: "αριθμός", value: 1, format: i => ways[i].L})
+viewof n2 = Inputs.range([1, 20], {step: 1, value: 8, label: "όροι"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = ways[w2], N = n2, W = 440, H = 170, dg = f => n => -Math.log10(Math.abs(f(n) - s.T)), ns = d3.range(1, 21), a = ns.map(dg(s.A[1])), b = ns.map(dg(s.B[1]));
+  const X = d3.scaleLinear([0, 20.6], [34, W - 6]), Y = d3.scaleLinear([Math.min(0, d3.min(a)) - 0.4, Math.max(...b) + 0.6], [H, 8]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  Y.ticks(6).filter(Number.isInteger).forEach(v => { g.append("line").attr("x1", 34).attr("x2", W - 6).attr("y1", Y(v)).attr("y2", Y(v)).attr("stroke", v ? "#e6ebf0" : "#888"); g.append("text").attr("x", 29).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#555").text(num(v, 0)); });
+  [1, 5, 10, 15, 20].forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(v));
+  [[a, "#4e79a7"], [b, "#f28e2b"]].forEach(([d, c]) => { g.append("path").attr("d", d3.line().x((v, i) => X(i + 1)).y(v => Y(v))(d)).attr("fill", "none").attr("stroke", c).attr("stroke-width", 2); d.forEach((v, i) => g.append("circle").attr("cx", X(i + 1)).attr("cy", Y(v)).attr("r", i + 1 === N ? 6 : 2.8).attr("fill", c)); });
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><span style="color:#4e79a7;font-weight:600">${s.A[0]}</span></td><td>${num(s.A[1](N), 8)}</td></tr><tr><td><span style="color:#c96a10;font-weight:600">${s.B[0]}</span></td><td>${num(s.B[1](N), 8)}</td></tr><tr><td><b>${s.L}</b></td><td><b>${num(s.T, 8)}</b></td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Κατακόρυφα: περίπου πόσα δεκαδικά ψηφία είναι σωστά. Οριζόντια: πόσους όρους παίρνουμε από κάθε σειρά.</div></div>`;
+}
+```
+:::
+
+## Στην R
+
+```{r}
+#| label: pi
+arctan_series <- function(x, N) {
+  n <- 0:(N - 1)
+  sum((-1)^n * x^(2 * n + 1) / (2 * n + 1))
+}
+N <- c(5, 10, 20)
+data.frame(N,
+  slow = sapply(N, function(k) 4 * arctan_series(1, k)),
+  fast = sapply(N, function(k)
+    4 * (arctan_series(1/2, k) + arctan_series(1/3, k))))
+```
+
+Με $20$ όρους η πρώτη στήλη έχει μόλις ένα σωστό δεκαδικό ψηφίο, ενώ η δεύτερη συμπίπτει με τον $\pi$ σε όλα όσα τυπώνονται.
+
+## Σύνοψη
+
+- Στο ανοικτό διάστημα σύγκλισης μια δυναμοσειρά παραγωγίζεται και ολοκληρώνεται όρο προς όρο, με την ίδια ακτίνα.
+- Από την $\frac1{1-x}$ βγαίνουν οι σειρές των $\frac1{(1-x)^2}$, $-\ln(1-x)$ και $\arctan x$.
+- Στα άκρα χρειάζεται ξεχωριστός έλεγχος μετά από κάθε πράξη.
+- Για υπολογισμούς διαλέγουμε $x$ κοντά στο κέντρο.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Η δυναμοσειρά Σ aₙxⁿ έχει R = 3. Η παράγωγός της έχει ακτίνα:", opts: ["μικρότερη από 3", "3", "μεγαλύτερη από 3"], ans: 1,
+     why: "Παραγώγιση και ολοκλήρωση όρο προς όρο δεν αλλάζουν την ακτίνα. Μόνο στα άκρα μπορεί να αλλάξει κάτι."},
+    {q: "Πόσο είναι το 1/2 + 2/4 + 3/8 + 4/16 + …;", opts: ["2", "1", "+∞"], ans: 0,
+     why: "Είναι Σ n·xⁿ = x/(1 − x)² για x = 1/2, δηλαδή (1/2)/(1/4) = 2."},
+    {q: "Η Σ xⁿ/n συγκλίνει στο x = −1. Η παράγωγός της Σ xⁿ⁻¹:", opts: ["συγκλίνει κι αυτή στο −1", "δεν ορίζεται πουθενά", "δεν συγκλίνει στο −1"], ans: 2,
+     why: "Στο −1 γίνεται 1 − 1 + 1 − …, που δεν έχει όριο."},
+    {q: "Ποια σειρά βγαίνει αν ολοκληρώσουμε από 0 ως x την 1/(1 + t²) = 1 − t² + t⁴ − …;", opts: ["του ln(1 + x²)", "της arctan x", "της 1/(1 + x)"], ans: 1,
+     why: "Η παράγωγος της arctan x είναι 1/(1 + x²) και arctan 0 = 0."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Βρείτε το σύνολο σύγκλισης της $\sum_{n=1}^{+\infty}\frac{n(n+1)}{2}x^{n-1}$ και τη συνάρτηση στην οποία συγκλίνει.
+
+**3.** Δείξτε ότι $\sum_{n=0}^{+\infty}(-1)^n(n+1)x^n = \frac{1}{(1+x)^2}$ για $|x| < 1$ και ότι $\sum_{n=1}^{+\infty}\frac{(-1)^{n+1}}{x^n} = \frac{1}{1+x}$ για $|x| > 1$.
+
+**4.** Υπολογίστε το $\int_0^{1/2}\frac{dx}{1+x^4}$ με σφάλμα μικρότερο από $10^{-4}$, χωρίς να βρείτε παράγουσα.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Παραγωγίζουμε δύο φορές τη γεωμετρική:
+$$
+\frac{2}{(1-x)^3} = \sum_{n=2}^{+\infty}n(n-1)x^{n-2} = \sum_{n=1}^{+\infty}(n+1)n\,x^{n-1} .
+$$
+Άρα η σειρά συγκλίνει στην $\frac{1}{(1-x)^3}$ για $|x| < 1$. Για $x = \pm1$ οι όροι δεν τείνουν στο $0$, άρα το σύνολο είναι το $(-1, 1)$.
+3. Στην $\frac{1}{(1-x)^2} = \sum_{n=0}^{+\infty}(n+1)x^n$ βάζουμε $-x$ στη θέση του $x$. Για τη δεύτερη, όταν $|x| > 1$ είναι $\left|\frac1x\right| < 1$ και
+$$
+\frac{1}{1+x} = \frac1x\cdot\frac{1}{1+\frac1x} = \frac1x\left(1-\frac1x+\frac1{x^2}-\cdots\right) = \sum_{n=1}^{+\infty}\frac{(-1)^{n+1}}{x^n} .
+$$
+4. Είναι $\frac{1}{1+x^4} = 1-x^4+x^8-x^{12}+\cdots$ για $|x| < 1$, άρα
+$$
+\int_0^{1/2}\frac{dx}{1+x^4} = \frac12-\frac{1}{5\cdot2^5}+\frac{1}{9\cdot2^9}-\frac{1}{13\cdot2^{13}}+\cdots
+$$
+Είναι σειρά Leibniz και ο τέταρτος όρος είναι περίπου $0{,}00001$. Αρκούν τρεις όροι: περίπου $0{,}4940$.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Θεώρημα Taylor και υπόλοιπο.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

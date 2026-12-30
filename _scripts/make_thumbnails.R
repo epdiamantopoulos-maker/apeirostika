@@ -468,6 +468,17 @@ thumbs[["radius-of-convergence"]] <- function() {
   segments(-1.6, 0, 1.6, 0, col = "#777777", lwd = 4)
 }
 
+thumbs[["term-by-term"]] <- function() {
+  # arctan x και μερικά αθροίσματα
+  plot.new(); plot.window(c(-1.5, 1.5), c(-1.4, 1.4))
+  rect(-1, -1.4, 1, 1.4, col = "#dcefe2", border = NA)
+  segments(-1.5, 0, 1.5, 0, col = "#777777", lwd = 4); segments(0, -1.4, 0, 1.4, col = "#777777", lwd = 4)
+  x <- seq(-1.5, 1.5, length.out = 600)
+  cl <- c("#9ecae1", "#6fa3cc", "#4e79a7", "#33587c")
+  for (i in 1:4) { y <- 0 * x; for (n in 0:(c(2, 3, 6, 11)[i] - 1)) y <- y + (-1)^n * x^(2 * n + 1) / (2 * n + 1); y[abs(y) > 1.42] <- NA; lines(x, y, col = cl[i], lwd = 9) }
+  lines(x, atan(x), col = "#f28e2b", lwd = 13)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

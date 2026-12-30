@@ -1,0 +1,245 @@
+---
+title: "Term-by-term differentiation and integration"
+description: "Inside its interval of convergence a power series is differentiated and integrated like a polynomial. So the geometric series gives us the series of the logarithm and of arctan, and π."
+date: 2027-06-04
+image: thumbnail.png
+categories: [Power series and Taylor, R, Interactive]
+keywords: [term-by-term differentiation, term-by-term integration, power series, logarithm series, arctan series, computing pi, Abel's theorem]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+What is $\frac12+\frac24+\frac38+\frac4{16}+\cdots$? It is not a geometric series, but it comes from the derivative of one. In polynomials we differentiate and integrate each term separately. In infinite sums this is not always allowed. In power series, as we will see, it is.
+
+## The theorem
+
+Let $f(x) = \sum_{n=0}^{+\infty}a_nx^n$ have [radius of convergence](../radius-of-convergence/index.qmd) $R > 0$. Then for every $x$ in the **open** interval $(-R, R)$ the function $f$ is differentiable and
+
+$$
+f'(x) = \sum_{n=1}^{+\infty}n\,a_nx^{n-1}, \qquad \int_0^x f(t)\,dt = \sum_{n=0}^{+\infty}\frac{a_n}{n+1}x^{n+1} .
+$$
+
+The new power series have the same radius $R$. So the process can be repeated as often as we like, e.g. $f''(x) = \sum_{n=2}^{+\infty}n(n-1)a_nx^{n-2}$. For centre $x_0$ the same holds with $x-x_0$ in place of $x$. There is a proof [here](https://people.reed.edu/~mayer/math112.html/html2/node40.html).
+
+Mind the index: the constant term disappears when we differentiate, which is why the series of $f'$ starts from $n = 1$.
+
+## Three series from one
+
+We start from the [geometric series](../geometric-series-paradoxes/index.qmd)
+
+$$
+\frac{1}{1-x} = 1+x+x^2+x^3+\cdots, \qquad |x| < 1 .
+$$
+
+**Differentiate:**
+
+$$
+\frac{1}{(1-x)^2} = \sum_{n=1}^{+\infty}n\,x^{n-1} = 1+2x+3x^2+\cdots, \qquad |x| < 1 .
+$$
+
+Multiplying by $x$ gives $\sum_{n=1}^{+\infty}n\,x^n = \frac{x}{(1-x)^2}$. For $x = \frac12$ we get the answer to the opening question: $\frac{1/2}{1/4} = 2$.
+
+**Integrate from $0$ to $x$:**
+
+$$
+-\ln(1-x) = \sum_{n=1}^{+\infty}\frac{x^n}{n} = x+\frac{x^2}{2}+\frac{x^3}{3}+\cdots, \qquad |x| < 1 .
+$$
+
+**Put $-t^2$ in place of $x$ and integrate:** from $\frac{1}{1+t^2} = 1-t^2+t^4-\cdots$ we get
+
+$$
+\arctan x = x-\frac{x^3}{3}+\frac{x^5}{5}-\frac{x^7}{7}+\cdots, \qquad |x| < 1 .
+$$
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: function and polynomials
+:::
+
+```{ojs}
+//| echo: false
+tbt = [
+  {name: "1/(1 − x)", f: x => 1 / (1 - x), a: n => 1, s: 0, p: n => n, lo: -2, hi: 6, top: 1},
+  {name: "derivative: 1/(1 − x)²", f: x => 1 / (1 - x) ** 2, a: n => n, s: 1, p: n => n - 1, lo: -2, hi: 10, top: 1},
+  {name: "integral: −ln(1 − x)", f: x => -Math.log(1 - x), a: n => 1 / n, s: 1, p: n => n, lo: -1.5, hi: 3, top: 1},
+  {name: "arctan x", f: x => Math.atan(x), a: n => (n % 2 ? -1 : 1) / (2 * n + 1), s: 0, p: n => 2 * n + 1, lo: -1.6, hi: 1.6, top: 9}
+]
+viewof s1 = Inputs.select(d3.range(tbt.length), {label: "function", format: i => tbt[i].name})
+viewof n1 = Inputs.range([1, 40], {step: 1, value: 6, label: "terms"})
+viewof x1 = Inputs.range([-1.4, 1.4], {step: 0.05, value: 0.5, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = tbt[s1], N = n1, x0 = Math.round(x1 * 100) / 100, S = x => { let v = 0; for (let i = 0; i < N; i++) { const n = s.s + i; v += s.a(n) * Math.pow(x, s.p(n)); } return v; };
+  const W = 440, H = 230, X = d3.scaleLinear([-1.45, 1.45], [28, W - 6]), Y = d3.scaleLinear([s.lo, s.hi], [H, 6]), id = "t42" + Math.random().toString(36).slice(2, 8);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  g.append("clipPath").attr("id", id).append("rect").attr("x", 28).attr("y", 6).attr("width", W - 34).attr("height", H - 6);
+  g.append("rect").attr("x", X(-1)).attr("width", X(1) - X(-1)).attr("y", 6).attr("height", H - 6).attr("fill", "#e6f3ea");
+  Y.ticks(6).filter(Number.isInteger).forEach(v => { g.append("line").attr("x1", 28).attr("x2", W - 6).attr("y1", Y(v)).attr("y2", Y(v)).attr("stroke", v ? "#e6ebf0" : "#888"); g.append("text").attr("x", 23).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#555").text(num(v, 0)); });
+  [-1, 0, 1].forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(num(v, 0)));
+  const xs = d3.range(0, 401).map(i => -1.45 + 2.9 * i / 400), k = g.append("g").attr("clip-path", `url(#${id})`), big = v => Math.max(-1e4, Math.min(1e4, v));
+  k.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(big(s.f(x))))(xs.filter(x => x < s.top - 0.001))).attr("fill", "none").attr("stroke", "#f28e2b").attr("stroke-width", 5).attr("opacity", 0.75);
+  k.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(big(S(x))))(xs)).attr("fill", "none").attr("stroke", "#33587c").attr("stroke-width", 2.2);
+  k.append("line").attr("x1", X(x0)).attr("x2", X(x0)).attr("y1", 6).attr("y2", H).attr("stroke", "#c62828").attr("stroke-dasharray", "4 4");
+  const def = x0 < s.top, fv = def ? s.f(x0) : NaN, sv = S(x0), q = v => Math.abs(v) < 1e6 ? num(Math.abs(v) < 5e-7 ? 0 : v, 5) : (v < 0 ? "−" : "") + "≈ 10<sup>" + Math.round(Math.log10(Math.abs(v))) + "</sup>";
+  const tb = html`<table class="ix-tbl"></table>`; tb.innerHTML = `<tr><td><span style="color:#c96a10;font-weight:600">function</span></td><td>${def ? q(fv) : "undefined"}</td></tr><tr><td><span style="color:#33587c;font-weight:600">polynomial</span></td><td>${q(sv)}</td></tr>${def ? `<tr><td>difference</td><td>${q(fv - sv)}</td></tr>` : ""}`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Orange: the function. Blue: the sum of the first terms. Green background: (−1, 1). Red line: the x you chose.</div></div>`;
+}
+```
+:::
+
+Increase the number of terms. Inside $(-1, 1)$ the polynomial sticks to the function, outside it moves away faster and faster.
+
+## What happens at the endpoints
+
+The radius does not change, but the endpoints may. $\sum\frac{x^n}{n}$ converges on $[-1, 1)$, while its derivative $\sum x^{n-1}$ converges only on $(-1, 1)$: at $x = -1$ it becomes $1-1+1-\cdots$. In general, differentiation may lose endpoints and integration may gain them.
+
+When the series converges at an endpoint, **Abel's theorem** says that its sum there is the limit of $f$ at the endpoint. So the two formulas extend:
+
+- for $x = -1$ the first gives $\ln 2 = 1-\frac12+\frac13-\cdots$, which we had found [in another way](../alternating-series-rearrangements/index.qmd),
+- for $x = 1$ the second gives $\frac\pi4 = 1-\frac13+\frac15-\frac17+\cdots$
+
+## How to compute $\pi$
+
+The last formula is beautiful but slow, because at the endpoints the terms shrink slowly. The closer $x$ is to the centre, the faster the convergence. We use the identity
+
+$$
+\frac\pi4 = \arctan\frac12+\arctan\frac13 ,
+$$
+
+which follows from the formula for the tangent of a sum: $\frac{\frac12+\frac13}{1-\frac12\cdot\frac13} = 1$. The same trick works for $\ln 2 = -\ln\left(1-\frac12\right) = \sum\frac{1}{n\,2^n}$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: a slow and a fast series
+:::
+
+```{ojs}
+//| echo: false
+at = (x, N) => { let v = 0; for (let n = 0; n < N; n++) v += (n % 2 ? -1 : 1) * Math.pow(x, 2 * n + 1) / (2 * n + 1); return v; }
+ways = [
+  {T: Math.LN2, L: "ln 2", A: ["1 − 1/2 + 1/3 − …", N => { let v = 0; for (let n = 1; n <= N; n++) v += (n % 2 ? 1 : -1) / n; return v; }], B: ["1/2 + 1/(2·2²) + 1/(3·2³) + …", N => { let v = 0; for (let n = 1; n <= N; n++) v += 1 / (n * 2 ** n); return v; }]},
+  {T: Math.PI, L: "π", A: ["4·arctan 1", N => 4 * at(1, N)], B: ["4·(arctan 1/2 + arctan 1/3)", N => 4 * (at(1 / 2, N) + at(1 / 3, N))]}
+]
+viewof w2 = Inputs.select([0, 1], {label: "number", value: 1, format: i => ways[i].L})
+viewof n2 = Inputs.range([1, 20], {step: 1, value: 8, label: "terms"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = ways[w2], N = n2, W = 440, H = 170, dg = f => n => -Math.log10(Math.abs(f(n) - s.T)), ns = d3.range(1, 21), a = ns.map(dg(s.A[1])), b = ns.map(dg(s.B[1]));
+  const X = d3.scaleLinear([0, 20.6], [34, W - 6]), Y = d3.scaleLinear([Math.min(0, d3.min(a)) - 0.4, Math.max(...b) + 0.6], [H, 8]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  Y.ticks(6).filter(Number.isInteger).forEach(v => { g.append("line").attr("x1", 34).attr("x2", W - 6).attr("y1", Y(v)).attr("y2", Y(v)).attr("stroke", v ? "#e6ebf0" : "#888"); g.append("text").attr("x", 29).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#555").text(num(v, 0)); });
+  [1, 5, 10, 15, 20].forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(v));
+  [[a, "#4e79a7"], [b, "#f28e2b"]].forEach(([d, c]) => { g.append("path").attr("d", d3.line().x((v, i) => X(i + 1)).y(v => Y(v))(d)).attr("fill", "none").attr("stroke", c).attr("stroke-width", 2); d.forEach((v, i) => g.append("circle").attr("cx", X(i + 1)).attr("cy", Y(v)).attr("r", i + 1 === N ? 6 : 2.8).attr("fill", c)); });
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><span style="color:#4e79a7;font-weight:600">${s.A[0]}</span></td><td>${num(s.A[1](N), 8)}</td></tr><tr><td><span style="color:#c96a10;font-weight:600">${s.B[0]}</span></td><td>${num(s.B[1](N), 8)}</td></tr><tr><td><b>${s.L}</b></td><td><b>${num(s.T, 8)}</b></td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Vertical: roughly how many decimal digits are correct. Horizontal: how many terms we take from each series.</div></div>`;
+}
+```
+:::
+
+## In R
+
+```{r}
+#| label: pi
+arctan_series <- function(x, N) {
+  n <- 0:(N - 1)
+  sum((-1)^n * x^(2 * n + 1) / (2 * n + 1))
+}
+N <- c(5, 10, 20)
+data.frame(N,
+  slow = sapply(N, function(k) 4 * arctan_series(1, k)),
+  fast = sapply(N, function(k)
+    4 * (arctan_series(1/2, k) + arctan_series(1/3, k))))
+```
+
+With $20$ terms the first column has only one correct decimal digit, while the second agrees with $\pi$ in all the digits printed.
+
+## Summary
+
+- In its open interval of convergence a power series is differentiated and integrated term by term, with the same radius.
+- From $\frac1{1-x}$ we get the series of $\frac1{(1-x)^2}$, $-\ln(1-x)$ and $\arctan x$.
+- The endpoints need a separate check after each operation.
+- For computations we choose $x$ close to the centre.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "The power series Σ aₙxⁿ has R = 3. Its derivative has radius:", opts: ["less than 3", "3", "greater than 3"], ans: 1,
+     why: "Term-by-term differentiation and integration do not change the radius. Only the endpoints may change."},
+    {q: "What is 1/2 + 2/4 + 3/8 + 4/16 + …?", opts: ["2", "1", "+∞"], ans: 0,
+     why: "It is Σ n·xⁿ = x/(1 − x)² for x = 1/2, that is (1/2)/(1/4) = 2."},
+    {q: "Σ xⁿ/n converges at x = −1. Its derivative Σ xⁿ⁻¹:", opts: ["also converges at −1", "is defined nowhere", "does not converge at −1"], ans: 2,
+     why: "At −1 it becomes 1 − 1 + 1 − …, which has no limit."},
+    {q: "Which series do we get by integrating 1/(1 + t²) = 1 − t² + t⁴ − … from 0 to x?", opts: ["that of ln(1 + x²)", "that of arctan x", "that of 1/(1 + x)"], ans: 1,
+     why: "The derivative of arctan x is 1/(1 + x²) and arctan 0 = 0."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Find the set of convergence of $\sum_{n=1}^{+\infty}\frac{n(n+1)}{2}x^{n-1}$ and the function it converges to.
+
+**3.** Show that $\sum_{n=0}^{+\infty}(-1)^n(n+1)x^n = \frac{1}{(1+x)^2}$ for $|x| < 1$ and that $\sum_{n=1}^{+\infty}\frac{(-1)^{n+1}}{x^n} = \frac{1}{1+x}$ for $|x| > 1$.
+
+**4.** Compute $\int_0^{1/2}\frac{dx}{1+x^4}$ with error less than $10^{-4}$, without finding an antiderivative.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. We differentiate the geometric series twice:
+$$
+\frac{2}{(1-x)^3} = \sum_{n=2}^{+\infty}n(n-1)x^{n-2} = \sum_{n=1}^{+\infty}(n+1)n\,x^{n-1} .
+$$
+So the series converges to $\frac{1}{(1-x)^3}$ for $|x| < 1$. For $x = \pm1$ the terms do not tend to $0$, so the set is $(-1, 1)$.
+3. In $\frac{1}{(1-x)^2} = \sum_{n=0}^{+\infty}(n+1)x^n$ we put $-x$ in place of $x$. For the second, when $|x| > 1$ we have $\left|\frac1x\right| < 1$ and
+$$
+\frac{1}{1+x} = \frac1x\cdot\frac{1}{1+\frac1x} = \frac1x\left(1-\frac1x+\frac1{x^2}-\cdots\right) = \sum_{n=1}^{+\infty}\frac{(-1)^{n+1}}{x^n} .
+$$
+4. We have $\frac{1}{1+x^4} = 1-x^4+x^8-x^{12}+\cdots$ for $|x| < 1$, so
+$$
+\int_0^{1/2}\frac{dx}{1+x^4} = \frac12-\frac{1}{5\cdot2^5}+\frac{1}{9\cdot2^9}-\frac{1}{13\cdot2^{13}}+\cdots
+$$
+It is a Leibniz series and the fourth term is about $0.00001$. Three terms are enough: about $0.4940$.
+:::
+
+---
+
+**Next post:** *Taylor's theorem and the remainder.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
