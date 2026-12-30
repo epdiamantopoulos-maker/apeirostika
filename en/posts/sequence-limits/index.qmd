@@ -1,0 +1,258 @@
+---
+title: "Limit of a sequence"
+description: "What exactly does it mean for a sequence to “approach” a number? The definition with ε and n₀, computation through functions, and the limits worth remembering."
+date: 2027-05-14
+image: thumbnail.png
+categories: [Sequences and series, R, Interactive]
+keywords: [limit of a sequence, definition of limit, subsequence, convergence of a sequence, L'Hôpital's rule]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+The sequence $(-1)^n$ has infinitely many terms equal to $1$, and yet it does not tend to $1$. The sequence $\frac{\sin n}{n}$ never takes the value $0$, and yet it tends to $0$. So “approaches” needs a precise definition. With it begins the last part of the blog, sequences and series.
+
+## What a sequence is
+
+A sequence is a function whose domain is the natural numbers. We write its value at $n$ as $a_n$. It can be given
+
+- by a formula, such as $a_n = \frac{1}{n^2}$,
+- recursively, such as $a_1 = a_2 = 1$ and $a_n = a_{n-1}+a_{n-2}$,
+- by a description, such as the sequence of prime numbers.
+
+If we keep infinitely many terms in the same order, we get a **subsequence**. For example $a_2, a_4, a_6, \dots$ is the subsequence $a_{2k}$ of the terms with even index.
+
+## The definition of the limit
+
+We say that $\lim a_n = L$ when for every $\varepsilon > 0$ there is an $n_0$ such that
+
+$$
+|a_n - L| < \varepsilon \quad \text{for every } n > n_0 .
+$$
+
+However narrow a band around $L$ we choose, from some index on **all** terms are inside. The index $n_0$ depends on $\varepsilon$.
+
+**Example.** For $a_n = \frac{1}{n^2}$ and $L = 0$, the inequality $\frac{1}{n^2} < \varepsilon$ holds exactly when $n > \frac{1}{\sqrt\varepsilon}$. We take $n_0$ to be the integer part of $\frac{1}{\sqrt\varepsilon}$ and the definition is satisfied. So $\lim\frac{1}{n^2} = 0$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: narrow the band
+:::
+
+```{ojs}
+//| echo: false
+seqs = [
+  {name: "1/n²", f: n => 1 / (n * n), L: 0},
+  {name: "n/(n + 1)", f: n => n / (n + 1), L: 1},
+  {name: "sin n / n", f: n => Math.sin(n) / n, L: 0},
+  {name: "ⁿ√n", f: n => Math.pow(n, 1 / n), L: 1},
+  {name: "(−1)ⁿ", f: n => n % 2 ? -1 : 1, L: 1, no: true}
+]
+viewof s1 = Inputs.select(d3.range(seqs.length), {label: "aₙ", value: 2, format: i => seqs[i].name})
+viewof e1 = Inputs.range([0.01, 0.6], {step: 0.01, value: 0.2, label: "ε"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = seqs[s1], e = Math.round(e1 * 100) / 100, L = s.L, W = 440, H = 220, ns = d3.range(1, 51), vs = ns.map(s.f);
+  let n0 = 0; if (!s.no) for (let n = 1; n <= 5000; n++) if (Math.abs(s.f(n) - L) >= e) n0 = n;
+  const lo = Math.min(d3.min(vs), L - 0.62), hi = Math.max(d3.max(vs), L + 0.62), X = d3.scaleLinear([0, 51], [34, W - 4]), Y = d3.scaleLinear([lo - 0.05, hi + 0.05], [H, 6]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  g.append("rect").attr("x", X(0)).attr("width", X(51) - X(0)).attr("y", Y(L + e)).attr("height", Y(L - e) - Y(L + e)).attr("fill", "#d5ebdc");
+  g.append("line").attr("x1", X(0)).attr("x2", X(51)).attr("y1", Y(L)).attr("y2", Y(L)).attr("stroke", "#2f7d4f").attr("stroke-width", 1.6);
+  [[L + e, "L + ε"], [L, "L"], [L - e, "L − ε"]].forEach(([v, t]) => { if (t === "L" || e >= 0.09) g.append("text").attr("x", 30).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#2f7d4f").text(t); });
+  [1, 10, 20, 30, 40, 50].forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(v));
+  if (!s.no && n0 > 0 && n0 <= 50) g.append("line").attr("x1", X(n0 + 0.5)).attr("x2", X(n0 + 0.5)).attr("y1", 6).attr("y2", H).attr("stroke", "#f28e2b").attr("stroke-width", 2).attr("stroke-dasharray", "5 4");
+  ns.forEach(n => { const v = s.f(n), ok = Math.abs(v - L) < e; g.append("circle").attr("cx", X(n)).attr("cy", Y(v)).attr("r", 3.4).attr("fill", ok ? "#2f7d4f" : "#e15759"); });
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = s.no ? '<span><span class="ix-no">✗ There is no n₀.</span> The odd terms always stay outside the band around 1.</span>' : `<span>L = ${L}, ε = ${num(e, 2)}: <span class="ix-ok">n₀ = ${num(n0, 0)}</span>. For every n &gt; n₀ the term is inside the band.</span>`;
+  return html`<div>${g.node()}${n}<div class="ix-note">Green band: from L − ε to L + ε. Red points: terms outside the band.</div></div>`;
+}
+```
+:::
+
+**Terminology.** If the limit is a real number, the sequence **converges**. If for every $M$ we have $a_n > M$ from some index on, we write $\lim a_n = +\infty$ and say that it **diverges to** $+\infty$. Similarly for $-\infty$. In every other case the sequence **has no limit**. Many books call every sequence that does not converge divergent.
+
+## When there is no limit
+
+If $\lim a_n = L$, then every subsequence tends to $L$ too. So two subsequences with different limits are enough to show that the limit does not exist.
+
+For $a_n = (-1)^n$ we have $a_{2k} = 1 \to 1$ and $a_{2k+1} = -1 \to -1$. The limit does not exist.
+
+## Computing through a function
+
+If $a_n = f(n)$ and $\lim_{x\to+\infty} f(x)$ exists, finite or infinite, then
+
+$$
+\lim a_n = \lim_{x\to+\infty} f(x) .
+$$
+
+This lets us use [L'Hôpital's rule](../lhopital-change-of-variable/index.qmd), which makes no sense for the sequence itself, since sequences cannot be differentiated.
+
+**Example.** For $\sqrt[n]{n}$ we write $x^{1/x} = e^{\frac{\ln x}{x}}$. By L'Hôpital
+
+$$
+\lim_{x\to+\infty}\frac{\ln x}{x} = \lim_{x\to+\infty}\frac{1/x}{1} = 0 ,
+$$
+
+and the exponential is continuous, so $\lim\sqrt[n]{n} = e^0 = 1$.
+
+**The converse is false.** The function $\sin(\pi x)$ has no limit at $+\infty$, but the sequence $\sin(\pi n)$ is constantly $0$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: function and sequence
+:::
+
+```{ojs}
+//| echo: false
+pairs2 = [
+  {name: "ln n / n", f: x => Math.log(x) / x, L: "0", F: "0"},
+  {name: "n³ / 2ⁿ", f: x => x ** 3 * Math.pow(2, -x), L: "0", F: "0"},
+  {name: "(1 + 1/n)²ⁿ", f: x => Math.pow(1 + 1 / x, 2 * x), L: "e² ≈ " + num(Math.exp(2), 4), F: "e²"},
+  {name: "arctan n", f: x => Math.atan(x), L: "π/2 ≈ " + num(Math.PI / 2, 4), F: "π/2"},
+  {name: "sin(πn)", f: x => Number.isInteger(x) ? 0 : Math.sin(Math.PI * x), L: "0", F: null}
+]
+viewof s2 = Inputs.select(d3.range(pairs2.length), {label: "aₙ", value: 4, format: i => pairs2[i].name})
+viewof m2 = Inputs.range([10, 40], {step: 5, value: 10, label: "up to n"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = pairs2[s2], N = m2, W = 440, H = 190, xs = d3.range(0, 1201).map(i => 1 + (N - 1) * i / 1200 + (i % 1200 ? 1e-9 : 0)), vs = xs.map(s.f), lo = Math.min(0, d3.min(vs)), hi = d3.max(vs);
+  const X = d3.scaleLinear([0, N], [10, W - 8]), Y = d3.scaleLinear([lo, hi], [H - 8, 8]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 16}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 4).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+  g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(s.f(x)))(xs)).attr("fill", "none").attr("stroke", "#9ecae1").attr("stroke-width", 2.4);
+  d3.range(1, N + 1).forEach(n => g.append("circle").attr("cx", X(n)).attr("cy", Y(s.f(n))).attr("r", N > 25 ? 3 : 4).attr("fill", "#e15759"));
+  X.ticks(5).forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 12).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(v));
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>n</td>${[10, 100, 1000].map(n => `<td>${num(n, 0)}</td>`).join("")}</tr><tr><td>aₙ</td>${[10, 100, 1000].map(n => `<td>${num(s.f(n), 4)}</td>`).join("")}</tr>`;
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = `<span>Limit of the function: <b>${s.F ? s.F : '<span class="ix-no">does not exist</span>'}</b>. Limit of the sequence: <span class="ix-ok">${s.L}</span></span>`;
+  return html`<div>${g.node()}${tb}${n}<div class="ix-note">Blue: the function for real x. Red: the terms of the sequence.</div></div>`;
+}
+```
+:::
+
+## Rules and basic limits
+
+If $a_n$ and $b_n$ converge, then the limit of the sum, the product and the quotient is the sum, the product and the quotient of the limits. For the quotient we need $\lim b_n \ne 0$. If $a_n \to L$ and $f$ is continuous at $L$, then $f(a_n) \to f(L)$.
+
+| Sequence | Limit |
+|:--|:--|
+| $n^p$ | $+\infty$ for $p > 0$, $\;0$ for $p < 0$ |
+| $q^n$ | $+\infty$ for $q > 1$, $\;0$ for $\lvert q\rvert < 1$, none for $q \le -1$ |
+| $\sqrt[n]{n}$ | $1$ |
+| $\left(1+\frac1n\right)^n$ | $e$ |
+
+We saw the last one in the [post on the number $e$](../number-e-logarithm/index.qmd). From it, $\left(1+\frac1n\right)^{2n} = \left[\left(1+\frac1n\right)^n\right]^2 \to e^2$.
+
+**Quotients of polynomials.** We divide by the highest power in the denominator:
+
+$$
+\frac{n^2-3n-5}{-3n^2+4} = \frac{1-\frac3n-\frac5{n^2}}{-3+\frac4{n^2}} \to -\frac13 .
+$$
+
+In general, the limit is the same as that of the quotient of the leading terms.
+
+## In R
+
+Which $n_0$ does $\sqrt[n]{n} \to 1$ need for $\varepsilon = 0.1$, $0.01$ and $0.001$?
+
+```{r}
+#| label: n0
+n0 <- function(eps, N = 1e5) {
+  n <- 1:N
+  max(which(abs(n^(1 / n) - 1) >= eps))
+}
+sapply(c(0.1, 0.01, 0.001), n0)
+```
+
+Convergence is slow. The code checks the first $100{,}000$ terms. Later terms do not spoil the result, because $\sqrt[n]{n}$ decreases for $n \ge 3$.
+
+## Summary
+
+- $\lim a_n = L$: for every $\varepsilon > 0$, from some index on all terms are closer to $L$ than $\varepsilon$.
+- Two subsequences with different limits show that the limit does not exist.
+- If $a_n = f(n)$ and $f$ has a limit at $+\infty$, the sequence has the same limit. The converse is false.
+- In quotients of polynomials only the leading terms count.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "lim aₙ = L means that, for every ε > 0, the band (L − ε, L + ε) contains:", opts: ["infinitely many terms", "all terms from some index on", "all terms"], ans: 1,
+     why: "“Infinitely many” is not enough: (−1)ⁿ has infinitely many terms at 1 but no limit."},
+    {q: "For aₙ = 1/n² and ε = 0.01, which n₀ is enough?", opts: ["n₀ = 5", "n₀ = 10", "none"], ans: 1,
+     why: "For n > 10 we have 1/n² < 1/100."},
+    {q: "What is the limit of (n² − 3n − 5)/(−3n² + 4)?", opts: ["−1/3", "0", "+∞"], ans: 0,
+     why: "Same degree, so what counts is the ratio of the leading coefficients."},
+    {q: "f(x) has no limit at +∞. Then the sequence f(n):", opts: ["has no limit", "tends to 0", "may have a limit"], ans: 2,
+     why: "sin(πx) has no limit, but sin(πn) = 0 for every n."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Prove from the definition that $\lim\frac{2n+1}{n+3} = 2$.
+
+**3.** Find the limits of the sequences
+
+$$
+\begin{aligned}
+a_n &= \frac{-2n^3+13n-5}{n+1}, \qquad b_n = \left(1+\frac1n\right)^{n/3}, \\
+c_n &= \frac{n-\sqrt{1+3n^2}}{n^3-2n} .
+\end{aligned}
+$$
+
+**4.** Show that $a_n = \cos\frac{n\pi}{2}$ has no limit. Does it have a subsequence that converges to $0$?
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. We have
+$$
+\left|\frac{2n+1}{n+3}-2\right| = \frac{5}{n+3} < \frac5n .
+$$
+If $n > \frac5\varepsilon$, then $\frac5n < \varepsilon$. So it is enough to take $n_0$ to be the integer part of $\frac5\varepsilon$.
+3. For the first, the limit is the same as that of $\frac{-2n^3}{n} = -2n^2$, so $a_n \to -\infty$. For the second, $b_n = \left[\left(1+\frac1n\right)^n\right]^{1/3} \to \sqrt[3]{e}$. For the third, we divide by $n^3$:
+$$
+c_n = \frac{\frac{1}{n^2}\left(1-\sqrt{\frac{1}{n^2}+3}\right)}{1-\frac{2}{n^2}} \to \frac{0\cdot\left(1-\sqrt3\right)}{1} = 0 .
+$$
+4. For $n = 4k$ we have $a_{4k} = \cos(2k\pi) = 1$ and for $n = 4k+2$ we have $a_{4k+2} = \cos(2k\pi+\pi) = -1$. Two subsequences with different limits, so the limit does not exist. The terms with odd index are all $0$, so there is a subsequence that converges to $0$.
+:::
+
+---
+
+**Next post:** *Tests for sequences, and why sin n has no limit.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

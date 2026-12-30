@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:290px;font-size:84px">Τι σημαίνει<br>«τείνει στο 0»;</div>
+  <div class="mid" id="p1" style="top:510px">Διαλέξτε μια ζώνη<br>γύρω από το 0.</div>
+  <svg id="g" width="1080" height="440" style="position:absolute;left:0;top:670px"></svg>
+  <div class="mid" id="p2" style="top:1130px">Όσο στενή κι αν είναι,<br>τελικά <b>όλοι</b> οι όροι<br>είναι μέσα.</div>
+</div>
+<div class="scene" id="s2">
+  <div class="big" style="top:290px;font-size:84px">Και η (−1)<span class="m">ⁿ</span>;</div>
+  <svg id="h" width="1080" height="380" style="position:absolute;left:0;top:430px"></svg>
+  <div class="mid" id="q1" style="top:840px">Άπειροι όροι στο 1,<br>άπειροι όροι στο −1.</div>
+  <div class="big" id="q2" style="top:1010px;font-size:84px"><span class="hl">Δεν έχει όριο</span></div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Όριο ακολουθίας:");
+const scenes = [["s1", 0, 15], ["s2", 15, 26.6], ["s4", 26.6, 31.5]], X = n => 110 + 29 * n, dot = (x, y, c) => `<circle cx="${x}" cy="${y}" r="10" fill="${c}"/>`;
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  $("p1").style.opacity = fadeIn(t, 2); $("p2").style.opacity = fadeIn(t, 10.6);
+  const e = 0.42 - 0.34 * ease((t - 6) / 4), Y = v => 270 - 290 * v, f = n => Math.sin(n) / n, a = fadeIn(t, 3.6);
+  let s = `<rect x="110" y="${Y(e)}" width="880" height="${Y(-e) - Y(e)}" fill="#cfe8d8" opacity="${a}"/><path d="M110,${Y(0)}H990" stroke="#2f7d4f" stroke-width="5"/>`;
+  for (let n = 1; n <= 30; n++) s += dot(X(n), Y(f(n)), t > 3.6 && Math.abs(f(n)) >= e ? "#e15759" : "#2f7d4f");
+  $("g").innerHTML = t > 1 ? s : "";
+  let h = `<path d="M110,190H990" stroke="#777" stroke-width="4"/>`; const m = Math.floor(30 * Math.min(1, Math.max(0, (t - 15.6) / 4)));
+  for (let n = 1; n <= m; n++) h += dot(X(n), n % 2 ? 330 : 50, n % 2 ? "#e15759" : "#4e79a7");
+  $("h").innerHTML = h;
+  [["q1", 19.4], ["q2", 22]].forEach(([i, b]) => $(i).style.opacity = fadeIn(t, b));
+};
+render(0);
+</script>
+</body></html>

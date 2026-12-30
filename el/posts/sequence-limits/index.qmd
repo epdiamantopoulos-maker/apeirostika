@@ -1,0 +1,258 @@
+---
+title: "Όριο ακολουθίας"
+description: "Τι σημαίνει ακριβώς ότι μια ακολουθία «πλησιάζει» έναν αριθμό; Ο ορισμός με ε και n₀, ο υπολογισμός μέσω συναρτήσεων και τα όρια που αξίζει να θυμάστε."
+date: 2027-05-14
+image: thumbnail.png
+categories: [Ακολουθίες και σειρές, R, Διαδραστικό]
+keywords: [όριο ακολουθίας, ορισμός ορίου, υπακολουθία, σύγκλιση ακολουθίας, κανόνας De L'Hospital]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Η $(-1)^n$ έχει άπειρους όρους ίσους με $1$, κι όμως δεν τείνει στο $1$. Η $\frac{\sin n}{n}$ δεν παίρνει ποτέ την τιμή $0$, κι όμως τείνει στο $0$. Άρα το «πλησιάζει» θέλει ακριβή ορισμό. Με αυτόν ξεκινά το τελευταίο μέρος του blog, οι ακολουθίες και οι σειρές.
+
+## Τι είναι ακολουθία
+
+Ακολουθία είναι μια συνάρτηση με πεδίο ορισμού τους φυσικούς αριθμούς. Την τιμή στο $n$ τη γράφουμε $a_n$. Μπορεί να δοθεί
+
+- με τύπο, όπως $a_n = \frac{1}{n^2}$,
+- αναδρομικά, όπως $a_1 = a_2 = 1$ και $a_n = a_{n-1}+a_{n-2}$,
+- με περιγραφή, όπως η ακολουθία των πρώτων αριθμών.
+
+Αν κρατήσουμε άπειρους όρους με την ίδια σειρά, παίρνουμε **υπακολουθία**. Για παράδειγμα $a_2, a_4, a_6, \dots$ είναι η υπακολουθία $a_{2k}$ των όρων με άρτιο δείκτη.
+
+## Ο ορισμός του ορίου
+
+Λέμε ότι $\lim a_n = L$ όταν για κάθε $\varepsilon > 0$ υπάρχει $n_0$ τέτοιο ώστε
+
+$$
+|a_n - L| < \varepsilon \quad \text{για κάθε } n > n_0 .
+$$
+
+Όσο στενή ζώνη γύρω από το $L$ κι αν διαλέξουμε, από έναν δείκτη και μετά **όλοι** οι όροι είναι μέσα. Το $n_0$ εξαρτάται από το $\varepsilon$.
+
+**Παράδειγμα.** Για $a_n = \frac{1}{n^2}$ και $L = 0$, η $\frac{1}{n^2} < \varepsilon$ ισχύει ακριβώς όταν $n > \frac{1}{\sqrt\varepsilon}$. Παίρνουμε ως $n_0$ το ακέραιο μέρος του $\frac{1}{\sqrt\varepsilon}$ και ο ορισμός ικανοποιείται. Άρα $\lim\frac{1}{n^2} = 0$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: στενέψτε τη ζώνη
+:::
+
+```{ojs}
+//| echo: false
+seqs = [
+  {name: "1/n²", f: n => 1 / (n * n), L: 0},
+  {name: "n/(n + 1)", f: n => n / (n + 1), L: 1},
+  {name: "sin n / n", f: n => Math.sin(n) / n, L: 0},
+  {name: "ⁿ√n", f: n => Math.pow(n, 1 / n), L: 1},
+  {name: "(−1)ⁿ", f: n => n % 2 ? -1 : 1, L: 1, no: true}
+]
+viewof s1 = Inputs.select(d3.range(seqs.length), {label: "aₙ", value: 2, format: i => seqs[i].name})
+viewof e1 = Inputs.range([0.01, 0.6], {step: 0.01, value: 0.2, label: "ε"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = seqs[s1], e = Math.round(e1 * 100) / 100, L = s.L, W = 440, H = 220, ns = d3.range(1, 51), vs = ns.map(s.f);
+  let n0 = 0; if (!s.no) for (let n = 1; n <= 5000; n++) if (Math.abs(s.f(n) - L) >= e) n0 = n;
+  const lo = Math.min(d3.min(vs), L - 0.62), hi = Math.max(d3.max(vs), L + 0.62), X = d3.scaleLinear([0, 51], [34, W - 4]), Y = d3.scaleLinear([lo - 0.05, hi + 0.05], [H, 6]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  g.append("rect").attr("x", X(0)).attr("width", X(51) - X(0)).attr("y", Y(L + e)).attr("height", Y(L - e) - Y(L + e)).attr("fill", "#d5ebdc");
+  g.append("line").attr("x1", X(0)).attr("x2", X(51)).attr("y1", Y(L)).attr("y2", Y(L)).attr("stroke", "#2f7d4f").attr("stroke-width", 1.6);
+  [[L + e, "L + ε"], [L, "L"], [L - e, "L − ε"]].forEach(([v, t]) => { if (t === "L" || e >= 0.09) g.append("text").attr("x", 30).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#2f7d4f").text(t); });
+  [1, 10, 20, 30, 40, 50].forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(v));
+  if (!s.no && n0 > 0 && n0 <= 50) g.append("line").attr("x1", X(n0 + 0.5)).attr("x2", X(n0 + 0.5)).attr("y1", 6).attr("y2", H).attr("stroke", "#f28e2b").attr("stroke-width", 2).attr("stroke-dasharray", "5 4");
+  ns.forEach(n => { const v = s.f(n), ok = Math.abs(v - L) < e; g.append("circle").attr("cx", X(n)).attr("cy", Y(v)).attr("r", 3.4).attr("fill", ok ? "#2f7d4f" : "#e15759"); });
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = s.no ? '<span><span class="ix-no">✗ Δεν υπάρχει n₀.</span> Οι περιττοί όροι μένουν πάντα έξω από τη ζώνη γύρω από το 1.</span>' : `<span>L = ${L}, ε = ${num(e, 2)}: <span class="ix-ok">n₀ = ${num(n0, 0)}</span>. Για κάθε n &gt; n₀ ο όρος είναι μέσα στη ζώνη.</span>`;
+  return html`<div>${g.node()}${n}<div class="ix-note">Πράσινη ζώνη: από L − ε ως L + ε. Κόκκινα σημεία: όροι έξω από τη ζώνη.</div></div>`;
+}
+```
+:::
+
+**Ορολογία.** Αν το όριο είναι πραγματικός αριθμός, η ακολουθία **συγκλίνει**. Αν για κάθε $M$ ισχύει $a_n > M$ από έναν δείκτη και μετά, γράφουμε $\lim a_n = +\infty$ και λέμε ότι **αποκλίνει στο** $+\infty$. Ανάλογα για το $-\infty$. Σε κάθε άλλη περίπτωση η ακολουθία **δεν έχει όριο**.
+
+## Πότε δεν υπάρχει όριο
+
+Αν $\lim a_n = L$, τότε κάθε υπακολουθία τείνει κι αυτή στο $L$. Άρα δύο υπακολουθίες με διαφορετικά όρια αρκούν για να δείξουμε ότι το όριο δεν υπάρχει.
+
+Για την $a_n = (-1)^n$ είναι $a_{2k} = 1 \to 1$ και $a_{2k+1} = -1 \to -1$. Το όριο δεν υπάρχει.
+
+## Υπολογισμός μέσω συνάρτησης
+
+Αν $a_n = f(n)$ και υπάρχει το $\lim_{x\to+\infty} f(x)$, πεπερασμένο ή άπειρο, τότε
+
+$$
+\lim a_n = \lim_{x\to+\infty} f(x) .
+$$
+
+Έτσι μπορούμε να χρησιμοποιήσουμε τον [κανόνα De L'Hospital](../lhopital-change-of-variable/index.qmd), που στην ίδια την ακολουθία δεν έχει νόημα, αφού ακολουθίες δεν παραγωγίζονται.
+
+**Παράδειγμα.** Για την $\sqrt[n]{n}$ γράφουμε $x^{1/x} = e^{\frac{\ln x}{x}}$. Από De L'Hospital
+
+$$
+\lim_{x\to+\infty}\frac{\ln x}{x} = \lim_{x\to+\infty}\frac{1/x}{1} = 0 ,
+$$
+
+και η εκθετική είναι συνεχής, άρα $\lim\sqrt[n]{n} = e^0 = 1$.
+
+**Το αντίστροφο δεν ισχύει.** Η $\sin(\pi x)$ δεν έχει όριο στο $+\infty$, αλλά η ακολουθία $\sin(\pi n)$ είναι σταθερά $0$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: συνάρτηση και ακολουθία
+:::
+
+```{ojs}
+//| echo: false
+pairs2 = [
+  {name: "ln n / n", f: x => Math.log(x) / x, L: "0", F: "0"},
+  {name: "n³ / 2ⁿ", f: x => x ** 3 * Math.pow(2, -x), L: "0", F: "0"},
+  {name: "(1 + 1/n)²ⁿ", f: x => Math.pow(1 + 1 / x, 2 * x), L: "e² ≈ " + num(Math.exp(2), 4), F: "e²"},
+  {name: "arctan n", f: x => Math.atan(x), L: "π/2 ≈ " + num(Math.PI / 2, 4), F: "π/2"},
+  {name: "sin(πn)", f: x => Number.isInteger(x) ? 0 : Math.sin(Math.PI * x), L: "0", F: null}
+]
+viewof s2 = Inputs.select(d3.range(pairs2.length), {label: "aₙ", value: 4, format: i => pairs2[i].name})
+viewof m2 = Inputs.range([10, 40], {step: 5, value: 10, label: "ως το n"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = pairs2[s2], N = m2, W = 440, H = 190, xs = d3.range(0, 1201).map(i => 1 + (N - 1) * i / 1200 + (i % 1200 ? 1e-9 : 0)), vs = xs.map(s.f), lo = Math.min(0, d3.min(vs)), hi = d3.max(vs);
+  const X = d3.scaleLinear([0, N], [10, W - 8]), Y = d3.scaleLinear([lo, hi], [H - 8, 8]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 16}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 4).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+  g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(s.f(x)))(xs)).attr("fill", "none").attr("stroke", "#9ecae1").attr("stroke-width", 2.4);
+  d3.range(1, N + 1).forEach(n => g.append("circle").attr("cx", X(n)).attr("cy", Y(s.f(n))).attr("r", N > 25 ? 3 : 4).attr("fill", "#e15759"));
+  X.ticks(5).forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 12).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(v));
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>n</td>${[10, 100, 1000].map(n => `<td>${num(n, 0)}</td>`).join("")}</tr><tr><td>aₙ</td>${[10, 100, 1000].map(n => `<td>${num(s.f(n), 4)}</td>`).join("")}</tr>`;
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = `<span>Όριο της συνάρτησης: <b>${s.F ? s.F : '<span class="ix-no">δεν υπάρχει</span>'}</b>. Όριο της ακολουθίας: <span class="ix-ok">${s.L}</span></span>`;
+  return html`<div>${g.node()}${tb}${n}<div class="ix-note">Μπλε: η συνάρτηση για πραγματικά x. Κόκκινο: οι όροι της ακολουθίας.</div></div>`;
+}
+```
+:::
+
+## Κανόνες και βασικά όρια
+
+Αν οι $a_n$, $b_n$ συγκλίνουν, τότε το όριο του αθροίσματος, του γινομένου και του πηλίκου είναι το άθροισμα, το γινόμενο και το πηλίκο των ορίων. Στο πηλίκο χρειάζεται $\lim b_n \ne 0$. Αν $a_n \to L$ και η $f$ είναι συνεχής στο $L$, τότε $f(a_n) \to f(L)$.
+
+| Ακολουθία | Όριο |
+|:--|:--|
+| $n^p$ | $+\infty$ για $p > 0$, $\;0$ για $p < 0$ |
+| $q^n$ | $+\infty$ για $q > 1$, $\;0$ για $\lvert q\rvert < 1$, δεν υπάρχει για $q \le -1$ |
+| $\sqrt[n]{n}$ | $1$ |
+| $\left(1+\frac1n\right)^n$ | $e$ |
+
+Το τελευταίο το είδαμε στο [άρθρο για τον αριθμό $e$](../number-e-logarithm/index.qmd). Από αυτό $\left(1+\frac1n\right)^{2n} = \left[\left(1+\frac1n\right)^n\right]^2 \to e^2$.
+
+**Πηλίκα πολυωνύμων.** Διαιρούμε με τη μεγαλύτερη δύναμη του παρονομαστή:
+
+$$
+\frac{n^2-3n-5}{-3n^2+4} = \frac{1-\frac3n-\frac5{n^2}}{-3+\frac4{n^2}} \to -\frac13 .
+$$
+
+Γενικά, το όριο είναι ίδιο με του πηλίκου των μεγιστοβάθμιων όρων.
+
+## Στην R
+
+Ποιο $n_0$ χρειάζεται η $\sqrt[n]{n} \to 1$ για $\varepsilon = 0{,}1$, $0{,}01$ και $0{,}001$;
+
+```{r}
+#| label: n0
+n0 <- function(eps, N = 1e5) {
+  n <- 1:N
+  max(which(abs(n^(1 / n) - 1) >= eps))
+}
+sapply(c(0.1, 0.01, 0.001), n0)
+```
+
+Η σύγκλιση είναι αργή. Ο κώδικας ελέγχει τους πρώτους $100\,000$ όρους. Οι επόμενοι δεν χαλάνε το αποτέλεσμα, γιατί η $\sqrt[n]{n}$ φθίνει για $n \ge 3$.
+
+## Σύνοψη
+
+- $\lim a_n = L$: για κάθε $\varepsilon > 0$, από έναν δείκτη και μετά όλοι οι όροι απέχουν από το $L$ λιγότερο από $\varepsilon$.
+- Δύο υπακολουθίες με διαφορετικά όρια δείχνουν ότι το όριο δεν υπάρχει.
+- Αν $a_n = f(n)$ και η $f$ έχει όριο στο $+\infty$, η ακολουθία έχει το ίδιο. Το αντίστροφο δεν ισχύει.
+- Στα πηλίκα πολυωνύμων μετρούν μόνο οι μεγιστοβάθμιοι όροι.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Το lim aₙ = L σημαίνει ότι, για κάθε ε > 0, στη ζώνη (L − ε, L + ε) βρίσκονται:", opts: ["άπειροι όροι", "όλοι οι όροι από έναν δείκτη και μετά", "όλοι οι όροι"], ans: 1,
+     why: "Το «άπειροι» δεν αρκεί: η (−1)ⁿ έχει άπειρους όρους στο 1 αλλά δεν έχει όριο."},
+    {q: "Για aₙ = 1/n² και ε = 0,01, ποιο n₀ αρκεί;", opts: ["n₀ = 5", "n₀ = 10", "κανένα"], ans: 1,
+     why: "Για n > 10 είναι 1/n² < 1/100."},
+    {q: "Ποιο είναι το όριο της (n² − 3n − 5)/(−3n² + 4);", opts: ["−1/3", "0", "+∞"], ans: 0,
+     why: "Ίδιος βαθμός, άρα μετρά ο λόγος των μεγιστοβάθμιων συντελεστών."},
+    {q: "Η f(x) δεν έχει όριο στο +∞. Τότε η ακολουθία f(n):", opts: ["δεν έχει όριο", "τείνει στο 0", "μπορεί να έχει όριο"], ans: 2,
+     why: "Η sin(πx) δεν έχει όριο, αλλά sin(πn) = 0 για κάθε n."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Αποδείξτε με τον ορισμό ότι $\lim\frac{2n+1}{n+3} = 2$.
+
+**3.** Βρείτε τα όρια των ακολουθιών
+
+$$
+\begin{aligned}
+a_n &= \frac{-2n^3+13n-5}{n+1}, \qquad b_n = \left(1+\frac1n\right)^{n/3}, \\
+c_n &= \frac{n-\sqrt{1+3n^2}}{n^3-2n} .
+\end{aligned}
+$$
+
+**4.** Δείξτε ότι η $a_n = \cos\frac{n\pi}{2}$ δεν έχει όριο. Έχει υπακολουθία που συγκλίνει στο $0$;
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Είναι
+$$
+\left|\frac{2n+1}{n+3}-2\right| = \frac{5}{n+3} < \frac5n .
+$$
+Αν $n > \frac5\varepsilon$, τότε $\frac5n < \varepsilon$. Αρκεί λοιπόν ως $n_0$ το ακέραιο μέρος του $\frac5\varepsilon$.
+3. Για την πρώτη, το όριο είναι ίδιο με του $\frac{-2n^3}{n} = -2n^2$, άρα $a_n \to -\infty$. Για τη δεύτερη, $b_n = \left[\left(1+\frac1n\right)^n\right]^{1/3} \to \sqrt[3]{e}$. Για την τρίτη, διαιρούμε με $n^3$:
+$$
+c_n = \frac{\frac{1}{n^2}\left(1-\sqrt{\frac{1}{n^2}+3}\right)}{1-\frac{2}{n^2}} \to \frac{0\cdot\left(1-\sqrt3\right)}{1} = 0 .
+$$
+4. Για $n = 4k$ είναι $a_{4k} = \cos(2k\pi) = 1$ και για $n = 4k+2$ είναι $a_{4k+2} = \cos(2k\pi+\pi) = -1$. Δύο υπακολουθίες με διαφορετικά όρια, άρα το όριο δεν υπάρχει. Οι όροι με περιττό δείκτη είναι όλοι $0$, άρα υπάρχει υπακολουθία που συγκλίνει στο $0$.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Κριτήρια για ακολουθίες, και γιατί το sin n δεν έχει όριο.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
