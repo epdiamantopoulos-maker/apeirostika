@@ -1,0 +1,246 @@
+---
+title: "Όγκοι με δίσκους"
+description: "Κόβουμε ένα στερεό σε λεπτούς δίσκους και αθροίζουμε τους όγκους τους. Έτσι αποδεικνύονται σε λίγες γραμμές οι τύποι της σφαίρας και του κώνου."
+date: 2027-04-28
+image: thumbnail.png
+categories: [Εφαρμογές, R, Διαδραστικό]
+keywords: [όγκος στερεού εκ περιστροφής, μέθοδος των δίσκων, όγκος σφαίρας, όγκος κώνου, δακτύλιοι, ορισμένο ολοκλήρωμα]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Ξέρουμε από το σχολείο ότι ο όγκος της σφαίρας είναι $\frac43\pi r^3$. Από πού βγαίνει όμως το $\frac43$; Η απάντηση είναι ένα ολοκλήρωμα. Κόβουμε τη σφαίρα σε λεπτές φέτες, κάθε φέτα είναι σχεδόν κύλινδρος, και αθροίζουμε.
+
+## Από τον κύλινδρο στο ολοκλήρωμα
+
+Περιστρέφουμε γύρω από τον άξονα $x$ το χωρίο ανάμεσα στην $y = f(x)$ και στον άξονα, για $x \in [c, d]$. Χωρίζουμε το $[c, d]$ σε $n$ τμήματα πλάτους $\Delta x$. Πάνω από κάθε τμήμα το στερεό μοιάζει με κύλινδρο ακτίνας $|f(x_k)|$ και ύψους $\Delta x$, άρα
+
+$$
+V \approx \sum_{k=1}^{n} \pi f(x_k)^2\,\Delta x .
+$$
+
+Αυτό είναι [άθροισμα Riemann](../riemann-sums/index.qmd). Όταν $n \to \infty$, για συνεχή $f$,
+
+$$
+V = \pi\int_c^d f(x)^2\,dx .
+$$
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: αυξήστε τους δίσκους
+:::
+
+```{ojs}
+//| echo: false
+solids = [
+  {name: "y = √(1 − x²), −1 ≤ x ≤ 1", c: -1, d: 1, f: x => Math.sqrt(Math.max(0, 1 - x * x)), V: 4 * Math.PI / 3, L: "4π/3", what: "σφαίρα"},
+  {name: "y = x/2, 0 ≤ x ≤ 2", c: 0, d: 2, f: x => x / 2, V: 2 * Math.PI / 3, L: "2π/3", what: "κώνος"},
+  {name: "y = cos x, 0 ≤ x ≤ π/2", c: 0, d: Math.PI / 2, f: x => Math.cos(x), V: Math.PI ** 2 / 4, L: "π²/4", what: ""},
+  {name: "y = 4x − x², 0 ≤ x ≤ 4", c: 0, d: 4, f: x => 4 * x - x * x, V: 512 * Math.PI / 15, L: "512π/15", what: ""}
+]
+viewof c1 = Inputs.select(d3.range(solids.length), {label: "καμπύλη", format: i => solids[i].name})
+viewof n1 = Inputs.range([1, 40], {step: 1, value: 6, label: "δίσκοι n"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = solids[c1], n = n1, h = (s.d - s.c) / n, top = d3.max(d3.range(0, 201), i => s.f(s.c + (s.d - s.c) * i / 200)), W = 440, H = 260;
+  const k = Math.min((W - 90) / (s.d - s.c), (H - 20) / (2 * top)), x0 = (W - k * (s.d - s.c)) / 2, X = x => x0 + k * (x - s.c), Y = y => H / 2 - k * y, e = 0.22;
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", H / 2).attr("y2", H / 2).attr("stroke", "#999");
+  let sum = 0;
+  d3.range(n).forEach(i => { const a = s.c + i * h, r = s.f(a + h / 2); sum += Math.PI * r * r * h; const p = X(a), q = X(a + h), R = k * r;
+    g.append("path").attr("d", `M${p},${H / 2 - R}L${q},${H / 2 - R}A${e * R},${R} 0 0 1 ${q},${H / 2 + R}L${p},${H / 2 + R}A${e * R},${R} 0 0 1 ${p},${H / 2 - R}Z`).attr("fill", "#9ecae1").attr("stroke", "#4e79a7").attr("stroke-width", n > 20 ? 0.6 : 1.1);
+    g.append("ellipse").attr("cx", q).attr("cy", H / 2).attr("rx", e * R).attr("ry", R).attr("fill", "#c6dff0").attr("stroke", "#4e79a7").attr("stroke-width", n > 20 ? 0.6 : 1.1); });
+  const xs = d3.range(0, 201).map(i => s.c + (s.d - s.c) * i / 200); [1, -1].forEach(u => g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(u * s.f(x)))(xs)).attr("fill", "none").attr("stroke", "#e15759").attr("stroke-width", 2.4));
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>άθροισμα των δίσκων</td><td><b>${num(sum, 5)}</b></td></tr><tr><td>ακριβής όγκος${s.what ? " (" + s.what + ")" : ""}</td><td>${s.L} ≈ ${num(s.V, 5)}</td></tr><tr><td>διαφορά</td><td>${num(sum - s.V, 5)}</td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Κόκκινη: η καμπύλη που περιστρέφουμε και η συμμετρική της. Κάθε δίσκος έχει ακτίνα την τιμή της συνάρτησης στο μέσο του.</div></div>`;
+}
+```
+:::
+
+Πίσω από τον τύπο υπάρχει κάτι γενικότερο. Αν $A(x)$ είναι το εμβαδόν της τομής ενός στερεού με το κάθετο επίπεδο στη θέση $x$, τότε $V = \int_c^d A(x)\,dx$. Εδώ οι τομές είναι κύκλοι, με $A(x) = \pi f(x)^2$. Δύο στερεά με ίσες τομές σε κάθε θέση έχουν λοιπόν ίσους όγκους. Αυτή είναι η αρχή του Cavalieri.
+
+## Σφαίρα και κώνος
+
+**Σφαίρα.** Περιστρέφουμε το ημικύκλιο $y = \sqrt{r^2-x^2}$, $-r \le x \le r$:
+
+$$
+\begin{aligned}
+V &= \pi\int_{-r}^{r}\left(r^2-x^2\right)dx \\
+&= \pi\left[r^2x - \frac{x^3}{3}\right]_{-r}^{r} = \frac43\pi r^3 .
+\end{aligned}
+$$
+
+**Κώνος.** Περιστρέφουμε το ευθύγραμμο τμήμα $y = \frac rh x$, $0 \le x \le h$:
+
+$$
+V = \pi\int_0^h \frac{r^2}{h^2}x^2\,dx = \pi\,\frac{r^2}{h^2}\cdot\frac{h^3}{3} = \frac13\pi r^2h .
+$$
+
+Το $\frac13$ του κώνου είναι το $\frac13$ από το ολοκλήρωμα του $x^2$.
+
+## Στερεά με τρύπα
+
+Αν το χωρίο βρίσκεται ανάμεσα σε δύο καμπύλες με $0 \le r(x) \le R(x)$, κάθε τομή γράφει δακτύλιο. Το εμβαδόν του είναι ο μεγάλος κύκλος μείον ο μικρός:
+
+$$
+V = \pi\int_c^d \left[R(x)^2 - r(x)^2\right]dx .
+$$
+
+**Προσοχή:** είναι διαφορά τετραγώνων, όχι τετράγωνο της διαφοράς.
+
+**Παράδειγμα.** Το χωρίο ορίζεται από την $y = \sqrt{8-x^2}$, την $y = x$ και τον άξονα $y$. Οι καμπύλες τέμνονται όταν $x^2 = 8 - x^2$ με $x \ge 0$, δηλαδή στο $x = 2$. Άρα
+
+$$
+V = \pi\int_0^2\left(8 - x^2 - x^2\right)dx = \pi\left(16 - \frac{16}{3}\right) = \frac{32\pi}{3} .
+$$
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: από την τομή στον δακτύλιο
+:::
+
+```{ojs}
+//| echo: false
+rings = [
+  {name: "√(8 − x²), x", c: 0, d: 2, R: x => Math.sqrt(8 - x * x), r: x => x, V: "32π/3"},
+  {name: "√x, x²", c: 0, d: 1, R: x => Math.sqrt(x), r: x => x * x, V: "3π/10"},
+  {name: "2√x, 2", c: 1, d: 4, R: x => 2 * Math.sqrt(x), r: x => 2, V: "18π"}
+]
+viewof c2 = Inputs.select(d3.range(rings.length), {label: "ακτίνες R, r", format: i => rings[i].name})
+viewof p2 = Inputs.range([0, 100], {step: 1, value: 40, label: "θέση (%)"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = rings[c2], x = s.c + (s.d - s.c) * p2 / 100, R = s.R(x), r = s.r(x), xs = d3.range(0, 201).map(i => s.c + (s.d - s.c) * i / 200), top = d3.max(xs, s.R), W = 440, H = 230;
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px"), X = d3.scaleLinear([Math.min(0, s.c), s.d * 1.05], [14, 215]), Y = d3.scaleLinear([0, top * 1.08], [H - 14, 6]);
+  g.append("path").attr("d", d3.area().x(z => X(z)).y0(z => Y(s.r(z))).y1(z => Y(s.R(z)))(xs)).attr("fill", "#9ecae1");
+  [[s.R, "#4e79a7"], [s.r, "#f28e2b"]].forEach(([f, col]) => g.append("path").attr("d", d3.line().x(z => X(z)).y(z => Y(f(z)))(xs)).attr("fill", "none").attr("stroke", col).attr("stroke-width", 2.6));
+  g.append("line").attr("x1", 4).attr("x2", 222).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888"); g.append("line").attr("x1", X(0)).attr("x2", X(0)).attr("y1", 4).attr("y2", H - 6).attr("stroke", "#888");
+  g.append("line").attr("x1", X(x)).attr("x2", X(x)).attr("y1", Y(r)).attr("y2", Y(R)).attr("stroke", "#e15759").attr("stroke-width", 4);
+  const k = 98 / top, cx = 334, cy = H / 2; g.append("circle").attr("cx", cx).attr("cy", cy).attr("r", k * R).attr("fill", "#f3b5b5").attr("stroke", "#4e79a7").attr("stroke-width", 2.4);
+  g.append("circle").attr("cx", cx).attr("cy", cy).attr("r", k * r).attr("fill", "white").attr("stroke", "#f28e2b").attr("stroke-width", 2.4);
+  const I = f => { const N = 4000, h = (s.d - s.c) / N; return d3.sum(d3.range(N), i => h * f(s.c + (i + 0.5) * h)); }, good = Math.PI * I(z => s.R(z) ** 2 - s.r(z) ** 2), bad = Math.PI * I(z => (s.R(z) - s.r(z)) ** 2);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>έξω ακτίνα R, μέσα ακτίνα r</td><td>${num(R, 3)}, ${num(r, 3)}</td></tr><tr><td>εμβαδόν δακτυλίου = π(R² − r²)</td><td>${num(Math.PI * (R * R - r * r), 3)}</td></tr><tr><td class="ix-ok">✓ π ∫ (R² − r²) dx</td><td><b>${s.V}</b> ≈ ${num(good, 4)}</td></tr><tr><td class="ix-no">✗ π ∫ (R − r)² dx</td><td>${num(bad, 4)}</td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Αριστερά: το χωρίο και η τομή στη θέση x. Δεξιά: ο δακτύλιος που γράφει η τομή όταν περιστραφεί.</div></div>`;
+}
+```
+:::
+
+## Γύρω από τον άξονα $y$
+
+Οι δίσκοι στοιβάζονται πάντα κατά μήκος του άξονα περιστροφής. Γύρω από τον άξονα $y$ λύνουμε λοιπόν ως προς $x$ και ολοκληρώνουμε ως προς $y$:
+
+$$
+V = \pi\int_k^m g(y)^2\,dy , \qquad x = g(y) .
+$$
+
+**Παράδειγμα.** Το χωρίο ανάμεσα στην $y = x^2+1$, στον άξονα $y$ και στην $y = 5$, με $x \ge 0$, περιστρέφεται γύρω από τον άξονα $y$. Είναι $x^2 = y - 1$, άρα
+
+$$
+V = \pi\int_1^5 (y-1)\,dy = \pi\left[\frac{(y-1)^2}{2}\right]_1^5 = 8\pi .
+$$
+
+Όταν η λύση ως προς $x$ είναι δύσκολη, υπάρχει άλλη μέθοδος, που θα δούμε στο επόμενο άρθρο.
+
+## Στην R
+
+```{r}
+#| label: disks
+volume <- function(outer, from, to, inner = function(x) 0 * x)
+  pi * integrate(function(x) outer(x)^2 - inner(x)^2, from, to)$value
+
+c(sphere = volume(function(x) sqrt(1 - x^2), -1, 1), exact = 4 * pi / 3)
+c(ring = volume(function(x) sqrt(8 - x^2), 0, 2, inner = function(x) x),
+  exact = 32 * pi / 3)
+```
+
+Η `volume` δέχεται προαιρετικά και μια εσωτερική ακτίνα. Χωρίς αυτήν το στερεό είναι γεμάτο.
+
+## Σύνοψη
+
+- Όγκος είναι το ολοκλήρωμα του εμβαδού των τομών.
+- Γύρω από τον άξονα $x$: $V = \pi\int_c^d f(x)^2\,dx$.
+- Με τρύπα: $V = \pi\int_c^d \left[R(x)^2 - r(x)^2\right]dx$.
+- Γύρω από τον άξονα $y$ ολοκληρώνουμε ως προς $y$.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Ποιος είναι ο όγκος ενός λεπτού δίσκου ακτίνας f(x) και πάχους Δx;", opts: ["2π·f(x)·Δx", "π·f(x)²·Δx", "f(x)²·Δx"], ans: 1,
+     why: "Εμβαδόν βάσης π·f(x)² επί ύψος Δx."},
+    {q: "Περιστρέφουμε γύρω από τον άξονα x το χωρίο ανάμεσα στις y = √x και y = x². Τι ολοκληρώνουμε;", opts: ["π(x − x⁴)", "π(√x − x²)²", "π(√x − x²)"], ans: 0,
+     why: "Έξω ακτίνα √x, μέσα ακτίνα x². Αφαιρούμε τα τετράγωνα: x − x⁴."},
+    {q: "Αν διπλασιάσουμε την f, ο όγκος του στερεού γύρω από τον άξονα x:", opts: ["διπλασιάζεται", "οκταπλασιάζεται", "τετραπλασιάζεται"], ans: 2,
+     why: "Η ακτίνα εμφανίζεται στο τετράγωνο: (2f)² = 4f²."},
+    {q: "Για περιστροφή γύρω από τον άξονα y με δίσκους, ολοκληρώνουμε ως προς:", opts: ["y", "x", "όποιο θέλουμε"], ans: 0,
+     why: "Οι δίσκοι στοιβάζονται κατά μήκος του άξονα περιστροφής."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Βρείτε τον όγκο του στερεού από την περιστροφή της $y = \cos x$, $0 \le x \le \frac\pi2$, γύρω από τον άξονα $x$.
+
+**3.** Το χωρίο ανάμεσα στην $y = 2\sqrt x$, στην $y = 2$ και στην $x = k$, με $k > 1$, περιστρέφεται γύρω από τον άξονα $x$. Ο όγκος είναι $18\pi$. Βρείτε το $k$.
+
+**4.** Το χωρίο ανάμεσα στην $y = \arcsin x$, στον άξονα $y$ και στην $y = \frac\pi3$ περιστρέφεται γύρω από τον άξονα $y$. Βρείτε τον όγκο.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Με $\cos^2x = \frac{1+\cos 2x}{2}$ είναι
+$$V = \frac\pi2\left[x + \frac{\sin 2x}{2}\right]_0^{\pi/2} = \frac{\pi^2}{4} .$$
+3. Οι $y = 2\sqrt x$ και $y = 2$ τέμνονται στο $x = 1$. Άρα
+$$V = \pi\int_1^k (4x - 4)\,dx = 2\pi(k-1)^2 .$$
+Από $2\pi(k-1)^2 = 18\pi$ βγαίνει $k - 1 = 3$, δηλαδή $k = 4$.
+4. Είναι $x = \sin y$, άρα
+$$
+\begin{aligned}
+V &= \pi\int_0^{\pi/3}\sin^2y\,dy = \frac\pi2\left[y - \frac{\sin 2y}{2}\right]_0^{\pi/3} \\
+&= \frac\pi2\left(\frac\pi3 - \frac{\sqrt3}{4}\right) = \frac{\pi}{24}\left(4\pi - 3\sqrt3\right) .
+\end{aligned}
+$$
+:::
+
+---
+
+**Επόμενο άρθρο:** *Όγκοι με κελύφη.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
