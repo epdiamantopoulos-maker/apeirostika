@@ -352,6 +352,18 @@ thumbs[["areas-plane-regions"]] <- function() {
   lines(x, x^2, col = ink, lwd = 13); lines(c(-2.5, 1.7), c(4.5, 0.3), col = ink, lwd = 13)
 }
 
+thumbs[["volumes-disks"]] <- function() {
+  # σφαίρα κομμένη σε δίσκους
+  plot.new(); plot.window(c(-1.6, 1.75), c(-1.05, 1.05), asp = 1)
+  n <- 7; h <- 2 / n; th <- seq(-pi / 2, pi / 2, length.out = 80); tt <- seq(0, 2 * pi, length.out = 160)
+  for (k in 1:n) {
+    p <- -1 + (k - 1) * h; r <- sqrt(1 - (p + h / 2)^2); q <- p + h
+    polygon(c(p - 0.2 * r * cos(th), rev(q + 0.2 * r * cos(th))), c(r * sin(th), rev(r * sin(th))), col = "#9ecae1", border = col["blue"], lwd = 6)
+    polygon(q + 0.2 * r * cos(tt), r * sin(tt), col = "#c6dff0", border = col["blue"], lwd = 6)
+  }
+  lines(cos(tt), sin(tt), col = col["red"], lwd = 10)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
