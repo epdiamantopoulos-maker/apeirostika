@@ -1,0 +1,264 @@
+---
+title: "Θεώρημα Taylor και υπόλοιπο"
+description: "Πώς υπολογίζει κανείς το e ή το sin 0,1 μόνο με πράξεις; Πολυώνυμα Taylor, το υπόλοιπο που λέει πόσο έξω πέφτουμε, και μια σειρά που συγκλίνει σε λάθος συνάρτηση."
+date: 2027-06-09
+image: thumbnail.png
+categories: [Δυναμοσειρές και Taylor, R, Διαδραστικό]
+keywords: [θεώρημα Taylor, πολυώνυμο Taylor, υπόλοιπο Taylor, σειρά Maclaurin, προσέγγιση συνάρτησης, ο e είναι άρρητος]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Ένα πολυώνυμο υπολογίζεται με προσθέσεις και πολλαπλασιασμούς. Το $e^x$ και το $\sin x$ όχι. Στο [προηγούμενο άρθρο](../term-by-term/index.qmd) είδαμε πολυώνυμα να κολλούν πάνω στην $\arctan x$. Εδώ θα βρούμε το κατάλληλο πολυώνυμο για σχεδόν κάθε συνάρτηση, και κυρίως θα μάθουμε πόσο απέχει από αυτήν.
+
+## Ποιο πολυώνυμο;
+
+Ας ξεκινήσουμε από ένα πολυώνυμο $P(x) = \sum_{k=0}^n a_k(x-x_0)^k$. Αν το παραγωγίσουμε $k$ φορές και βάλουμε $x = x_0$, μένει μόνο ο όρος $k!\,a_k$. Άρα
+
+$$
+a_k = \frac{P^{(k)}(x_0)}{k!} .
+$$
+
+Οι παράγωγοι σε ένα σημείο καθορίζουν όλο το πολυώνυμο. Για μια συνάρτηση $f$ με παραγώγους ως την τάξη $n$ στο $x_0$ παίρνουμε λοιπόν το πολυώνυμο που έχει τις ίδιες παραγώγους με αυτήν, το **πολυώνυμο Taylor** τάξης $n$ με κέντρο $x_0$:
+
+$$
+T_n(x) = \sum_{k=0}^n\frac{f^{(k)}(x_0)}{k!}(x-x_0)^k .
+$$
+
+Για $x_0 = 0$ λέγεται και πολυώνυμο Maclaurin.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: αλλάξτε τάξη και κέντρο
+:::
+
+```{ojs}
+//| echo: false
+fac = n => { let v = 1; for (let k = 2; k <= n; k++) v *= k; return v; }
+tf = [
+  {name: "eˣ", f: Math.exp, d: (k, c) => Math.exp(c), lo: -2, hi: 9, min: -99},
+  {name: "sin x", f: Math.sin, d: (k, c) => Math.sin(c + k * Math.PI / 2), lo: -2.5, hi: 2.5, min: -99},
+  {name: "cos x", f: Math.cos, d: (k, c) => Math.cos(c + k * Math.PI / 2), lo: -2.5, hi: 2.5, min: -99},
+  {name: "ln(1 + x)", f: x => Math.log(1 + x), d: (k, c) => k === 0 ? Math.log(1 + c) : (k % 2 ? 1 : -1) * fac(k - 1) / Math.pow(1 + c, k), lo: -3, hi: 3, min: -1}
+]
+viewof s1 = Inputs.select(d3.range(tf.length), {label: "συνάρτηση", value: 1, format: i => tf[i].name})
+viewof n1 = Inputs.range([0, 15], {step: 1, value: 3, label: "τάξη n"})
+viewof c1 = Inputs.range([-0.5, 2], {step: 0.5, value: 0, label: "κέντρο x₀"})
+viewof x1 = Inputs.range([-5, 5], {step: 0.1, value: 1.5, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = tf[s1], n = n1, c = c1, x0 = Math.round(x1 * 10) / 10, co = d3.range(0, n + 1).map(k => s.d(k, c) / fac(k)), T = x => { let v = 0; for (let k = n; k >= 0; k--) v = v * (x - c) + co[k]; return v; };
+  const W = 440, H = 230, X = d3.scaleLinear([-5.1, 5.1], [24, W - 4]), Y = d3.scaleLinear([s.lo, s.hi], [H, 6]), id = "t43" + Math.random().toString(36).slice(2, 8), big = v => Math.max(-1e4, Math.min(1e4, v));
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  g.append("clipPath").attr("id", id).append("rect").attr("x", 24).attr("y", 6).attr("width", W - 28).attr("height", H - 6);
+  Y.ticks(6).filter(Number.isInteger).forEach(v => { g.append("line").attr("x1", 24).attr("x2", W - 4).attr("y1", Y(v)).attr("y2", Y(v)).attr("stroke", v ? "#e6ebf0" : "#888"); g.append("text").attr("x", 19).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#555").text(num(v, 0)); });
+  [-4, -2, 0, 2, 4].forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(num(v, 0)));
+  const xs = d3.range(0, 501).map(i => -5.1 + 10.2 * i / 500), k = g.append("g").attr("clip-path", `url(#${id})`), line = h => d3.line().x(x => X(x)).y(x => Y(big(h(x))));
+  k.append("path").attr("d", line(s.f)(xs.filter(x => x > s.min + 1e-3))).attr("fill", "none").attr("stroke", "#f28e2b").attr("stroke-width", 5).attr("opacity", 0.75);
+  k.append("path").attr("d", line(T)(xs)).attr("fill", "none").attr("stroke", "#33587c").attr("stroke-width", 2.2);
+  k.append("line").attr("x1", X(x0)).attr("x2", X(x0)).attr("y1", 6).attr("y2", H).attr("stroke", "#c62828").attr("stroke-dasharray", "4 4");
+  k.append("circle").attr("cx", X(c)).attr("cy", Y(s.f(c))).attr("r", 5).attr("fill", "#2f7d4f");
+  const def = x0 > s.min + 1e-9, q = v => Math.abs(v) < 1e6 ? num(Math.abs(v) < 5e-7 ? 0 : v, 6) : (v < 0 ? "−" : "") + "≈ 10<sup>" + Math.round(Math.log10(Math.abs(v))) + "</sup>", tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><span style="color:#c96a10;font-weight:600">f(x)</span>, x = ${num(x0, 1)}</td><td>${def ? q(s.f(x0)) : "δεν ορίζεται"}</td></tr><tr><td><span style="color:#33587c;font-weight:600">T<sub>${n}</sub>(x)</span></td><td>${q(T(x0))}</td></tr>${def ? `<tr><td>υπόλοιπο f(x) − T<sub>${n}</sub>(x)</td><td>${q(s.f(x0) - T(x0))}</td></tr>` : ""}`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Πορτοκαλί: η f. Μπλε: το πολυώνυμο Taylor. Πράσινο σημείο: το κέντρο. Κόκκινη γραμμή: το x.</div></div>`;
+}
+```
+:::
+
+Στην $\ln(1+x)$ με κέντρο $0$ η αύξηση της τάξης δεν βοηθά για $x > 1$. Εκεί είμαστε έξω από την [ακτίνα σύγκλισης](../radius-of-convergence/index.qmd).
+
+## Το θεώρημα
+
+Έστω ότι η $f$ έχει συνεχείς παραγώγους ως και την τάξη $n+1$ σε ένα διάστημα που περιέχει τα $x_0$ και $x$. Τότε
+
+$$
+f(x) = T_n(x)+R_{n+1}(x), \qquad R_{n+1}(x) = \frac{1}{n!}\int_{x_0}^x(x-t)^nf^{(n+1)}(t)\,dt .
+$$
+
+Επιπλέον υπάρχει $\xi$ ανάμεσα στα $x_0$ και $x$ με
+
+$$
+R_{n+1}(x) = \frac{f^{(n+1)}(\xi)}{(n+1)!}(x-x_0)^{n+1} .
+$$
+
+Το $R_{n+1}$ λέγεται **υπόλοιπο**. Μοιάζει με τον επόμενο όρο του αναπτύγματος, μόνο που η παράγωγος υπολογίζεται στο άγνωστο $\xi$ αντί για το $x_0$.
+
+**Απόδειξη.** Ξεκινάμε από το [θεμελιώδες θεώρημα](../second-fundamental-theorem/index.qmd), $f(x) = f(x_0)+\int_{x_0}^x f'(t)\,dt$. Ολοκληρώνουμε κατά παράγοντες, γράφοντας $1 = -(x-t)'$ ως προς $t$:
+
+$$
+\begin{aligned}
+\int_{x_0}^x f'(t)\,dt &= \Big[-(x-t)f'(t)\Big]_{x_0}^x+\int_{x_0}^x(x-t)f''(t)\,dt \\
+&= f'(x_0)(x-x_0)+\int_{x_0}^x(x-t)f''(t)\,dt .
+\end{aligned}
+$$
+
+Εμφανίστηκε ο όρος πρώτου βαθμού. Κάθε νέα παραγοντική ολοκλήρωση δίνει τον επόμενο, και μετά από $n$ βήματα έχουμε τον πρώτο τύπο. Για τον δεύτερο, έστω $x > x_0$ (η άλλη περίπτωση είναι ίδια) και $m$, $M$ η ελάχιστη και η μέγιστη τιμή της $f^{(n+1)}$ στο $[x_0, x]$. Αφού $\int_{x_0}^x(x-t)^n\,dt = \frac{(x-x_0)^{n+1}}{n+1}$, το πηλίκο
+
+$$
+\frac{R_{n+1}(x)}{(x-x_0)^{n+1}/(n+1)!}
+$$
+
+είναι ανάμεσα στο $m$ και στο $M$. Από το θεώρημα ενδιάμεσων τιμών είναι ίσο με $f^{(n+1)}(\xi)$ για κάποιο $\xi$.
+
+## Πόσο έξω πέφτουμε
+
+Το $\xi$ δεν το ξέρουμε, αλλά συνήθως δεν χρειάζεται. Αν $|f^{(n+1)}| \le M$ ανάμεσα στα $x_0$ και $x$, τότε
+
+$$
+|f(x)-T_n(x)| \le M\,\frac{|x-x_0|^{n+1}}{(n+1)!} .
+$$
+
+**Παράδειγμα.** Για το $e = e^1$ με κέντρο $0$ είναι $f^{(n+1)}(\xi) = e^\xi < 3$, άρα
+
+$$
+0 < e-\left(1+1+\frac1{2!}+\cdots+\frac1{n!}\right) < \frac{3}{(n+1)!} .
+$$
+
+Για $n = 9$ το φράγμα είναι $\frac{3}{10!} \approx 8\cdot10^{-7}$. Δέκα όροι αρκούν για έξι δεκαδικά ψηφία.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: πόσοι όροι χρειάζονται
+:::
+
+```{ojs}
+//| echo: false
+viewof s2 = Inputs.select([0, 1], {label: "συνάρτηση", format: i => ["eˣ", "sin x"][i]})
+viewof x2 = Inputs.range([0.1, 5], {step: 0.1, value: 1, label: "x"})
+viewof k2 = Inputs.range([1, 10], {step: 1, value: 6, label: "σφάλμα κάτω από 10⁻ᵏ, k"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const x = Math.round(x2 * 10) / 10, tol = Math.pow(10, -k2), M = s2 ? 1 : Math.exp(x), f = s2 ? Math.sin(x) : Math.exp(x), rows = [];
+  let S = 0, t = 1, need = null, real = null;
+  for (let n = 0; n <= 60 && need === null; n++) { if (n > 0) t *= x / n; S += s2 ? (n % 2 ? (n % 4 === 1 ? t : -t) : 0) : t; const b = M * t * x / (n + 1), e = Math.abs(f - S); rows.push([n, S, e, b]); if (real === null && e < tol) real = n; if (b < tol) need = n; }
+  const p = v => { if (v < 1e-15) return "0"; const k = Math.floor(Math.log10(v)); return k >= -2 ? num(v, 4) : `${num(v / Math.pow(10, k), 1)}·10<sup>−${-k}</sup>`; }, last = rows.slice(-4), tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>n</td><td>Tₙ(x)</td><td>σφάλμα</td><td>φράγμα</td></tr>` + last.map(r => `<tr${r[0] === need ? ' style="font-weight:700"' : ""}><td>${r[0]}</td><td>${num(r[1], 8)}</td><td>${p(r[2])}</td><td>${p(r[3])}</td></tr>`).join("");
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = `<span>Το φράγμα εγγυάται σφάλμα κάτω από 10<sup>−${k2}</sup>: <span class="ix-ok">n = ${need}</span>. Στην πράξη αρκεί n = ${real}.</span>`;
+  return html`<div>${tb}${n}<div class="ix-note">Φράγμα: M·xⁿ⁺¹/(n + 1)!, με M = eˣ για την eˣ και M = 1 για το sin x. Φαίνονται οι τελευταίες γραμμές.</div></div>`;
+}
+```
+:::
+
+## Από το πολυώνυμο στη σειρά
+
+Αν η $f$ έχει παραγώγους κάθε τάξης και $R_{n+1}(x) \to 0$, τότε $f(x) = \sum_{n=0}^{+\infty}\frac{f^{(n)}(x_0)}{n!}(x-x_0)^n$. Λέμε ότι η $f$ **αναπτύσσεται σε σειρά Taylor**. Αυτό συμβαίνει σίγουρα όταν όλες οι παράγωγοι φράσσονται από τον ίδιο αριθμό $M$, γιατί $\frac{|x-x_0|^{n+1}}{(n+1)!} \to 0$, όπως δείχνει το [κριτήριο λόγου](../sequence-tests-sin-n/index.qmd). Έτσι για κάθε $x \in \mathbb R$
+
+$$
+\begin{aligned}
+e^x &= 1+x+\frac{x^2}{2!}+\frac{x^3}{3!}+\cdots \\
+\sin x &= x-\frac{x^3}{3!}+\frac{x^5}{5!}-\cdots \\
+\cos x &= 1-\frac{x^2}{2!}+\frac{x^4}{4!}-\cdots
+\end{aligned}
+$$
+
+Για τα $\sin$, $\cos$ είναι $M = 1$. Για την $e^x$ παίρνουμε $M = e^c$ σε κάθε διάστημα $[-c, c]$.
+
+**Προσοχή: δεν αρκεί να συγκλίνει η σειρά.** Η συνάρτηση
+
+$$
+f(x) = \begin{cases} e^{-1/x^2}, & x \ne 0 \\ 0, & x = 0 \end{cases}
+$$
+
+έχει παραγώγους κάθε τάξης και στο $0$ είναι όλες ίσες με $0$. Η σειρά Maclaurin της είναι $0+0+0+\cdots$ και συγκλίνει παντού, αλλά στη μηδενική συνάρτηση. Συμπίπτει με την $f$ μόνο στο $x = 0$. Το υπόλοιπο εδώ δεν τείνει στο $0$: είναι ολόκληρη η $f$.
+
+## Στην R
+
+```{r}
+#| label: e
+n <- 2:10
+approx <- cumsum(1 / factorial(0:10))[n + 1]
+data.frame(n, approx, error = exp(1) - approx,
+           bound = 3 / factorial(n + 1))
+```
+
+Το σφάλμα είναι πάντα κάτω από το φράγμα, και τα δύο μικραίνουν όσο γρήγορα μεγαλώνει το παραγοντικό.
+
+## Σύνοψη
+
+- Το $T_n$ έχει στο $x_0$ τις ίδιες παραγώγους με την $f$ ως την τάξη $n$.
+- $f(x)-T_n(x) = \frac{f^{(n+1)}(\xi)}{(n+1)!}(x-x_0)^{n+1}$ για κάποιο $\xi$ ανάμεσα στα $x_0$ και $x$.
+- Ένα φράγμα για την $f^{(n+1)}$ δίνει εγγυημένο σφάλμα.
+- Η $f$ είναι ίση με τη σειρά Taylor της όπου το υπόλοιπο τείνει στο $0$, και μόνο εκεί.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Ποιος είναι ο συντελεστής του (x − x₀)³ στο πολυώνυμο Taylor της f;", opts: ["f‴(x₀)", "f‴(x₀)/6", "f‴(x₀)/3"], ans: 1,
+     why: "Διαιρούμε με 3! = 6, γιατί η τρίτη παράγωγος του (x − x₀)³ είναι 6."},
+    {q: "Πόσο απέχει το πολύ το T₂(x) = x από το sin x, για x = 0,1;", opts: ["0,1³/6", "0,1²/2", "0,1³"], ans: 0,
+     why: "Το υπόλοιπο είναι f‴(ξ)/3! · x³ και |f‴| ≤ 1."},
+    {q: "Η f έχει παραγώγους κάθε τάξης και η σειρά Taylor της συγκλίνει για κάθε x. Τότε:", opts: ["συγκλίνει στην f", "η f είναι πολυώνυμο", "μπορεί να συγκλίνει σε άλλη συνάρτηση"], ans: 2,
+     why: "Για την e^(−1/x²), με f(0) = 0, η σειρά είναι παντού 0. Χρειάζεται το υπόλοιπο να τείνει στο 0."},
+    {q: "Το πολυώνυμο Taylor τάξης 5 του P(x) = x³ + x + 1, με οποιοδήποτε κέντρο, είναι:", opts: ["το ίδιο το P", "μια προσέγγιση του P", "βαθμού 5"], ans: 0,
+     why: "Η έκτη παράγωγος του P είναι 0, άρα το υπόλοιπο είναι 0."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Γράψτε το $x^3+x+1$ ως άθροισμα δυνάμεων του $x-1$.
+
+**3.** Βρείτε το πολυώνυμο Taylor τάξης $3$ της $\sqrt x$ με κέντρο $1$. Υπολογίστε με αυτό το $\sqrt{1{,}1}$ και δώστε ένα φράγμα για το σφάλμα.
+
+**4.** Δείξτε με το υπόλοιπο ότι ο $e$ είναι άρρητος. Υπόδειξη: αν $e = \frac pq$, πολλαπλασιάστε με $n!$ για $n \ge q$ και $n \ge 3$.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Για $P(x) = x^3+x+1$ είναι $P(1) = 3$, $P'(1) = 4$, $P''(1) = 6$, $P^{(3)}(1) = 6$. Διαιρούμε με $0!, 1!, 2!, 3!$ και
+$$
+x^3+x+1 = 3+4(x-1)+3(x-1)^2+(x-1)^3 .
+$$
+3. Οι παράγωγοι στο $1$ είναι $1, \frac12, -\frac14, \frac38$, άρα
+$$
+T_3(x) = 1+\frac{x-1}{2}-\frac{(x-1)^2}{8}+\frac{(x-1)^3}{16} .
+$$
+Για $x = 1{,}1$ βγαίνει $1{,}0488125$. Η τέταρτη παράγωγος είναι $-\frac{15}{16}x^{-7/2}$, με απόλυτη τιμή το πολύ $\frac{15}{16}$ για $x \ge 1$. Άρα το σφάλμα είναι το πολύ $\frac{15}{16}\cdot\frac{0{,}1^4}{24} < 4\cdot10^{-6}$. Η ακριβής τιμή είναι $1{,}0488088\ldots$
+4. Από το θεώρημα, $e = \sum_{k=0}^n\frac1{k!}+\frac{e^\xi}{(n+1)!}$ με $0 < \xi < 1$. Πολλαπλασιάζουμε με $n!$:
+$$
+n!\,e-\sum_{k=0}^n\frac{n!}{k!} = \frac{e^\xi}{n+1} .
+$$
+Αν $e = \frac pq$ και $n \ge q$, το αριστερό μέλος είναι ακέραιος. Το δεξί όμως είναι θετικό και μικρότερο από $\frac{3}{n+1} < 1$ για $n \ge 3$. Άτοπο.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Γνωστά αναπτύγματα, και το $\int e^{-x^2}\,dx$ ως σειρά.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

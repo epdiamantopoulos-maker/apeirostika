@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:290px;font-size:84px">Το sin <span class="m">x</span> μόνο<br>με πράξεις</div>
+  <div class="mid" id="p1" style="top:510px;white-space:nowrap"></div>
+  <svg id="g" width="1080" height="480" style="position:absolute;left:0;top:640px"></svg>
+  <div class="mid" id="p2" style="top:1150px">Κάθε όρος το κρατά<br>κοντά για πιο πολύ.</div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" style="top:290px">Πόσο έξω πέφτουμε;</div>
+  <div class="mid" id="q1" style="top:390px">Το σφάλμα δεν ξεπερνά τον<br>πρώτο όρο που αφήσαμε.</div>
+  <div class="mid" id="q2" style="top:580px;white-space:nowrap">sin 0,1 ≈ 0,1 − 0,1³/6</div>
+  <div class="big" id="q3" style="top:690px;font-size:84px;white-space:nowrap">≈ <span class="hl">0,0998333</span></div>
+  <div class="mid" id="q4" style="top:840px">με σφάλμα κάτω από<br><b>0,0000001</b></div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Θεώρημα Taylor:");
+const scenes = [["s1", 0, 14.5], ["s2", 14.5, 26.6], ["s4", 26.6, 31.5]], x = '<span class="m">x</span>', L = [x, `${x} − ${x}³/3!`, `${x} − ${x}³/3! + ${x}⁵/5!`, `${x} − ${x}³/3! + ${x}⁵/5! − …`];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  const j = Math.max(0, Math.min(3, Math.floor((t - 2.4) / 2.2))); $("p1").innerHTML = L[j]; $("p1").style.opacity = fadeIn(t, 2.4); $("p2").style.opacity = fadeIn(t, 10.6);
+  const n = [1, 2, 3, 6][j], X = v => 100 + 91 * v, Y = v => 240 - 130 * v, T = v => { let s = 0, q = v; for (let k = 0; k < n; k++) { s += q; q *= -v * v / ((2 * k + 2) * (2 * k + 3)); } return s; };
+  const path = f => { let s = "", on = false; for (let i = 0; i <= 300; i++) { const v = 9.8 * i / 300, y = f(v); if (Math.abs(y) > 1.75) { on = false; if (v > 0) break; continue; } s += `${on ? "L" : "M"}${X(v).toFixed(1)},${Y(y).toFixed(1)}`; on = true; } return s; };
+  $("g").innerHTML = `<path d="M90,${Y(0)}H1000" stroke="#999" stroke-width="4"/><path d="${path(Math.sin)}" fill="none" stroke="#f28e2b" stroke-width="16" opacity="0.7"/>` + (t > 2.4 ? `<path d="${path(T)}" fill="none" stroke="#33587c" stroke-width="7"/>` : "");
+  [["q1", 16], ["q2", 18.4], ["q3", 20], ["q4", 22]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>

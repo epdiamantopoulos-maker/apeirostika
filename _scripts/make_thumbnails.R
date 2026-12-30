@@ -479,6 +479,17 @@ thumbs[["term-by-term"]] <- function() {
   lines(x, atan(x), col = "#f28e2b", lwd = 13)
 }
 
+thumbs[["taylor-theorem"]] <- function() {
+  # sin x και πολυώνυμα Taylor
+  plot.new(); plot.window(c(-7, 7), c(-2.2, 2.2))
+  segments(-7, 0, 7, 0, col = "#777777", lwd = 4)
+  x <- seq(-7, 7, length.out = 800)
+  lines(x, sin(x), col = "#f28e2b", lwd = 18)
+  cl <- c("#9ecae1", "#6fa3cc", "#4e79a7", "#33587c")
+  for (i in 1:4) { y <- 0 * x; for (k in 0:(c(1, 2, 3, 5)[i] - 1)) y <- y + (-1)^k * x^(2 * k + 1) / factorial(2 * k + 1); y[abs(y) > 2.25] <- NA; lines(x, y, col = cl[i], lwd = 9) }
+  points(0, 0, pch = 16, cex = 4.5, col = "#2f7d4f")
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
