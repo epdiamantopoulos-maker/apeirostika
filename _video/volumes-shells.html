@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:290px;font-size:84px">Μια τρύπα και<br>ένα παράδοξο</div>
+  <div class="mid" id="p1" style="top:510px">Τρυπάμε μια σφαίρα. Μένει<br>δαχτυλίδι με ύψος <span class="m">h</span>.</div>
+  <svg id="g" width="1080" height="440" style="position:absolute;left:0;top:660px"></svg>
+  <div class="mid" id="p2" style="top:1130px">Σε μεγαλύτερη σφαίρα:<br>πιο φαρδύ, αλλά πιο λεπτό.</div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" style="top:280px">Ένα ολοκλήρωμα δίνει<br>τον όγκο του:</div>
+  <div class="big" id="q1" style="top:480px;font-size:120px;white-space:nowrap"><span class="hl">π<span class="m">h</span>³/6</span></div>
+  <div class="mid" id="q2" style="top:690px">Η ακτίνα της σφαίρας<br>δεν υπάρχει στον τύπο!</div>
+  <div class="big" id="q3" style="top:880px;font-size:84px">Μπάλα ή Γη:<br>ίδιος όγκος</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Η απόδειξη, με κελύφη:");
+const scenes = [["s1", 0, 14], ["s2", 14, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  $("p1").style.opacity = fadeIn(t, 2); $("p2").style.opacity = fadeIn(t, 9.4);
+  const cy = 215, cx = 500, H = 90, R = 125 + 285 * ease((t - 7) / 4.4), q = Math.sqrt(R * R - H * H);
+  let s = ""; if (t > 3) { const o = fadeIn(t, 3);
+    s += `<g opacity="${o}"><clipPath id="c"><rect x="60" y="0" width="880" height="440"/></clipPath><circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#aab5c2" stroke-width="5" stroke-dasharray="14 10" clip-path="url(#c)"/>`;
+    [1, -1].forEach(u => s += `<path d="M${cx + u * q},${cy - H}A${R},${R} 0 0 ${u > 0 ? 1 : 0} ${cx + u * q},${cy + H}Z" fill="#f28e2b" stroke="#17302e" stroke-width="5"/>`);
+    s += `<line x1="${cx}" x2="${cx}" y1="${cy - H}" y2="${cy + H}" stroke="#4e79a7" stroke-width="8"/><text x="${cx + 16}" y="${cy + 18}" font-size="56" font-weight="700" font-style="italic" fill="#4e79a7">h</text></g>`; }
+  $("g").innerHTML = s;
+  [["q1", 15.8], ["q2", 18], ["q3", 21]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>
