@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:290px;font-size:84px">sin 1, sin 2, sin 3…<br>Έχει όριο;</div>
+  <svg id="g" width="1080" height="440" style="position:absolute;left:0;top:560px"></svg>
+  <div class="mid" id="p1" style="top:1050px">Οι όροι περνούν κοντά<br>από <b>κάθε</b> αριθμό<br>ανάμεσα στο −1 και στο 1.</div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" style="top:290px">Έστω ότι είχε όριο.<br>Τότε βγαίνει ότι:</div>
+  <div class="mid" id="q1" style="top:470px;white-space:nowrap"><span class="blue"><b>cos <span class="m">n</span> → 0</b></span></div>
+  <div class="mid" id="q2" style="top:570px;white-space:nowrap"><span class="blue"><b>sin <span class="m">n</span> → 0</b></span></div>
+  <div class="mid" id="q3" style="top:710px;white-space:nowrap">Όμως sin²<span class="m">n</span> + cos²<span class="m">n</span> = <b>1</b></div>
+  <div class="big" id="q4" style="top:860px;font-size:84px">Άτοπο:<br><span class="hl">δεν έχει όριο</span></div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Γιατί το sin n δεν έχει όριο:");
+const scenes = [["s1", 0, 13], ["s2", 13, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  $("p1").style.opacity = fadeIn(t, 8.4);
+  const Y = v => 220 - 195 * v, u = Math.min(1, Math.max(0, (t - 1.2) / 8.5)), m = Math.floor(6 + 294 * u * u), w = 860 / Math.max(m, 20);
+  let s = `<path d="M110,${Y(1)}H990M110,${Y(0)}H990M110,${Y(-1)}H990" stroke="#bbb" stroke-width="3"/><g font-size="38" fill="#555" text-anchor="end"><text x="95" y="${Y(1) + 13}">1</text><text x="95" y="${Y(0) + 13}">0</text><text x="95" y="${Y(-1) + 13}">−1</text></g>`;
+  if (t > 1.2) for (let n = 1; n <= m; n++) s += `<circle cx="${120 + w * n}" cy="${Y(Math.sin(n))}" r="${m < 60 ? 11 : m < 150 ? 8 : 6}" fill="${n === m && u < 1 ? "#f28e2b" : "#4e79a7"}"/>`;
+  $("g").innerHTML = s;
+  [["q1", 15.6], ["q2", 17.2], ["q3", 19.2], ["q4", 21.8]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>

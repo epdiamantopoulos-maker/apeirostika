@@ -415,6 +415,15 @@ thumbs[["sequence-limits"]] <- function() {
   points(n, v, pch = 16, cex = 4.2, col = ifelse(abs(v) < e, "#2f7d4f", "#e15759"))
 }
 
+thumbs[["sequence-tests-sin-n"]] <- function() {
+  # οι όροι sin n και μια ζώνη
+  n <- 1:130; v <- sin(n); y <- 0.45; e <- 0.12
+  plot.new(); plot.window(c(0, 131), c(-1.05, 1.05))
+  rect(0, y - e, 131, y + e, col = "#cfe8d8", border = NA)
+  hit <- abs(v - y) < e
+  points(n, v, pch = 16, cex = ifelse(hit, 3.2, 2.4), col = ifelse(hit, "#2f7d4f", "#8fabc9"))
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

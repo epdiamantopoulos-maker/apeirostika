@@ -1,0 +1,242 @@
+---
+title: "Tests for sequences, and why sin n has no limit"
+description: "Squeeze theorem, bounded times null, ratio and root tests. And a short proof that the sequence sin n approaches nothing, yet passes close to every number in [−1, 1]."
+date: 2027-05-19
+image: thumbnail.png
+categories: [Sequences and series, R, Interactive]
+keywords: [limit of sin n, squeeze theorem, ratio test for sequences, root test, n!/nⁿ, dense set]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+In the [previous post](../sequence-limits/index.qmd) we found limits through the corresponding function. For $\frac{n!}{n^n}$ this does not help, because there is no simple function to replace $n!$. Nor does it help for $\sin n$: the function $\sin x$ has no limit, but that alone is not enough for the sequence. We need new tools.
+
+## Squeezing
+
+If $b_n \le a_n \le c_n$ from some index on and $\lim b_n = \lim c_n = L$, then $\lim a_n = L$. This **squeeze theorem** has two useful consequences.
+
+- If $|a_n| \to 0$, then $a_n \to 0$, because $-|a_n| \le a_n \le |a_n|$. So $\frac{(-1)^n}{\sqrt n} \to 0$.
+- **Bounded times null is null.** If $|a_n| \le M$ and $b_n \to 0$, then $|a_nb_n| \le M|b_n| \to 0$. So $\frac{\sin n}{n} \to 0$ and $\frac{\cos n}{\ln n} \to 0$.
+
+**Example.** For $\frac{n!}{n^n}$ we write
+
+$$
+0 < \frac{n!}{n^n} = \frac1n\cdot\frac2n\cdots\frac nn \le \frac1n ,
+$$
+
+because every factor after the first is at most $1$. So $\frac{n!}{n^n} \to 0$.
+
+## Ratio test and root test
+
+Let $a_n > 0$ and suppose that one of these limits exists:
+
+$$
+r = \lim\frac{a_{n+1}}{a_n} \qquad \text{or} \qquad r = \lim\sqrt[n]{a_n} .
+$$
+
+- If $r < 1$, then $a_n \to 0$.
+- If $r > 1$, then $a_n \to +\infty$.
+- If $r = 1$, the test is inconclusive.
+
+The idea is simple: when the ratio approaches $r$, the sequence behaves roughly like $r^n$.
+
+**Examples.**
+
+- $a_n = \frac{3^n}{n!}$: the ratio is $\frac{a_{n+1}}{a_n} = \frac{3}{n+1} \to 0$, so $a_n \to 0$.
+- $a_n = \left(\frac{3n}{4n+5}\right)^n$: the root is $\sqrt[n]{a_n} = \frac{3n}{4n+5} \to \frac34$, so $a_n \to 0$.
+- $a_n = \frac{4^n}{n^4}$: the root is $\sqrt[n]{a_n} = \frac{4}{\left(\sqrt[n]{n}\right)^4} \to 4$, so $a_n \to +\infty$.
+
+For $a_n = n^2q^n$ with $q > 0$ the ratio tends to $q$. So $n^2q^n \to 0$ when $q < 1$: the exponential beats every power of $n$. For $q > 1$ the limit is $+\infty$. For $q = 1$ the test is silent, but the sequence is $n^2 \to +\infty$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: what the ratio says and what the root says
+:::
+
+```{ojs}
+//| echo: false
+lf = n => { let s = 0; for (let k = 2; k <= n; k++) s += Math.log(k); return s; }
+tests = [
+  {name: "3ⁿ / n!", l: n => n * Math.log(3) - lf(n), r: "0", c: -1, L: "0"},
+  {name: "n² · 0,9ⁿ".replace(",", "."), l: n => 2 * Math.log(n) + n * Math.log(0.9), r: "0.9", c: -1, L: "0"},
+  {name: "4ⁿ / n⁴", l: n => n * Math.log(4) - 4 * Math.log(n), r: "4", c: 1, L: "+∞"},
+  {name: "4ⁿ n! / nⁿ", l: n => n * Math.log(4) + lf(n) - n * Math.log(n), r: "4/e ≈ " + num(4 / Math.E, 3), c: 1, L: "+∞"},
+  {name: "1 / n", l: n => -Math.log(n), r: "1", c: 0, L: "0"},
+  {name: "ln n", l: n => Math.log(Math.log(n)), r: "1", c: 0, L: "+∞"}
+]
+viewof s2 = Inputs.select(d3.range(tests.length), {label: "aₙ", format: i => tests[i].name})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = tests[s2], q = n => Math.exp(s.l(n + 1) - s.l(n)), w = n => Math.exp(s.l(n) / n), W = 440, H = 180, ns = d3.range(2, 61), top = Math.min(4.4, Math.max(1.4, d3.max(ns, n => Math.max(q(n), w(n))) * 1.05));
+  const X = d3.scaleLinear([0, 61], [26, W - 6]), Y = d3.scaleLinear([0, top], [H, 8]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", X(0)).attr("x2", X(61)).attr("y1", Y(1)).attr("y2", Y(1)).attr("stroke", "#c62828").attr("stroke-width", 1.6).attr("stroke-dasharray", "5 4");
+  [0, 1].forEach(v => g.append("text").attr("x", 22).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 12).attr("fill", "#555").text(v));
+  g.append("line").attr("x1", X(0)).attr("x2", X(61)).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+  ns.forEach(n => { if (w(n) <= top) g.append("circle").attr("cx", X(n)).attr("cy", Y(w(n))).attr("r", 2.8).attr("fill", "#f28e2b"); if (q(n) <= top) g.append("circle").attr("cx", X(n)).attr("cy", Y(q(n))).attr("r", 2.8).attr("fill", "#4e79a7"); });
+  [10, 20, 30, 40, 50, 60].forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(v));
+  const big = n => { const k = s.l(n) / Math.LN10; if (Math.abs(k) < 4) return num(Math.exp(s.l(n)), 3); const f = Math.floor(k); return `${num(Math.pow(10, k - f), 1)}·10<sup>${f < 0 ? "−" + -f : f}</sup>`; };
+  const tb = html`<table class="ix-tbl"></table>`, N = [10, 100, 500];
+  tb.innerHTML = `<tr><td>n</td>${N.map(n => `<td>${num(n, 0)}</td>`).join("")}</tr><tr><td>aₙ</td>${N.map(n => `<td>${big(n)}</td>`).join("")}</tr><tr><td><span style="color:#4e79a7;font-weight:600">aₙ₊₁/aₙ</span></td>${N.map(n => `<td>${num(q(n), 3)}</td>`).join("")}</tr><tr><td><span style="color:#c96a10;font-weight:600">ⁿ√aₙ</span></td>${N.map(n => `<td>${num(w(n), 3)}</td>`).join("")}</tr>`;
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = `<span>r = ${s.r}: ${s.c ? `<span class="ix-ok">aₙ → ${s.L}</span>` : `<span class="ix-no">The test is inconclusive.</span> aₙ → ${s.L}`}</span>`;
+  return html`<div>${g.node()}${tb}${n}</div>`;
+}
+```
+:::
+
+Choose $\frac1n$ and then $\ln n$. Both have $r = 1$, but one tends to $0$ and the other to $+\infty$.
+
+## $\sin n$ has no limit
+
+Suppose that $\sin n \to L$. Then also $\sin(n+1) \to L$ and $\sin(n-1) \to L$, so
+
+$$
+2\sin 1\cos n = \sin(n+1)-\sin(n-1) \to 0 .
+$$
+
+Since $\sin 1 \ne 0$, we get $\cos n \to 0$. Now we take limits in
+
+$$
+\sin(n+1) = \sin n\cos 1+\cos n\sin 1
+$$
+
+and find $L = L\cos 1$, that is $L = 0$. But then $\sin^2n+\cos^2n \to 0$, while the sum is always $1$. Contradiction.
+
+**Something stronger.** The values $\sin n$ are **dense** in $[-1, 1]$: whatever number $y$ you choose there, infinitely many terms lie as close to it as you like. A proof is given by [Staib and Demos (1967)](https://doi.org/10.2307/2688681). So for every $y$ in $[-1, 1]$ there is a subsequence that tends to $y$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: choose a target in [−1, 1]
+:::
+
+```{ojs}
+//| echo: false
+viewof y1 = Inputs.range([-1, 1], {step: 0.05, value: 0.5, label: "target y"})
+viewof e1 = Inputs.range([0.01, 0.2], {step: 0.01, value: 0.05, label: "ε"})
+viewof n1 = Inputs.range([50, 1000], {step: 50, value: 200, label: "up to n"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const y = Math.round(y1 * 100) / 100, e = Math.round(e1 * 100) / 100, N = n1, W = 440, H = 220, ns = d3.range(1, N + 1), hit = n => Math.abs(Math.sin(n) - y) < e;
+  const X = d3.scaleLinear([0, N], [26, W - 18]), Y = d3.scaleLinear([-1.05, 1.05], [H, 6]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  g.append("rect").attr("x", X(0)).attr("width", X(N) - X(0)).attr("y", Y(Math.min(1.05, y + e))).attr("height", Y(Math.max(-1.05, y - e)) - Y(Math.min(1.05, y + e))).attr("fill", "#d5ebdc");
+  [-1, 0, 1].forEach(v => { g.append("line").attr("x1", X(0)).attr("x2", X(N)).attr("y1", Y(v)).attr("y2", Y(v)).attr("stroke", "#ccc"); g.append("text").attr("x", 22).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 12).attr("fill", "#555").text(num(v, 0)); });
+  const r = N > 500 ? 1.7 : N > 200 ? 2.2 : 3;
+  ns.forEach(n => g.append("circle").attr("cx", X(n)).attr("cy", Y(Math.sin(n))).attr("r", hit(n) ? r + 1 : r).attr("fill", hit(n) ? "#2f7d4f" : "#9fb6d1"));
+  X.ticks(5).forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(num(v, 0)));
+  const h = ns.filter(hit), n = html`<div class="ix-row"></div>`;
+  n.innerHTML = `<span>Inside the band: <b>${h.length}</b> terms${h.length ? `, n = ${h.slice(0, 5).join(", ")}${h.length > 5 ? ", …" : ""}` : ""}</span>`;
+  return html`<div>${g.node()}${n}<div class="ix-note">Each point is a term sin n. Green band: from y − ε to y + ε.</div></div>`;
+}
+```
+:::
+
+## In R
+
+We look for the first $n$ for which $\sin n$ is within $0.001$ of $0$, $0.5$ and $1$.
+
+```{r}
+#| label: dense
+n <- 1:1e5
+first <- function(y, eps = 0.001) head(which(abs(sin(n) - y) < eps), 4)
+rbind(`y = 0`   = first(0),
+      `y = 0.5` = first(0.5),
+      `y = 1`   = first(1))
+sin(355)
+```
+
+The value $\sin 355$ is almost $0$, because $\frac{355}{113}$ is an excellent approximation of $\pi$: the number $355$ is very close to $113\pi$.
+
+## Summary
+
+- Squeezing: if $a_n$ lies between two sequences with limit $L$, it tends to $L$ too.
+- Bounded times null tends to $0$.
+- A ratio or root with limit $r < 1$ gives $0$, with $r > 1$ gives $+\infty$, with $r = 1$ gives no answer.
+- $\sin n$ has no limit, and its values are dense in $[-1, 1]$.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "If |aₙ| → 1, then aₙ:", opts: ["tends to 1", "tends to 1 or to −1", "may have no limit"], ans: 2,
+     why: "For (−1)ⁿ we have |aₙ| = 1. Only |aₙ| → 0 tells us something about aₙ."},
+    {q: "What is the limit of cos n / ln n?", opts: ["0", "1", "does not exist"], ans: 0,
+     why: "Bounded times null: |cos n / ln n| ≤ 1/ln n → 0."},
+    {q: "For aₙ > 0 with aₙ₊₁/aₙ → 1, the sequence:", opts: ["tends to 1", "can do anything", "diverges"], ans: 1,
+     why: "1/n tends to 0 and ln n to +∞, and in both the ratio tends to 1."},
+    {q: "How many terms of sin n lie between 0.7 and 0.701?", opts: ["None", "Finitely many", "Infinitely many"], ans: 2,
+     why: "The values sin n are dense in [−1, 1], so every interval contains infinitely many terms."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Find the limits of
+
+$$
+a_n = \frac{n+\sin n}{2n+\cos n}, \qquad b_n = \sqrt{n+1}-\sqrt n .
+$$
+
+**3.** Find the limit of $a_n = \frac{4^n\,n!}{n^n}$. Does anything change if we replace $4$ by $2$?
+
+**4.** Show that $\cos n$ has no limit either.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. We divide by $n$ and use $\frac{\sin n}{n}, \frac{\cos n}{n} \to 0$:
+$$
+a_n = \frac{1+\frac{\sin n}{n}}{2+\frac{\cos n}{n}} \to \frac12 .
+$$
+For the second we multiply and divide by $\sqrt{n+1}+\sqrt n$:
+$$
+b_n = \frac{1}{\sqrt{n+1}+\sqrt n} \to 0 .
+$$
+3. The ratio is
+$$
+\frac{a_{n+1}}{a_n} = \frac{4(n+1)\,n^n}{(n+1)^{n+1}} = \frac{4}{\left(1+\frac1n\right)^n} \to \frac4e > 1 ,
+$$
+so $a_n \to +\infty$. With $2$ in place of $4$ the ratio tends to $\frac2e < 1$ and the sequence tends to $0$.
+4. If $\cos n \to L$, then $\cos(n+1)-\cos(n-1) = -2\sin 1\sin n \to 0$, so $\sin n \to 0$. This is a contradiction, since $\sin n$ has no limit.
+:::
+
+---
+
+**Next post:** *Series: the geometric series and the paradoxes.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
