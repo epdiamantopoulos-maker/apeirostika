@@ -436,6 +436,15 @@ thumbs[["geometric-series-paradoxes"]] <- function() {
   rect(x, y, x + w, y + h, col = "#dfe6ee", border = "white", lwd = 3)
 }
 
+thumbs[["series-convergence-tests"]] <- function() {
+  # ορθογώνια 1/n και η καμπύλη 1/x
+  plot.new(); plot.window(c(1, 8), c(0, 1.02))
+  for (n in 1:7) rect(n, 0, n + 1, 1 / n, col = "#d3e3f1", border = "#4e79a7", lwd = 6)
+  x <- seq(1, 8, length.out = 300)
+  polygon(c(1, x, 8), c(0, 1 / x, 0), col = "#f28e2b66", border = NA)
+  lines(x, 1 / x, col = "#c96a10", lwd = 12); segments(1, 0, 8, 0, col = "#555555", lwd = 6)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

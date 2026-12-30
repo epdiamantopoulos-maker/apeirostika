@@ -1,0 +1,251 @@
+---
+title: "Convergence tests for series"
+description: "The sum 1 + 1/2 + 1/3 + … exceeds every number, while 1 + 1/4 + 1/9 + … does not. Limit of the terms, integral, comparison, ratio and root tests, and how to choose among them."
+date: 2027-05-26
+image: thumbnail.png
+categories: [Sequences and series, R, Interactive]
+keywords: [convergence tests, harmonic series, integral test, comparison test, ratio test, root test, p-series]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+With a million terms, $1+\frac12+\frac13+\frac14+\cdots$ reaches only $14.39$. And yet, with enough terms, it exceeds every number. The sum $1+\frac14+\frac19+\frac1{16}+\cdots$ never exceeds $2$. For the [geometric series](../geometric-series-paradoxes/index.qmd) we computed the sum. Usually this cannot be done, but we can answer the first question: does it converge or not?
+
+## First check: the limit of the terms
+
+If $\sum a_n$ converges, then $a_n = S_n-S_{n-1} \to 0$. So
+
+$$
+\text{if } a_n \to 0 \text{ fails, the series does not converge.}
+$$
+
+Thus $\sum\frac{e^n}{e^n+2^n}$ diverges, because $a_n = \frac{1}{1+(2/e)^n} \to 1$. **The converse is false.** The condition $a_n \to 0$ is necessary but not sufficient, as $\sum\frac1n$ will show.
+
+## Integral test
+
+Let $a_n = f(n)$, with $f$ continuous, decreasing and $f(x) \ge 0$ for $x \ge 1$. Then
+
+$$
+\sum_{n=1}^{+\infty}a_n \text{ converges} \iff \int_1^{+\infty}f(x)\,dx \text{ converges.}
+$$
+
+The figure below shows why. The rectangles with base $1$ and heights $a_1, a_2, \dots$ cover the region under $f$. If we shift them by $1$ to the left, from the second one on they fit under it. So
+
+$$
+\int_1^{N+1}f(x)\,dx \le \sum_{n=1}^N a_n \le a_1+\int_1^N f(x)\,dx .
+$$
+
+**The $p$-series $\sum\frac{1}{n^p}$.** The integral $\int_1^{+\infty}\frac{dx}{x^p}$ [converges only for $p > 1$](../improper-integrals-infinite/index.qmd). So
+
+$$
+\sum_{n=1}^{+\infty}\frac{1}{n^p} \text{ converges for } p > 1 \text{ and diverges for } p \le 1 .
+$$
+
+For $p = 1$ we have the **harmonic series**, which diverges as slowly as the logarithm grows.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: sum and integral
+:::
+
+```{ojs}
+//| echo: false
+viewof p1 = Inputs.range([0.5, 3], {step: 0.1, value: 1, label: "exponent p"})
+viewof k1 = Inputs.range([1, 6], {step: 1, value: 1, label: "N = 10ᵏ, k"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const p = Math.round(p1 * 10) / 10, N = 10 ** k1, f = x => Math.pow(x, -p), F = b => p === 1 ? Math.log(b) : (Math.pow(b, 1 - p) - 1) / (1 - p);
+  let S = 0; for (let n = N; n >= 1; n--) S += f(n);
+  const W = 440, H = 190, m = 10, X = d3.scaleLinear([0.8, m + 1.2], [14, W - 6]), Y = d3.scaleLinear([0, 1.05], [H, 6]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  d3.range(1, m + 1).forEach(n => g.append("rect").attr("x", X(n)).attr("width", X(n + 1) - X(n)).attr("y", Y(f(n))).attr("height", H - Y(f(n))).attr("fill", "#d3e3f1").attr("stroke", "#4e79a7"));
+  const xs = d3.range(0, 201).map(i => 1 + m * i / 200);
+  g.append("path").attr("d", d3.area().x(x => X(x)).y0(H).y1(x => Y(f(x)))(xs)).attr("fill", "#f28e2b").attr("opacity", 0.35);
+  g.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(f(x)))(xs)).attr("fill", "none").attr("stroke", "#c96a10").attr("stroke-width", 2.6);
+  g.append("line").attr("x1", 8).attr("x2", W - 4).attr("y1", H).attr("y2", H).attr("stroke", "#777");
+  d3.range(1, m + 2).forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(v));
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>∫₁ᴺ⁺¹ dx/xᵖ</td><td>${num(F(N + 1), 4)}</td></tr><tr><td><b>1 + 1/2ᵖ + … + 1/Nᵖ</b></td><td><b>${num(S, 4)}</b></td></tr><tr><td>1 + ∫₁ᴺ dx/xᵖ</td><td>${num(1 + F(N), 4)}</td></tr>`;
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = `<span>p = ${num(p, 1)}, N = ${num(N, 0)}: ${p > 1 ? `<span class="ix-ok">The series converges.</span> No partial sum exceeds ${num(p / (p - 1), 3)}.` : '<span class="ix-no">The series diverges.</span>'}</span>`;
+  return html`<div>${g.node()}${tb}${n}<div class="ix-note">Blue: rectangles with areas 1, 1/2ᵖ, 1/3ᵖ, … Orange: the area under 1/xᵖ. The first ten terms are shown.</div></div>`;
+}
+```
+:::
+
+Keep $p = 1$ and increase $k$. Each time the sum grows by about $\ln 10 \approx 2.3$. With $p = 2$ it stops near $1.645$.
+
+The test says **whether** the series converges, not to what: the integral and the sum are different numbers.
+
+## Comparison test
+
+Let $0 \le a_n \le b_n$ for every $n$, or at least from some index on.
+
+- If $\sum b_n$ converges, so does $\sum a_n$.
+- If $\sum a_n$ diverges, so does $\sum b_n$.
+
+As a yardstick we usually take $\sum\frac1{n^p}$ or a geometric series.
+
+$$
+\begin{aligned}
+\frac{1}{n^3+2n^2+1} &\le \frac{1}{n^3} & &\Rightarrow \text{ converges} \\
+\frac{n}{5n^2-1} &\ge \frac{1}{5n} & &\Rightarrow \text{ diverges}
+\end{aligned}
+$$
+
+## Ratio test and root test
+
+Suppose that one of these limits exists:
+
+$$
+r = \lim\left|\frac{a_{n+1}}{a_n}\right| \qquad \text{or} \qquad r = \lim\sqrt[n]{|a_n|} .
+$$
+
+- If $r < 1$, then $\sum|a_n|$ converges, and with it $\sum a_n$.
+- If $r > 1$, then $\sum a_n$ diverges.
+- If $r = 1$, the test is inconclusive.
+
+It resembles the [test for sequences](../sequence-tests-sin-n/index.qmd), but here it says more: when $r < 1$, the terms shrink roughly like those of a geometric series, hence fast enough for the sum to converge too.
+
+**Examples.** For $\sum\frac{n}{e^n}$ the ratio is $\frac{n+1}{n}\cdot\frac1e \to \frac1e < 1$, so it converges. For $\sum\left(\frac{3n}{4n+5}\right)^n$ the root is $\frac{3n}{4n+5} \to \frac34 < 1$, so it converges. For every $\sum\frac1{n^p}$ we get $r = 1$, and there we need the integral.
+
+## Which one do we choose?
+
+1. Do the terms tend to $0$? If not, we are done.
+2. Is it geometric or $\sum\frac{1}{n^p}$? Then we know the answer.
+3. Does it have factorials or powers like $3^n$? Ratio. Is the whole term raised to $n$? Root.
+4. Is it a quotient with powers of $n$? Compare with $\sum\frac1{n^p}$.
+5. Is it decreasing and easy to integrate? Integral.
+
+If the terms change sign, we first study $\sum|a_n|$. More on this in the next post.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: choose a test
+:::
+
+```{ojs}
+//| echo: false
+// για κάθε περίπτωση: οι επιλογές και η κρίση (1 σωστή, 0 λάθος, 2 σωστό αποτέλεσμα αλλά χρειάζεται κάτι ακόμη)
+cases2 = [{"name": "Σ n/eⁿ", "opts": [{"f": "limit of the terms", "v": 0, "res": "aₙ → 0", "why": "aₙ → 0 is not enough. It also holds for the harmonic series, which diverges."}, {"f": "ratio test", "v": 1, "res": "r = 1/e < 1", "why": "Converges. The ratio (n + 1)/(e·n) tends to 1/e."}, {"f": "integral test", "v": 2, "res": "∫₁^∞ x e^(−x) dx = 2/e", "why": "Converges, and this is correct: x e^(−x) decreases for x ≥ 1. It just needs integration by parts."}]}, {"name": "Σ eⁿ/(eⁿ + 2ⁿ)", "opts": [{"f": "ratio test", "v": 0, "res": "r = 1", "why": "With r = 1 the test is inconclusive."}, {"f": "limit of the terms", "v": 1, "res": "aₙ → 1", "why": "Diverges. Divide by eⁿ: 1/(1 + (2/e)ⁿ) → 1, not 0."}, {"f": "root test", "v": 0, "res": "r = 1", "why": "With r = 1 the test is inconclusive."}]}, {"name": "Σ n/(5n² − 1)", "opts": [{"f": "ratio test", "v": 0, "res": "r = 1", "why": "With r = 1 the test is inconclusive. This always happens with quotients of powers of n."}, {"f": "compare with 1/n²", "v": 0, "res": "aₙ > 1/n² for n ≥ 5", "why": "The terms are larger than those of a convergent series. This tells us nothing."}, {"f": "compare with 1/(5n)", "v": 1, "res": "aₙ ≥ 1/(5n)", "why": "Diverges, because it is larger than 1/5 of the harmonic series."}]}, {"name": "Σ (3n/(4n + 5))ⁿ", "opts": [{"f": "root test", "v": 1, "res": "r = 3/4 < 1", "why": "Converges. The root removes the power n."}, {"f": "compare with (3/4)ⁿ", "v": 2, "res": "0 ≤ aₙ ≤ (3/4)ⁿ", "why": "Also correct: 3n/(4n + 5) ≤ 3/4 and the geometric series converges. The root test gives it without looking for an inequality."}, {"f": "limit of the terms", "v": 0, "res": "aₙ → 0", "why": "aₙ → 0 is not enough. It also holds for the harmonic series, which diverges."}]}, {"name": "Σ ln n/√n", "opts": [{"f": "root test", "v": 0, "res": "r = 1", "why": "With r = 1 the test is inconclusive."}, {"f": "compare with 1/√n", "v": 1, "res": "aₙ ≥ 1/√n for n ≥ 3", "why": "Diverges, because ln n ≥ 1 for n ≥ 3 and Σ 1/√n diverges (p = 1/2)."}, {"f": "limit of the terms", "v": 0, "res": "aₙ → 0", "why": "aₙ → 0 is not enough. It also holds for the harmonic series, which diverges."}]}]
+viewof q2 = Inputs.select(d3.range(cases2.length), {label: "series", format: i => cases2[i].name})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases2[q2], out = html`<div style="margin-top:10px"></div>`, row = html`<div style="display:flex;flex-wrap:wrap;gap:8px"></div>`;
+  const btns = c.opts.map(o => {
+    const b = html`<button type="button" class="ix-btn" style="padding:6px 12px;border:1px solid #4e79a7;border-radius:6px;background:#fff;color:#2f5d8a;cursor:pointer"></button>`;
+    b.innerHTML = o.f;
+    b.onclick = () => {
+      btns.forEach(z => { z.style.outline = ""; });
+      b.style.outline = "3px solid #1f6f6b";
+      out.innerHTML = `<div style="font-size:1.1em;margin-bottom:4px">${o.res}</div><div>${o.v === 0 ? '<b class="ix-no">✗</b>' : o.v === 1 ? '<b class="ix-ok">✓</b>' : '<b style="color:#c0702a">↻</b>'} ${o.why}</div>`;
+    };
+    row.append(b);
+    return b;
+  });
+  return html`<div><div style="margin:6px 0">Which test gives the answer?</div>${row}${out}</div>`;
+}
+```
+:::
+
+## In R
+
+```{r}
+#| label: harmonic
+N <- 10^(1:6)
+H <- cumsum(1 / (1:1e6))
+Q <- cumsum(1 / (1:1e6)^2)
+data.frame(N, harmonic = H[N], minus_log = H[N] - log(N), squares = Q[N])
+```
+
+The difference between the harmonic sum and $\ln N$ settles near $0.5772$, Euler's constant. The last column approaches $\frac{\pi^2}{6} \approx 1.6449$. A warning: the computer alone does not prove convergence. From the numbers in the second column you would hardly guess that they tend to infinity.
+
+## Summary
+
+- If the terms do not tend to $0$, the series diverges. If they do, another test is needed.
+- $\sum\frac{1}{n^p}$ converges exactly when $p > 1$.
+- Comparison: smaller than a convergent series, or larger than a divergent one.
+- Ratio or root: $r < 1$ converges, $r > 1$ diverges, $r = 1$ we do not know.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "If aₙ → 0, then the series Σ aₙ:", opts: ["converges", "diverges", "we do not know yet"], ans: 2,
+     why: "Σ 1/n² converges and Σ 1/n diverges. In both the terms tend to 0."},
+    {q: "For which p does Σ 1/nᵖ converge?", opts: ["p > 1", "p ≥ 1", "p > 0"], ans: 0,
+     why: "The same as for the integral of 1/xᵖ on [1, +∞)."},
+    {q: "If 0 ≤ aₙ ≤ bₙ and Σ bₙ diverges, then Σ aₙ:", opts: ["diverges", "may do either", "converges"], ans: 1,
+     why: "Smaller than something infinite says nothing. What helps is: smaller than a convergent series, or larger than a divergent one."},
+    {q: "For Σ 1/n! the ratio aₙ₊₁/aₙ tends to:", opts: ["1", "+∞", "0"], ans: 2,
+     why: "It is 1/(n + 1) → 0 < 1, so the series converges."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Test $\sum_{n=1}^{+\infty}\frac{n^2+2n+2}{n^4+8}$ and $\sum_{n=1}^{+\infty}\frac{\sqrt n}{n\sqrt n+1}$ for convergence.
+
+**3.** Test $\sum_{n=1}^{+\infty}\frac{2^n}{n\,3^n}$ and $\sum_{n=2}^{+\infty}\frac{1}{n\ln n}$ for convergence.
+
+**4.** Use the inequality of the integral test to find how many terms, at least, the harmonic series needs to reach $20$.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. For $n \ge 1$ we have $n^2+2n+2 \le 5n^2$, so
+$$
+0 \le \frac{n^2+2n+2}{n^4+8} \le \frac{5}{n^2}
+$$
+and the first converges. For the second, $n\sqrt n+1 \le 2n\sqrt n$, so
+$$
+\frac{\sqrt n}{n\sqrt n+1} \ge \frac{1}{2n}
+$$
+and it diverges.
+3. For the first, $\frac{2^n}{n\,3^n} \le \left(\frac23\right)^n$, so it converges. The ratio test gives the same, with $r = \frac23$. For the second, $\frac{1}{x\ln x}$ is continuous, positive and decreasing for $x \ge 2$ and
+$$
+\int_2^{+\infty}\frac{dx}{x\ln x} = \lim_{b\to+\infty}\left(\ln\ln b-\ln\ln 2\right) = +\infty ,
+$$
+so it diverges, even though $\frac{1}{n\ln n} < \frac1n$ for $n \ge 3$.
+4. We have $S_N \le 1+\ln N$. For $S_N \ge 20$ we need $\ln N \ge 19$, that is $N \ge e^{19} \approx 178$ million.
+:::
+
+---
+
+**Next post:** *Alternating series and rearrangements.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
