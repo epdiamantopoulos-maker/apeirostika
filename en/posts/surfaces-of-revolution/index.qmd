@@ -1,0 +1,236 @@
+---
+title: "Surfaces of revolution: infinite surface, finite volume"
+description: "There is a horn that can be filled with a little paint, yet no amount is enough to paint it. We prove it with two integrals."
+date: 2027-05-07
+image: thumbnail.png
+categories: [Applications, R, Interactive]
+keywords: [area of a surface of revolution, Gabriel's horn, surface area of a sphere, improper integral, frustum of a cone]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Rotate $y = \frac1x$, $x \ge 1$, about the $x$-axis. The result is a horn that narrows without ever ending, **Gabriel's horn**. It holds $\pi$ cubic units of paint, and yet its surface is infinite. To see this, we first need the formula for the area of a surface of revolution.
+
+## The formula
+
+A small chord of $y = f(x)$, rotated about the $x$-axis, traces the lateral surface of a frustum of a cone. If the radii of the bases are $r_1$, $r_2$ and the slant height is $\ell$, its area is
+
+$$
+\pi(r_1+r_2)\,\ell = 2\pi\,\frac{r_1+r_2}{2}\,\ell ,
+$$
+
+that is, the mean perimeter times the slant height. The slant height is the length of the chord, which [as we saw](../arc-length/index.qmd) is about $\sqrt{1+f'(x)^2}\,\Delta x$. We add up and pass to the limit. For $f$ with continuous derivative on $[c, d]$
+
+$$
+E = 2\pi\int_c^d |f(x)|\sqrt{1+f'(x)^2}\,dx .
+$$
+
+For a curve $x = x(t)$, $y = y(t)$, similarly,
+
+$$
+E = 2\pi\int_c^d |y(t)|\sqrt{x'(t)^2+y'(t)^2}\,dt .
+$$
+
+**Why the root is needed.** For volumes, thin cylinders were enough. Here they are not. For the cone $y = \frac rh x$, $0 \le x \le h$, cylinders give $2\pi\int_0^h \frac rh x\,dx = \pi r h$. The correct value is $\pi r\lambda$, with $\lambda = \sqrt{r^2+h^2}$ the slant height of the cone. The slope does not disappear however thin the slices become.
+
+## The sphere
+
+For $f(x) = \sqrt{r^2-x^2}$ we have $f'(x) = -\frac{x}{\sqrt{r^2-x^2}}$, so
+
+$$
+f(x)\sqrt{1+f'(x)^2} = \sqrt{r^2-x^2}\cdot\frac{r}{\sqrt{r^2-x^2}} = r .
+$$
+
+The function we integrate is constant. So the area of a zone of the sphere of height $h$ is
+
+$$
+E = 2\pi r h ,
+$$
+
+wherever the zone lies. For $h = 2r$ we get the whole sphere: $E = 4\pi r^2$. At the endpoints $x = \pm r$ the derivative $f'$ is not defined, but we reach them through a limit.
+
+The value $2\pi r h$ is also the area of the strip of height $h$ on the cylinder around the sphere. The result is due to Archimedes.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: move the zone
+:::
+
+```{ojs}
+//| echo: false
+viewof h2 = Inputs.range([0.1, 2], {step: 0.05, value: 0.5, label: "height of the zone h"})
+viewof c2 = Inputs.range([0, 100], {step: 1, value: 80, label: "position (%)"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const h = h2, c = -1 + (2 - h) * c2 / 100, d = c + h, W = 440, H = 230, k = 96, cx = 220, cy = H / 2, r = y => Math.sqrt(Math.max(0, 1 - y * y)), e = 0.2;
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px"), Y = y => cy - k * y, ys = d3.range(0, 101).map(i => c + h * i / 100);
+  g.append("circle").attr("cx", cx).attr("cy", cy).attr("r", k).attr("fill", "#edf2f7").attr("stroke", "#9fb0c2");
+  [-1, 1].forEach(u => g.append("line").attr("x1", cx + u * k).attr("x2", cx + u * k).attr("y1", Y(1)).attr("y2", Y(-1)).attr("stroke", "#4e79a7").attr("stroke-dasharray", "5 4"));
+  const side = u => ys.map(y => [cx + u * k * r(y), Y(y)]), L = side(-1), R = side(1).reverse(), P = a => a.map(q => q.map(v => v.toFixed(1)).join(",")).join("L");
+  g.append("path").attr("d", `M${P(L)}A${k * r(d)},${e * k * r(d)} 0 0 0 ${cx + k * r(d)},${Y(d)}L${P(R)}A${k * r(c)},${e * k * r(c)} 0 0 1 ${cx - k * r(c)},${Y(c)}Z`).attr("fill", "#f28e2b").attr("opacity", 0.8).attr("stroke", "#c0702a").attr("stroke-width", 1.6);
+  [-1, 1].forEach(u => g.append("line").attr("x1", cx + u * k).attr("x2", cx + u * k).attr("y1", Y(d)).attr("y2", Y(c)).attr("stroke", "#4e79a7").attr("stroke-width", 6));
+  const G = y => (y * r(y) + Math.asin(Math.max(-1, Math.min(1, y)))) / 2, tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><b>area of the zone</b></td><td><b>${num(2 * Math.PI * h, 4)}</b></td></tr><tr><td>strip of the cylinder 2πr·h</td><td>${num(2 * Math.PI * h, 4)}</td></tr><tr><td>share of the sphere</td><td>${num(50 * h, 1)}%</td></tr><tr><td class="ix-no">✗ without the root</td><td>${num(2 * Math.PI * (G(d) - G(c)), 4)}</td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Orange: the zone of the sphere of radius 1. Blue: the cylinder around it and its strip at the same height.</div></div>`;
+}
+```
+:::
+
+## Gabriel's horn
+
+**Volume.** By [disks](../volumes-disks/index.qmd) and an [improper integral](../improper-integrals-infinite/index.qmd)
+
+$$
+V = \pi\int_1^{+\infty}\frac{dx}{x^2} = \pi .
+$$
+
+**Surface.** We have $f'(x) = -\frac{1}{x^2}$ and the root is greater than $1$, so
+
+$$
+E = 2\pi\int_1^{+\infty}\frac1x\sqrt{1+\frac{1}{x^4}}\,dx \ge 2\pi\int_1^{+\infty}\frac{dx}{x} = +\infty .
+$$
+
+By the [comparison test](../improper-convergence-tests/index.qmd) the integral diverges.
+
+**The painter's paradox.** If we fill the horn with $\pi$ cubic units of paint, have we not painted its inside too? The answer lies in the thickness. A layer of constant thickness on an infinite surface needs infinite paint. Inside the horn, however, the layer cannot have constant thickness: it thins out with the horn, because it cannot exceed the radius $\frac1x$. With a layer that thins fast enough, even an infinite surface can be painted with a finite amount.
+
+What happens with $y = \frac{1}{x^p}$?
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: change the exponent
+:::
+
+```{ojs}
+//| echo: false
+viewof p1 = Inputs.range([0.3, 1.5], {step: 0.05, value: 1, label: "exponent p"})
+viewof k1 = Inputs.range([0.5, 6], {step: 0.5, value: 1, label: "m = 10ᵏ, k"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const p = Math.round(p1 * 100) / 100, k = k1, m = Math.pow(10, k), f = x => Math.pow(x, -p);
+  // με x = e^s, κανόνας του μέσου
+  const I = (g, M) => { const S = Math.log(M), N = 20000, h = S / N; let s = 0; for (let i = 0; i < N; i++) { const x = Math.exp((i + 0.5) * h); s += h * x * g(x); } return s; };
+  const vol = M => Math.PI * I(x => f(x) ** 2, M), sur = M => 2 * Math.PI * I(x => f(x) * Math.sqrt(1 + (p * Math.pow(x, -p - 1)) ** 2), M);
+  const W = 440, H = 190, X = d3.scaleLinear([0.7, 10], [0, W]), Y = d3.scaleLinear([-1.1, 1.1], [H, 0]), b = Math.min(10, m), xs = d3.range(0, 301).map(i => 1 + (b - 1) * i / 300), e = 0.16;
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("path").attr("d", d3.area().x(x => X(x)).y0(x => Y(-f(x))).y1(x => Y(f(x)))(xs)).attr("fill", "#f3cf9a").attr("stroke", "#c0702a").attr("stroke-width", 1.8);
+  const ry = Y(0) - Y(1); g.append("ellipse").attr("cx", X(1)).attr("cy", Y(0)).attr("rx", e * ry).attr("ry", ry).attr("fill", "#fbe9cf").attr("stroke", "#c0702a").attr("stroke-width", 1.8);
+  d3.range(2, b, 1).forEach(x => g.append("path").attr("d", `M${X(x)},${Y(f(x))}A${e * ry * f(x)},${ry * f(x)} 0 0 1 ${X(x)},${Y(-f(x))}`).attr("fill", "none").attr("stroke", "#c0702a").attr("stroke-width", 0.8).attr("opacity", 0.7));
+  g.append("line").attr("x1", 0).attr("x2", W).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#777").attr("stroke-dasharray", "4 4");
+  const Vf = p > 0.5, Ef = p > 1, tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td></td><td>volume</td><td>surface</td></tr><tr><td>1 ≤ x ≤ ${num(m, m < 100 ? 1 : 0)}</td><td>${num(vol(m), 4)}</td><td>${num(sur(m), 4)}</td></tr><tr><td>up to infinity</td><td><b>${Vf ? num(Math.PI / (2 * p - 1), 4) : "+∞"}</b></td><td><b>${Ef ? "finite" : "+∞"}</b></td></tr>`;
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = `<span>${Vf && !Ef ? '<span class="ix-ok">Finite volume, infinite surface.</span>' : Ef ? "Both are finite." : "Both are infinite."}</span>`;
+  return html`<div>${g.node()}${tb}${n}</div>`;
+}
+```
+:::
+
+## In R
+
+```{r}
+#| label: horn
+surface <- function(f, df, from, to)
+  2 * pi * integrate(function(x) f(x) * sqrt(1 + df(x)^2), from, to,
+                     subdivisions = 2000)$value
+horn <- function(b) surface(function(x) 1 / x, function(x) -1 / x^2, 1, b)
+m <- 10^(1:4)
+data.frame(m,
+  volume  = pi * (1 - 1 / m),
+  surface = sapply(m, horn))
+```
+
+The volume approaches $\pi$. The surface grows by $2\pi\ln 10 \approx 14.47$ each time $m$ becomes ten times larger, and it never stops.
+
+## Summary
+
+- $E = 2\pi\int_c^d |f(x)|\sqrt{1+f'(x)^2}\,dx$ for rotation about the $x$-axis.
+- The root cannot be left out: cylinders are enough for volume, not for surface.
+- A zone of a sphere has area $2\pi rh$, whatever its position.
+- Gabriel's horn has volume $\pi$ and infinite surface.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Which formula gives the area of the surface obtained by rotating y = f(x) ≥ 0 about the x-axis?", opts: ["2π ∫ f(x) dx", "π ∫ f(x)² dx", "2π ∫ f(x) √(1 + f′(x)²) dx"], ans: 2,
+     why: "Each band has perimeter 2πf(x) and its width is the length of the small chord, not dx."},
+    {q: "The curve y = 1/x, x ≥ 1, rotates about the x-axis. The volume and the surface are:", opts: ["π and +∞", "+∞ and π", "π and 2π"], ans: 0,
+     why: "The volume is π ∫ 1/x² dx = π. The surface is larger than 2π ∫ 1/x dx = +∞."},
+    {q: "Two zones of the same sphere have the same height, one at the equator and one at the pole. The larger area belongs to:", opts: ["the equator", "neither", "the pole"], ans: 1,
+     why: "The area is 2πr·h and depends only on the height h."},
+    {q: "With x = x(t), y = y(t), rotated about the x-axis, what is the radius of each band?", opts: ["|x(t)|", "|y(t)|", "|y′(t)|"], ans: 1,
+     why: "The radius is the distance from the axis of rotation, that is |y|."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Find the area of the surface obtained by rotating $y = \sqrt{x-1}$, $1 \le x \le 2$, about the $x$-axis.
+
+**3.** Find the area of the surface obtained by rotating $y = \sin x$, $0 \le x \le \pi$, about the $x$-axis. You are given that
+$$
+2\int\sqrt{1+u^2}\,du = u\sqrt{1+u^2} + \ln\left(u+\sqrt{1+u^2}\right) + c .
+$$
+
+**4.** For which $p > 0$ does rotating $y = \frac{1}{x^p}$, $x \ge 1$, give finite volume but infinite surface?
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. We have $1 + y'^2 = 1 + \frac{1}{4(x-1)}$, so $y\sqrt{1+y'^2} = \sqrt{x-1+\frac14} = \sqrt{x-\frac34}$ and
+$$
+\begin{aligned}
+E &= 2\pi\int_1^2\sqrt{x-\tfrac34}\,dx = \frac{4\pi}{3}\left[\left(x-\tfrac34\right)^{3/2}\right]_1^2 \\
+&= \frac{4\pi}{3}\left(\frac{5\sqrt5}{8}-\frac18\right) = \frac\pi6\left(5\sqrt5-1\right) .
+\end{aligned}
+$$
+3. With $u = \cos x$
+$$
+\begin{aligned}
+E &= 2\pi\int_0^\pi\sin x\sqrt{1+\cos^2x}\,dx = 2\pi\int_{-1}^1\sqrt{1+u^2}\,du \\
+&= 2\pi\left(\sqrt2+\ln\left(1+\sqrt2\right)\right) \approx 14.42 .
+\end{aligned}
+$$
+4. The volume is $\pi\int_1^{+\infty}\frac{dx}{x^{2p}}$ and converges for $2p > 1$. In the surface the root tends to $1$, so by the limit comparison test it behaves like $\int_1^{+\infty}\frac{dx}{x^p}$, which diverges for $p \le 1$. Hence $\frac12 < p \le 1$.
+:::
+
+---
+
+**Next post:** *Work of a force and electric charge.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
