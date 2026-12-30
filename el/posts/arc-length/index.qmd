@@ -1,0 +1,249 @@
+---
+title: "Μήκος καμπύλης: αστροειδής, καρδιοειδής"
+description: "Μετράμε μια καμπύλη με μικρές χορδές και περνάμε στο όριο. Δύο όμορφες καμπύλες βγαίνουν με ακέραιο μήκος, αρκεί να μην ξεχάσουμε μια απόλυτη τιμή."
+date: 2027-05-05
+image: thumbnail.png
+categories: [Εφαρμογές, R, Διαδραστικό]
+keywords: [μήκος καμπύλης, μήκος τόξου, αστροειδής, καρδιοειδής, παραμετρικές εξισώσεις, πολικές συντεταγμένες]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Πώς μετράμε το μήκος μιας καμπύλης με έναν χάρακα; Σημειώνουμε σημεία πάνω της, μετράμε τις ευθύγραμμες αποστάσεις και τις προσθέτουμε. Όσο πυκνώνουν τα σημεία, το άθροισμα πλησιάζει το μήκος. Το όριο αυτής της διαδικασίας είναι ένα ολοκλήρωμα.
+
+## Από τις χορδές στο ολοκλήρωμα
+
+Μια μικρή χορδή με οριζόντια μεταβολή $\Delta x$ και κατακόρυφη $\Delta y$ έχει, από το Πυθαγόρειο θεώρημα, μήκος
+
+$$
+\sqrt{\Delta x^2 + \Delta y^2} = \sqrt{1 + \left(\frac{\Delta y}{\Delta x}\right)^2}\,\Delta x .
+$$
+
+Από το θεώρημα μέσης τιμής ο λόγος $\frac{\Delta y}{\Delta x}$ είναι ίσος με $f'(\xi)$ για κάποιο ενδιάμεσο $\xi$. Το άθροισμα των χορδών είναι λοιπόν [άθροισμα Riemann](../riemann-sums/index.qmd). Αν η $f'$ είναι συνεχής στο $[c, d]$, το μήκος είναι
+
+$$
+L = \int_c^d \sqrt{1 + f'(x)^2}\,dx .
+$$
+
+Όταν η καμπύλη δίνεται παραμετρικά, $x = x(t)$, $y = y(t)$ με συνεχείς παραγώγους και διαγράφεται μία φορά για $c \le t \le d$, ο ίδιος συλλογισμός δίνει
+
+$$
+L = \int_c^d \sqrt{x'(t)^2 + y'(t)^2}\,dt .
+$$
+
+Αν το $t$ είναι χρόνος, η ρίζα είναι η ταχύτητα και το μήκος είναι ο δρόμος που διανύθηκε.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: μετρήστε με χορδές
+:::
+
+```{ojs}
+//| echo: false
+curves = {
+  const c = Math.cos, s = Math.sin, P = Math.PI;
+  return [
+    {name: "y = x², 0 ≤ x ≤ 1", T: 1, p: t => [t, t * t], L: "√5/2 + ln(2 + √5)/4", v: Math.sqrt(5) / 2 + Math.log(2 + Math.sqrt(5)) / 4},
+    {name: "κύκλος ακτίνας 1", T: 2 * P, p: t => [c(t), s(t)], L: "2π", v: 2 * P},
+    {name: "αστροειδής", T: 2 * P, p: t => [c(t) ** 3, s(t) ** 3], L: "6", v: 6},
+    {name: "καρδιοειδής", T: 2 * P, p: t => [(1 + c(t)) * c(t), (1 + c(t)) * s(t)], L: "8", v: 8}
+  ];
+}
+viewof c1 = Inputs.select(d3.range(curves.length), {label: "καμπύλη", value: 2, format: i => curves[i].name})
+viewof n1 = Inputs.range([1, 60], {step: 1, value: 6, label: "χορδές n"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = curves[c1], n = n1, all = d3.range(0, 801).map(i => s.p(s.T * i / 800)), pts = d3.range(0, n + 1).map(i => s.p(s.T * i / n));
+  const [a0, a1] = d3.extent(all, q => q[0]), [b0, b1] = d3.extent(all, q => q[1]), W = 440, H = 270, k = Math.min((W - 40) / (a1 - a0), (H - 24) / (b1 - b0)), X = x => W / 2 + k * (x - (a0 + a1) / 2), Y = y => H / 2 - k * (y - (b0 + b1) / 2);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px"), line = d3.line().x(q => X(q[0])).y(q => Y(q[1]));
+  g.append("path").attr("d", line(all)).attr("fill", "none").attr("stroke", "#9ecae1").attr("stroke-width", 5);
+  g.append("path").attr("d", line(pts)).attr("fill", "none").attr("stroke", "#e15759").attr("stroke-width", 2);
+  if (n <= 40) pts.forEach(q => g.append("circle").attr("cx", X(q[0])).attr("cy", Y(q[1])).attr("r", 3.2).attr("fill", "#33415c"));
+  const len = d3.sum(d3.pairs(pts), ([u, v]) => Math.hypot(u[0] - v[0], u[1] - v[1])), tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>μήκος τεθλασμένης</td><td><b>${num(len, 5)}</b></td></tr><tr><td>μήκος καμπύλης</td><td>${s.L}${Number.isInteger(s.v) ? "" : " ≈ " + num(s.v, 5)}</td></tr><tr><td>υπολείπεται</td><td>${num(s.v - len, 5)}</td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Γαλάζια: η καμπύλη. Κόκκινη: η τεθλασμένη με κορυφές πάνω στην καμπύλη.</div></div>`;
+}
+```
+:::
+
+## Ένα παράδειγμα που απλοποιείται
+
+Για την $y = \cosh x$ είναι $1 + \sinh^2x = \cosh^2x$ ([υπερβολικές συναρτήσεις](../hyperbolic-functions/index.qmd)). Η ρίζα φεύγει και από $0$ έως $m$
+
+$$
+L = \int_0^m \cosh x\,dx = \sinh m .
+$$
+
+Τέτοιες απλοποιήσεις είναι σπάνιες. Ακόμη και για την $y = x^2$ χρειάζεται [υπερβολική αντικατάσταση](../trig-hyperbolic-substitution/index.qmd).
+
+## Η αστροειδής
+
+Η **αστροειδής** έχει εξισώσεις $x = \cos^3t$, $y = \sin^3t$, $0 \le t \le 2\pi$. Οι παράγωγοι είναι $x' = -3\cos^2t\sin t$ και $y' = 3\sin^2t\cos t$, άρα
+
+$$
+\begin{aligned}
+x'^2 + y'^2 &= 9\sin^2t\cos^2t\left(\cos^2t + \sin^2t\right) \\
+&= 9\sin^2t\cos^2t .
+\end{aligned}
+$$
+
+Η ρίζα είναι $3\,|\sin t\cos t|$. Λόγω συμμετρίας αρκεί το πρώτο τεταρτημόριο, όπου $\sin t\cos t \ge 0$:
+
+$$
+L = 4\int_0^{\pi/2} 3\sin t\cos t\,dt = 4\left[\frac32\sin^2t\right]_0^{\pi/2} = 6 .
+$$
+
+Η αστροειδής βρίσκεται μέσα στον κύκλο ακτίνας $1$ και είναι λίγο πιο κοντή από αυτόν, αφού $6 < 2\pi$.
+
+**Η παγίδα.** Χωρίς την απόλυτη τιμή, το $\int_0^{2\pi}3\sin t\cos t\,dt$ είναι $0$. Μια καμπύλη με μήκος $0$ δεν υπάρχει. Το λάθος είναι ότι $\sqrt{u^2} = |u|$, όχι $u$.
+
+## Η καρδιοειδής
+
+Σε πολικές συντεταγμένες η καμπύλη δίνεται ως $\rho = \rho(\theta)$, με $x = \rho\cos\theta$ και $y = \rho\sin\theta$. Ο παραμετρικός τύπος γίνεται, μετά τις πράξεις,
+
+$$
+L = \int_{c}^{d}\sqrt{\rho(\theta)^2 + \rho'(\theta)^2}\,d\theta .
+$$
+
+Η **καρδιοειδής** είναι η $\rho = 1 + \cos\theta$, $0 \le \theta \le 2\pi$. Εδώ
+
+$$
+\rho^2 + \rho'^2 = (1+\cos\theta)^2 + \sin^2\theta = 2 + 2\cos\theta = 4\cos^2\frac\theta2 .
+$$
+
+Η καμπύλη είναι συμμετρική ως προς τον άξονα $x$ και στο $[0, \pi]$ είναι $\cos\frac\theta2 \ge 0$. Άρα
+
+$$
+L = 2\int_0^\pi 2\cos\frac\theta2\,d\theta = 2\left[4\sin\frac\theta2\right]_0^\pi = 8 .
+$$
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: περπατήστε πάνω στην καμπύλη
+:::
+
+```{ojs}
+//| echo: false
+viewof c2 = Inputs.select([0, 1], {label: "καμπύλη", format: i => ["αστροειδής", "καρδιοειδής"][i]})
+viewof a2 = Inputs.range([0, 360], {step: 5, value: 135, label: "γωνία (°)"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const ast = c2 === 0, T = a2 * Math.PI / 180, c = Math.cos, s = Math.sin, p = ast ? t => [c(t) ** 3, s(t) ** 3] : t => [(1 + c(t)) * c(t), (1 + c(t)) * s(t)];
+  const u = ast ? t => 3 * s(t) * c(t) : t => 2 * c(t / 2); // η παράσταση χωρίς απόλυτη τιμή
+  const wrong = ast ? 1.5 * s(T) ** 2 : 4 * s(T / 2), N = 7200, h = T / N; let good = 0; for (let i = 0; i < N; i++) good += h * Math.abs(u((i + 0.5) * h));
+  const W = 440, H = 210, box = ast ? [-1.08, 1.08, -1.08, 1.08] : [-0.4, 2.15, -1.4, 1.4], k = Math.min(205 / (box[1] - box[0]), (H - 8) / (box[3] - box[2])), X = x => 106 + k * (x - (box[0] + box[1]) / 2), Y = y => H / 2 - k * (y - (box[2] + box[3]) / 2);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px"), line = d3.line().x(q => X(q[0])).y(q => Y(q[1])), arc = m => d3.range(0, 401).map(i => p(m * i / 400));
+  g.append("path").attr("d", line(arc(2 * Math.PI))).attr("fill", "none").attr("stroke", "#c9d3de").attr("stroke-width", 3); g.append("path").attr("d", line(arc(T))).attr("fill", "none").attr("stroke", "#e15759").attr("stroke-width", 4);
+  const q = p(T); g.append("circle").attr("cx", X(q[0])).attr("cy", Y(q[1])).attr("r", 6).attr("fill", "#33415c");
+  const m = ast ? 1.7 : 2.2, U = d3.scaleLinear([0, 2 * Math.PI], [236, W - 6]), V = d3.scaleLinear([-m, m], [H - 8, 8]), ts = d3.range(0, 361).map(i => i * Math.PI / 180), pl = f => d3.line().x(t => U(t)).y(t => V(f(t)))(ts);
+  g.append("path").attr("d", d3.area().x(t => U(t)).y0(V(0)).y1(t => V(Math.abs(u(t))))(ts.filter(t => t <= T + 1e-9))).attr("fill", "#f3b5b5");
+  g.append("line").attr("x1", 232).attr("x2", W).attr("y1", V(0)).attr("y2", V(0)).attr("stroke", "#888");
+  g.append("path").attr("d", pl(u)).attr("fill", "none").attr("stroke", "#f28e2b").attr("stroke-width", 1.8).attr("stroke-dasharray", "5 4"); g.append("path").attr("d", pl(t => Math.abs(u(t)))).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.4);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>ταχύτητα ${ast ? "3|sin t cos t|" : "2|cos(θ/2)|"}</td><td>${num(Math.abs(u(T)), 3)}</td></tr><tr><td class="ix-ok">✓ μήκος, με απόλυτη τιμή</td><td><b>${num(good, 4)}</b></td></tr><tr><td class="ix-no">✗ χωρίς απόλυτη τιμή</td><td>${num(wrong, 4)}</td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Αριστερά: η διαδρομή ως εδώ. Δεξιά: η ταχύτητα (μπλε) και η ίδια παράσταση χωρίς απόλυτη τιμή (πορτοκαλί διακεκομμένη). Το ροζ εμβαδόν είναι το μήκος.</div></div>`;
+}
+```
+:::
+
+## Στην R: και όταν δεν υπάρχει τύπος
+
+```{r}
+#| label: chords
+chord_length <- function(x, y, from, to, n) {
+  t <- seq(from, to, length.out = n + 1)
+  sum(sqrt(diff(x(t))^2 + diff(y(t))^2))
+}
+n <- c(10, 100, 1000)
+data.frame(n,
+  astroid = sapply(n, function(k)
+    chord_length(function(t) cos(t)^3, function(t) sin(t)^3, 0, 2 * pi, k)),
+  ellipse = sapply(n, function(k)
+    chord_length(function(t) 2 * cos(t), function(t) sin(t), 0, 2 * pi, k)))
+integrate(function(t) sqrt(4 * sin(t)^2 + cos(t)^2), 0, 2 * pi)$value
+```
+
+Για την αστροειδή οι χορδές πλησιάζουν το $6$. Για την έλλειψη με ημιάξονες $2$ και $1$ το ολοκλήρωμα δεν υπολογίζεται με στοιχειώδεις συναρτήσεις, αλλά αριθμητικά το βρίσκουμε χωρίς δυσκολία. Οι χορδές και η `integrate` συμφωνούν.
+
+## Σύνοψη
+
+- Μήκος καμπύλης είναι το όριο του μήκους των εγγεγραμμένων τεθλασμένων.
+- $L = \int_c^d\sqrt{1+f'(x)^2}\,dx$ ή, παραμετρικά, $L = \int_c^d\sqrt{x'^2+y'^2}\,dt$.
+- Η αστροειδής έχει μήκος $6$ και η καρδιοειδής $8$.
+- $\sqrt{u^2} = |u|$: χωρίζουμε εκεί όπου η παράσταση αλλάζει πρόσημο.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Ποιος τύπος δίνει το μήκος της y = f(x) από c έως d;", opts: ["∫ f(x) dx", "∫ (1 + f′(x)²) dx", "∫ √(1 + f′(x)²) dx"], ans: 2,
+     why: "Κάθε μικρή χορδή έχει μήκος √(Δx² + Δy²) = √(1 + (Δy/Δx)²)·Δx."},
+    {q: "Το μήκος μιας τεθλασμένης με κορυφές πάνω στην καμπύλη:", opts: ["δεν ξεπερνά το μήκος της καμπύλης", "είναι πάντα μεγαλύτερο", "είναι πάντα ίσο"], ans: 0,
+     why: "Ανάμεσα σε δύο σημεία το ευθύγραμμο τμήμα είναι ο πιο σύντομος δρόμος."},
+    {q: "Πόσο είναι το √(sin²t cos²t);", opts: ["sin t cos t", "|sin t cos t|", "sin t + cos t"], ans: 1,
+     why: "Η ρίζα είναι πάντα μη αρνητική. Αν ξεχάσουμε την απόλυτη τιμή, η αστροειδής βγαίνει με μήκος 0."},
+    {q: "Πόσο είναι το μήκος της αστροειδούς x = cos³t, y = sin³t;", opts: ["2π", "8", "6"], ans: 2,
+     why: "Τέσσερα ίσα τόξα με μήκος 3/2 το καθένα."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Βρείτε το μήκος της $y = \frac23x^{3/2}$, $0 \le x \le 3$.
+
+**3.** Βρείτε το μήκος ενός τόξου της κυκλοειδούς $x = t - \sin t$, $y = 1 - \cos t$, $0 \le t \le 2\pi$.
+
+**4.** Η σπείρα $\rho = e^{-\theta}$, $\theta \ge 0$, κάνει άπειρες στροφές γύρω από την αρχή των αξόνων. Δείξτε ότι το μήκος της είναι $\sqrt2$.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Είναι $y' = \sqrt x$, άρα
+$$L = \int_0^3\sqrt{1+x}\,dx = \left[\frac23(1+x)^{3/2}\right]_0^3 = \frac23(8-1) = \frac{14}{3} .$$
+3. Είναι $x'^2+y'^2 = (1-\cos t)^2 + \sin^2t = 2 - 2\cos t = 4\sin^2\frac t2$. Στο $[0, 2\pi]$ ισχύει $\sin\frac t2 \ge 0$, άρα
+$$L = \int_0^{2\pi}2\sin\frac t2\,dt = \left[-4\cos\frac t2\right]_0^{2\pi} = 8 .$$
+4. Είναι $\rho' = -e^{-\theta}$, άρα $\rho^2+\rho'^2 = 2e^{-2\theta}$ και
+$$L = \sqrt2\int_0^{+\infty}e^{-\theta}\,d\theta = \sqrt2 .$$
+Άπειρες στροφές, πεπερασμένο μήκος: το [γενικευμένο ολοκλήρωμα](../improper-integrals-infinite/index.qmd) συγκλίνει.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Επιφάνειες εκ περιστροφής: άπειρη επιφάνεια με πεπερασμένο όγκο.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
