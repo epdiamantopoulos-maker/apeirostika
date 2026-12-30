@@ -1,0 +1,232 @@
+---
+title: "Σειρές: η γεωμετρική και τα παράδοξα"
+description: "Πώς προσθέτουμε άπειρους αριθμούς; Ο ορισμός της σειράς, η γεωμετρική σειρά, το 0,999… = 1, ο Αχιλλέας και η χελώνα, και γιατί το −1 + 1 − 1 + 1 − … δεν έχει άθροισμα."
+date: 2027-05-21
+image: thumbnail.png
+categories: [Ακολουθίες και σειρές, R, Διαδραστικό]
+keywords: [γεωμετρική σειρά, άπειρο άθροισμα, μερικά αθροίσματα, παράδοξο του Ζήνωνα, "0,999…", σύγκλιση σειράς]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Πόσο κάνει $-1+1-1+1-\cdots$; Αν βάλουμε παρενθέσεις ανά δύο, $(-1+1)+(-1+1)+\cdots = 0$. Αν αφήσουμε έξω τον πρώτο όρο, $-1+(1-1)+(1-1)+\cdots = -1$. Κάτι δεν πάει καλά. Το λάθος είναι ότι ρωτήσαμε πόσο κάνει ένα άπειρο άθροισμα, χωρίς να έχουμε πει τι σημαίνει.
+
+## Ο ορισμός
+
+Άπειρες προσθέσεις δεν γίνονται. Πεπερασμένες όμως γίνονται. Για μια ακολουθία $a_1, a_2, a_3, \dots$ ονομάζουμε **μερικό άθροισμα** το
+
+$$
+S_n = \sum_{k=1}^n a_k = a_1+a_2+\cdots+a_n .
+$$
+
+Η **σειρά** είναι το όριο των μερικών αθροισμάτων:
+
+$$
+\sum_{k=1}^{+\infty}a_k = \lim_{n\to+\infty}S_n .
+$$
+
+Αν το όριο υπάρχει και είναι πραγματικός αριθμός, η σειρά **συγκλίνει**. Η άθροιση μπορεί να αρχίζει και από το $0$ ή από άλλον δείκτη. Έτσι η σειρά γίνεται [ακολουθία](../sequence-limits/index.qmd), και για τις ακολουθίες έχουμε ήδη ορισμό.
+
+## Η γεωμετρική σειρά
+
+Κάθε όρος προκύπτει από τον προηγούμενο με πολλαπλασιασμό επί τον ίδιο λόγο $q$. Για $q \ne 1$
+
+$$
+S_n = 1+q+q^2+\cdots+q^{n-1} = \frac{1-q^n}{1-q} ,
+$$
+
+γιατί στη διαφορά $S_n - qS_n$ μένουν μόνο το $1$ και το $-q^n$. Για $|q| < 1$ είναι $q^n \to 0$, άρα
+
+$$
+\sum_{n=0}^{+\infty}q^n = \frac{1}{1-q}, \qquad |q| < 1 .
+$$
+
+Για $|q| \ge 1$ η σειρά δεν συγκλίνει. Αν ο πρώτος όρος είναι $a$ αντί για $1$, το άθροισμα είναι $\frac{a}{1-q}$: πρώτος όρος διά $1$ μείον τον λόγο.
+
+**Παραδείγματα.** Η $\sum_{n=0}^{+\infty}\frac{1}{3^n}$ έχει άθροισμα $\frac{1}{1-\frac13} = \frac32$. Η $\sum_{n=2}^{+\infty}\frac{1}{3^{n-1}}$ έχει πρώτο όρο $\frac13$, άρα άθροισμα $\frac{1/3}{1-1/3} = \frac12$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: αλλάξτε τον λόγο
+:::
+
+```{ojs}
+//| echo: false
+viewof q1 = Inputs.range([-1.2, 1.2], {step: 0.05, value: 0.5, label: "λόγος q"})
+viewof n1 = Inputs.range([1, 40], {step: 1, value: 8, label: "όροι n"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const q = Math.round(q1 * 100) / 100, N = n1, S = []; let s = 0, p = 1; for (let i = 0; i < 40; i++) { s += p; p *= q; S.push(s); }
+  const ok = Math.abs(q) < 1, L = ok ? 1 / (1 - q) : null, vis = S.slice(0, N), W = 440, H = 200, lo = Math.max(-12, Math.min(0, d3.min(vis))), hi = Math.min(24, Math.max(1.2, d3.max(vis), ok ? L * 1.04 : 0));
+  const X = d3.scaleLinear([0, 41], [32, W - 6]), Y = d3.scaleLinear([lo - 0.04 * (hi - lo), hi + 0.04 * (hi - lo)], [H, 8]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  Y.ticks(5).forEach(v => { g.append("line").attr("x1", 32).attr("x2", W - 6).attr("y1", Y(v)).attr("y2", Y(v)).attr("stroke", v === 0 ? "#888" : "#e3e8ee"); g.append("text").attr("x", 27).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#555").text(num(v, Math.abs(v % 1) > 1e-9 ? 1 : 0)); });
+  if (ok) g.append("line").attr("x1", 32).attr("x2", W - 6).attr("y1", Y(L)).attr("y2", Y(L)).attr("stroke", "#2f7d4f").attr("stroke-width", 2).attr("stroke-dasharray", "6 4");
+  vis.forEach((v, i) => { if (v >= lo - 1e-9 && v <= hi + 1e-9) g.append("circle").attr("cx", X(i + 1)).attr("cy", Y(v)).attr("r", i === N - 1 ? 5 : 3.4).attr("fill", i === N - 1 ? "#f28e2b" : "#4e79a7"); });
+  [1, 10, 20, 30, 40].forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(v));
+  const tb = html`<table class="ix-tbl"></table>`, z = v => num(Math.abs(v) < 5e-7 ? 0 : v, 6);
+  tb.innerHTML = `<tr><td>Sₙ, n = ${N}</td><td>${z(vis[N - 1])}</td></tr>` + (ok ? `<tr><td><b>1/(1 − q)</b></td><td><b>${z(L)}</b></td></tr><tr><td>ό,τι λείπει</td><td>${z(L - vis[N - 1])}</td></tr>` : "");
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = `<span>${ok ? '<span class="ix-ok">Η σειρά συγκλίνει.</span>' : `<span class="ix-no">Η σειρά δεν συγκλίνει.</span> ${q >= 1 ? "Sₙ → +∞." : q === -1 ? "Τα Sₙ είναι 1, 0, 1, 0, …" : "Τα Sₙ ταλαντώνονται όλο και πιο μακριά."}`}</span>`;
+  return html`<div>${g.node()}${tb}${n}</div>`;
+}
+```
+:::
+
+Βάλτε $q = 0{,}95$ και μετά $q = -0{,}95$. Μετά περάστε το $1$ και το $-1$.
+
+## Δύο «παράδοξα» που λύνονται
+
+**Το $0{,}999\ldots$ είναι ίσο με $1$.** Γράφουμε $\frac{9}{10}+\frac{9}{100}+\frac{9}{1000}+\cdots$, γεωμετρική σειρά με πρώτο όρο $\frac9{10}$ και λόγο $\frac1{10}$. Το άθροισμα είναι $\frac{9/10}{1-1/10} = 1$. Όχι περίπου, ακριβώς.
+
+**Ο Αχιλλέας και η χελώνα.** Ο Αχιλλέας τρέχει δέκα φορές πιο γρήγορα από τη χελώνα, που ξεκινά $100$ μέτρα μπροστά. Όταν φτάσει εκεί που ήταν, εκείνη έχει προχωρήσει $10$ μέτρα, μετά $1$ μέτρο και ούτω καθεξής. Τα βήματα είναι άπειρα, αλλά η απόσταση όχι:
+
+$$
+100+10+1+\cdots = \frac{100}{1-\frac1{10}} = \frac{1000}{9} \approx 111{,}1\ \text{μέτρα} .
+$$
+
+Εκεί την προφταίνει. Και ο χρόνος είναι γεωμετρική σειρά με τον ίδιο λόγο, άρα πεπερασμένος.
+
+## Το παράδοξο που δεν λύνεται
+
+Επιστρέφουμε στην $\sum_{k=1}^{+\infty}(-1)^k$. Τα μερικά αθροίσματα είναι $-1, 0, -1, 0, \dots$ και δεν έχουν όριο. Η σειρά δεν συγκλίνει, άρα δεν υπάρχει άθροισμα. Οι παρενθέσεις ανά δύο κρατούν μόνο τα $S_2, S_4, \dots$, που είναι όλα $0$. Η άλλη ομαδοποίηση κρατά τα $S_1, S_3, \dots$, που είναι όλα $-1$. Κάθε μία βλέπει μια διαφορετική [υπακολουθία](../sequence-limits/index.qmd).
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: βάλτε παρενθέσεις
+:::
+
+```{ojs}
+//| echo: false
+groups = ["χωρίς παρενθέσεις", "(a₁+a₂)+(a₃+a₄)+…", "a₁+(a₂+a₃)+(a₄+a₅)+…"]
+viewof s2 = Inputs.select([0, 1], {label: "σειρά", format: i => ["−1 + 1 − 1 + 1 − …", "−1/2 + 1/4 − 1/8 + …"][i]})
+viewof g2 = Inputs.select([0, 1, 2], {label: "παρενθέσεις", value: 1, format: i => groups[i]})
+```
+
+```{ojs}
+//| echo: false
+{
+  const q = s2 ? -0.5 : -1, N = 12, S = []; let s = 0; for (let k = 1; k <= N; k++) { s += q ** k; S.push(s); }
+  const keep = n => g2 === 0 || (g2 === 1 ? n % 2 === 0 : n % 2 === 1), W = 440, H = 170, X = d3.scaleLinear([0, N + 0.5], [34, W - 6]), Y = d3.scaleLinear([-1.08, 0.12], [H, 6]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  [0, -0.5, -1].forEach(v => { g.append("line").attr("x1", 34).attr("x2", W - 6).attr("y1", Y(v)).attr("y2", Y(v)).attr("stroke", v ? "#e3e8ee" : "#888"); g.append("text").attr("x", 29).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 12).attr("fill", "#555").text(num(v, v % 1 ? 1 : 0)); });
+  if (s2) g.append("line").attr("x1", 34).attr("x2", W - 6).attr("y1", Y(-1 / 3)).attr("y2", Y(-1 / 3)).attr("stroke", "#2f7d4f").attr("stroke-width", 2).attr("stroke-dasharray", "6 4");
+  g.append("path").attr("d", d3.line().x((v, i) => X(i + 1)).y(v => Y(v))(S)).attr("fill", "none").attr("stroke", "#c9d3de").attr("stroke-width", 1.6);
+  S.forEach((v, i) => { const k = keep(i + 1); g.append("circle").attr("cx", X(i + 1)).attr("cy", Y(v)).attr("r", k ? 6 : 4).attr("fill", k ? "#f28e2b" : "#c9d3de"); g.append("text").attr("x", X(i + 1)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(i + 1); });
+  const seen = S.filter((v, i) => keep(i + 1)).slice(0, 4).map(v => num(v, Number.isInteger(v) ? 0 : 4)).join(";&nbsp; "), n = html`<div class="ix-row"></div>`;
+  const end = s2 ? '<span class="ix-ok">Τείνουν στο −1/3</span>' : g2 === 0 ? '<span class="ix-no">Δεν έχουν όριο.</span>' : `<span class="ix-no">Τείνουν στο ${g2 === 1 ? "0" : "−1"}</span>`;
+  n.innerHTML = `<span>Μερικά αθροίσματα που κρατάμε: ${seen}; … ${end}</span>`;
+  return html`<div>${g.node()}${n}<div class="ix-note">${s2 ? "Η σειρά συγκλίνει, άρα οι παρενθέσεις δεν αλλάζουν το άθροισμα." : "Πορτοκαλί: τα μερικά αθροίσματα που βλέπει κάθε ομαδοποίηση. Οι παρενθέσεις κρύβουν τα υπόλοιπα."}</div></div>`;
+}
+```
+:::
+
+Επιλέξτε τη δεύτερη σειρά. **Αν μια σειρά συγκλίνει, οι παρενθέσεις δεν αλλάζουν το άθροισμα**, γιατί κάθε υπακολουθία των $S_n$ τείνει στο ίδιο όριο. Η αλλαγή της σειράς των όρων είναι άλλη υπόθεση, που θα δούμε σε επόμενο άρθρο.
+
+**Παρόμοια παγίδα.** Αν γράψουμε $S = 1+2+4+8+\cdots$, τότε $2S = S-1$, άρα $S = -1$; Οι πράξεις θα ήταν σωστές αν το $S$ ήταν αριθμός. Εδώ $S_n = 2^n-1 \to +\infty$ και δεν είναι.
+
+Αντίθετα, με σειρές που συγκλίνουν οι πράξεις επιτρέπονται:
+
+$$
+\sum(a_n+b_n) = \sum a_n+\sum b_n, \qquad \sum m\,a_n = m\sum a_n .
+$$
+
+## Στην R
+
+Η `cumsum` δίνει αμέσως τα μερικά αθροίσματα. Τα συγκρίνουμε για $q = \frac12$, $\frac9{10}$, $-1$ και $2$.
+
+```{r}
+#| label: partial
+S <- function(q, n) cumsum(q^(0:(n - 1)))
+n <- c(5, 10, 20, 40)
+data.frame(n, half = S(0.5, 40)[n], ninetenths = S(0.9, 40)[n],
+           minus1 = S(-1, 40)[n], two = S(2, 40)[n])
+```
+
+Για $q = \frac12$ φτάνουμε γρήγορα στο $2$. Για $q = \frac9{10}$ το όριο είναι $10$, αλλά η σύγκλιση είναι αργή. Στα άρτια $n$ το $q = -1$ δείχνει $0$ και στο $n = 5$ δείχνει $1$.
+
+## Σύνοψη
+
+- Σειρά είναι το όριο των μερικών αθροισμάτων. Αν δεν υπάρχει το όριο, δεν υπάρχει άθροισμα.
+- Για $|q| < 1$ είναι $\sum_{n=0}^{+\infty}q^n = \frac{1}{1-q}$. Για $|q| \ge 1$ η σειρά δεν συγκλίνει.
+- Σε σειρά που συγκλίνει οι παρενθέσεις δεν πειράζουν. Σε σειρά που δεν συγκλίνει μπορούν να εμφανίσουν άθροισμα που δεν υπάρχει.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Τι είναι, εξ ορισμού, το άθροισμα μιας σειράς;", opts: ["Το όριο των όρων της", "Το όριο των μερικών αθροισμάτων της", "Το άθροισμα πολλών όρων"], ans: 1,
+     why: "Προσθέτουμε πεπερασμένους όρους και παίρνουμε το όριο των Sₙ."},
+    {q: "Πόσο είναι το 1/3 + 1/9 + 1/27 + …;", opts: ["1/2", "3/2", "2/3"], ans: 0,
+     why: "Πρώτος όρος 1/3, λόγος 1/3: (1/3)/(1 − 1/3) = 1/2."},
+    {q: "Ο αριθμός 0,999… είναι:", opts: ["λίγο μικρότερος από το 1", "δεν ορίζεται", "ίσος με 1"], ans: 2,
+     why: "Είναι (9/10)/(1 − 1/10) = 1."},
+    {q: "Ο τύπος 1/(1 − q) για q = 2 δίνει −1. Άρα 1 + 2 + 4 + 8 + …:", opts: ["είναι ίσο με −1", "αποκλίνει στο +∞", "δεν έχει νόημα ο τύπος για κανένα q"], ans: 1,
+     why: "Ο τύπος ισχύει μόνο για |q| < 1. Εδώ Sₙ = 2ⁿ − 1 → +∞."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Βρείτε το άθροισμα $\sum_{n=0}^{+\infty}\frac{2^n+(-1)^n}{5^n}$.
+
+**3.** Γράψτε τον αριθμό $0{,}272727\ldots$ ως κλάσμα.
+
+**4.** Μια μπάλα πέφτει από ύψος $2$ μέτρων. Κάθε φορά αναπηδά στα $\frac34$ του προηγούμενου ύψους. Πόση απόσταση διανύει συνολικά;
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Οι δύο γεωμετρικές συγκλίνουν, άρα χωρίζουμε:
+$$
+\begin{aligned}
+\sum_{n=0}^{+\infty}\left(\frac25\right)^n+\sum_{n=0}^{+\infty}\left(-\frac15\right)^n &= \frac{1}{1-\frac25}+\frac{1}{1+\frac15} \\
+&= \frac53+\frac56 = \frac52 .
+\end{aligned}
+$$
+3. Είναι γεωμετρική σειρά με πρώτο όρο $\frac{27}{100}$ και λόγο $\frac1{100}$, άρα
+$$
+\frac{27/100}{1-1/100} = \frac{27}{99} = \frac{3}{11} .
+$$
+4. Πέφτει $2$ μέτρα. Μετά ανεβαίνει και κατεβαίνει $\frac32$, ύστερα $\frac32\cdot\frac34$ και ούτω καθεξής. Συνολικά
+$$
+2+2\cdot\frac{3/2}{1-3/4} = 2+12 = 14\ \text{μέτρα} .
+$$
+:::
+
+---
+
+**Επόμενο άρθρο:** *Κριτήρια σύγκλισης σειρών.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

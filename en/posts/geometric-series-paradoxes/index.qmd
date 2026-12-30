@@ -1,0 +1,232 @@
+---
+title: "Series: the geometric series and the paradoxes"
+description: "How do we add infinitely many numbers? The definition of a series, the geometric series, 0.999… = 1, Achilles and the tortoise, and why −1 + 1 − 1 + 1 − … has no sum."
+date: 2027-05-21
+image: thumbnail.png
+categories: [Sequences and series, R, Interactive]
+keywords: [geometric series, infinite sum, partial sums, Zeno's paradox, "0.999…", Grandi's series, convergence of a series]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+What is $-1+1-1+1-\cdots$? With brackets in pairs, $(-1+1)+(-1+1)+\cdots = 0$. If we leave the first term out, $-1+(1-1)+(1-1)+\cdots = -1$. Something is wrong. The mistake is that we asked for the value of an infinite sum without having said what it means.
+
+## The definition
+
+Infinitely many additions cannot be carried out. Finitely many can. For a sequence $a_1, a_2, a_3, \dots$ the **partial sum** is
+
+$$
+S_n = \sum_{k=1}^n a_k = a_1+a_2+\cdots+a_n .
+$$
+
+The **series** is the limit of the partial sums:
+
+$$
+\sum_{k=1}^{+\infty}a_k = \lim_{n\to+\infty}S_n .
+$$
+
+If the limit exists and is a real number, the series **converges**. The summation may also start from $0$ or from another index. So a series becomes a [sequence](../sequence-limits/index.qmd), and for sequences we already have a definition.
+
+## The geometric series
+
+Each term comes from the previous one by multiplying by the same ratio $q$. For $q \ne 1$
+
+$$
+S_n = 1+q+q^2+\cdots+q^{n-1} = \frac{1-q^n}{1-q} ,
+$$
+
+because in the difference $S_n - qS_n$ only $1$ and $-q^n$ survive. For $|q| < 1$ we have $q^n \to 0$, so
+
+$$
+\sum_{n=0}^{+\infty}q^n = \frac{1}{1-q}, \qquad |q| < 1 .
+$$
+
+For $|q| \ge 1$ the series does not converge. If the first term is $a$ instead of $1$, the sum is $\frac{a}{1-q}$: first term over $1$ minus the ratio.
+
+**Examples.** The series $\sum_{n=0}^{+\infty}\frac{1}{3^n}$ has sum $\frac{1}{1-\frac13} = \frac32$. The series $\sum_{n=2}^{+\infty}\frac{1}{3^{n-1}}$ has first term $\frac13$, so its sum is $\frac{1/3}{1-1/3} = \frac12$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: change the ratio
+:::
+
+```{ojs}
+//| echo: false
+viewof q1 = Inputs.range([-1.2, 1.2], {step: 0.05, value: 0.5, label: "ratio q"})
+viewof n1 = Inputs.range([1, 40], {step: 1, value: 8, label: "terms n"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const q = Math.round(q1 * 100) / 100, N = n1, S = []; let s = 0, p = 1; for (let i = 0; i < 40; i++) { s += p; p *= q; S.push(s); }
+  const ok = Math.abs(q) < 1, L = ok ? 1 / (1 - q) : null, vis = S.slice(0, N), W = 440, H = 200, lo = Math.max(-12, Math.min(0, d3.min(vis))), hi = Math.min(24, Math.max(1.2, d3.max(vis), ok ? L * 1.04 : 0));
+  const X = d3.scaleLinear([0, 41], [32, W - 6]), Y = d3.scaleLinear([lo - 0.04 * (hi - lo), hi + 0.04 * (hi - lo)], [H, 8]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  Y.ticks(5).forEach(v => { g.append("line").attr("x1", 32).attr("x2", W - 6).attr("y1", Y(v)).attr("y2", Y(v)).attr("stroke", v === 0 ? "#888" : "#e3e8ee"); g.append("text").attr("x", 27).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#555").text(num(v, Math.abs(v % 1) > 1e-9 ? 1 : 0)); });
+  if (ok) g.append("line").attr("x1", 32).attr("x2", W - 6).attr("y1", Y(L)).attr("y2", Y(L)).attr("stroke", "#2f7d4f").attr("stroke-width", 2).attr("stroke-dasharray", "6 4");
+  vis.forEach((v, i) => { if (v >= lo - 1e-9 && v <= hi + 1e-9) g.append("circle").attr("cx", X(i + 1)).attr("cy", Y(v)).attr("r", i === N - 1 ? 5 : 3.4).attr("fill", i === N - 1 ? "#f28e2b" : "#4e79a7"); });
+  [1, 10, 20, 30, 40].forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(v));
+  const tb = html`<table class="ix-tbl"></table>`, z = v => num(Math.abs(v) < 5e-7 ? 0 : v, 6);
+  tb.innerHTML = `<tr><td>Sₙ, n = ${N}</td><td>${z(vis[N - 1])}</td></tr>` + (ok ? `<tr><td><b>1/(1 − q)</b></td><td><b>${z(L)}</b></td></tr><tr><td>what is missing</td><td>${z(L - vis[N - 1])}</td></tr>` : "");
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = `<span>${ok ? '<span class="ix-ok">The series converges.</span>' : `<span class="ix-no">The series does not converge.</span> ${q >= 1 ? "Sₙ → +∞." : q === -1 ? "The Sₙ are 1, 0, 1, 0, …" : "The Sₙ oscillate further and further away."}`}</span>`;
+  return html`<div>${g.node()}${tb}${n}</div>`;
+}
+```
+:::
+
+Set $q = 0.95$ and then $q = -0.95$. Then go past $1$ and past $-1$.
+
+## Two “paradoxes” that can be resolved
+
+**$0.999\ldots$ equals $1$.** We write $\frac{9}{10}+\frac{9}{100}+\frac{9}{1000}+\cdots$, a geometric series with first term $\frac9{10}$ and ratio $\frac1{10}$. The sum is $\frac{9/10}{1-1/10} = 1$. Not approximately, exactly.
+
+**Achilles and the tortoise.** Achilles runs ten times faster than the tortoise, which starts $100$ metres ahead. When he reaches the point where it was, it has moved $10$ metres on, then $1$ metre, and so on. The steps are infinitely many, but the distance is not infinite:
+
+$$
+100+10+1+\cdots = \frac{100}{1-\frac1{10}} = \frac{1000}{9} \approx 111.1\ \text{metres} .
+$$
+
+That is where he catches up. The time is also a geometric series with the same ratio, hence finite.
+
+## The paradox that cannot be resolved
+
+Back to $\sum_{k=1}^{+\infty}(-1)^k$. The partial sums are $-1, 0, -1, 0, \dots$ and have no limit. The series does not converge, so there is no sum. Brackets in pairs keep only $S_2, S_4, \dots$, which are all $0$. The other grouping keeps $S_1, S_3, \dots$, which are all $-1$. Each one sees a different [subsequence](../sequence-limits/index.qmd).
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: insert brackets
+:::
+
+```{ojs}
+//| echo: false
+groups = ["no brackets", "(a₁+a₂)+(a₃+a₄)+…", "a₁+(a₂+a₃)+(a₄+a₅)+…"]
+viewof s2 = Inputs.select([0, 1], {label: "series", format: i => ["−1 + 1 − 1 + 1 − …", "−1/2 + 1/4 − 1/8 + …"][i]})
+viewof g2 = Inputs.select([0, 1, 2], {label: "brackets", value: 1, format: i => groups[i]})
+```
+
+```{ojs}
+//| echo: false
+{
+  const q = s2 ? -0.5 : -1, N = 12, S = []; let s = 0; for (let k = 1; k <= N; k++) { s += q ** k; S.push(s); }
+  const keep = n => g2 === 0 || (g2 === 1 ? n % 2 === 0 : n % 2 === 1), W = 440, H = 170, X = d3.scaleLinear([0, N + 0.5], [34, W - 6]), Y = d3.scaleLinear([-1.08, 0.12], [H, 6]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  [0, -0.5, -1].forEach(v => { g.append("line").attr("x1", 34).attr("x2", W - 6).attr("y1", Y(v)).attr("y2", Y(v)).attr("stroke", v ? "#e3e8ee" : "#888"); g.append("text").attr("x", 29).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 12).attr("fill", "#555").text(num(v, v % 1 ? 1 : 0)); });
+  if (s2) g.append("line").attr("x1", 34).attr("x2", W - 6).attr("y1", Y(-1 / 3)).attr("y2", Y(-1 / 3)).attr("stroke", "#2f7d4f").attr("stroke-width", 2).attr("stroke-dasharray", "6 4");
+  g.append("path").attr("d", d3.line().x((v, i) => X(i + 1)).y(v => Y(v))(S)).attr("fill", "none").attr("stroke", "#c9d3de").attr("stroke-width", 1.6);
+  S.forEach((v, i) => { const k = keep(i + 1); g.append("circle").attr("cx", X(i + 1)).attr("cy", Y(v)).attr("r", k ? 6 : 4).attr("fill", k ? "#f28e2b" : "#c9d3de"); g.append("text").attr("x", X(i + 1)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(i + 1); });
+  const seen = S.filter((v, i) => keep(i + 1)).slice(0, 4).map(v => num(v, Number.isInteger(v) ? 0 : 4)).join(";&nbsp; "), n = html`<div class="ix-row"></div>`;
+  const end = s2 ? '<span class="ix-ok">They tend to −1/3</span>' : g2 === 0 ? '<span class="ix-no">They have no limit.</span>' : `<span class="ix-no">They tend to ${g2 === 1 ? "0" : "−1"}</span>`;
+  n.innerHTML = `<span>Partial sums we keep: ${seen}; … ${end}</span>`;
+  return html`<div>${g.node()}${n}<div class="ix-note">${s2 ? "The series converges, so brackets do not change the sum." : "Orange: the partial sums that each grouping sees. The brackets hide the others."}</div></div>`;
+}
+```
+:::
+
+Choose the second series. **If a series converges, brackets do not change its sum**, because every subsequence of the $S_n$ tends to the same limit. Changing the order of the terms is another matter, which we will see in a later post.
+
+**A similar trap.** If we write $S = 1+2+4+8+\cdots$, then $2S = S-1$, so $S = -1$? The algebra would be right if $S$ were a number. Here $S_n = 2^n-1 \to +\infty$, and it is not.
+
+With convergent series, on the other hand, the operations are allowed:
+
+$$
+\sum(a_n+b_n) = \sum a_n+\sum b_n, \qquad \sum m\,a_n = m\sum a_n .
+$$
+
+## In R
+
+`cumsum` gives the partial sums at once. We compare them for $q = \frac12$, $\frac9{10}$, $-1$ and $2$.
+
+```{r}
+#| label: partial
+S <- function(q, n) cumsum(q^(0:(n - 1)))
+n <- c(5, 10, 20, 40)
+data.frame(n, half = S(0.5, 40)[n], ninetenths = S(0.9, 40)[n],
+           minus1 = S(-1, 40)[n], two = S(2, 40)[n])
+```
+
+For $q = \frac12$ we reach $2$ quickly. For $q = \frac9{10}$ the limit is $10$, but convergence is slow. At even $n$ the ratio $q = -1$ shows $0$ and at $n = 5$ it shows $1$.
+
+## Summary
+
+- A series is the limit of its partial sums. If the limit does not exist, there is no sum.
+- For $|q| < 1$ we have $\sum_{n=0}^{+\infty}q^n = \frac{1}{1-q}$. For $|q| \ge 1$ the series does not converge.
+- In a convergent series brackets do no harm. In a series that does not converge they can produce a sum that does not exist.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "What is, by definition, the sum of a series?", opts: ["The limit of its terms", "The limit of its partial sums", "The sum of many terms"], ans: 1,
+     why: "We add finitely many terms and take the limit of the Sₙ."},
+    {q: "What is 1/3 + 1/9 + 1/27 + …?", opts: ["1/2", "3/2", "2/3"], ans: 0,
+     why: "First term 1/3, ratio 1/3: (1/3)/(1 − 1/3) = 1/2."},
+    {q: "The number 0.999… is:", opts: ["slightly less than 1", "not defined", "equal to 1"], ans: 2,
+     why: "It is (9/10)/(1 − 1/10) = 1."},
+    {q: "The formula 1/(1 − q) for q = 2 gives −1. So 1 + 2 + 4 + 8 + …:", opts: ["equals −1", "diverges to +∞", "shows the formula never makes sense"], ans: 1,
+     why: "The formula holds only for |q| < 1. Here Sₙ = 2ⁿ − 1 → +∞."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Find the sum $\sum_{n=0}^{+\infty}\frac{2^n+(-1)^n}{5^n}$.
+
+**3.** Write the number $0.272727\ldots$ as a fraction.
+
+**4.** A ball falls from a height of $2$ metres. Each time it bounces to $\frac34$ of the previous height. What total distance does it travel?
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. Both geometric series converge, so we split:
+$$
+\begin{aligned}
+\sum_{n=0}^{+\infty}\left(\frac25\right)^n+\sum_{n=0}^{+\infty}\left(-\frac15\right)^n &= \frac{1}{1-\frac25}+\frac{1}{1+\frac15} \\
+&= \frac53+\frac56 = \frac52 .
+\end{aligned}
+$$
+3. It is a geometric series with first term $\frac{27}{100}$ and ratio $\frac1{100}$, so
+$$
+\frac{27/100}{1-1/100} = \frac{27}{99} = \frac{3}{11} .
+$$
+4. It falls $2$ metres. Then it goes up and down $\frac32$, after that $\frac32\cdot\frac34$, and so on. In total
+$$
+2+2\cdot\frac{3/2}{1-3/4} = 2+12 = 14\ \text{metres} .
+$$
+:::
+
+---
+
+**Next post:** *Convergence tests for series.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

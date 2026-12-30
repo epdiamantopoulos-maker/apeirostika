@@ -424,6 +424,18 @@ thumbs[["sequence-tests-sin-n"]] <- function() {
   points(n, v, pch = 16, cex = ifelse(hit, 3.2, 2.4), col = ifelse(hit, "#2f7d4f", "#8fabc9"))
 }
 
+thumbs[["geometric-series-paradoxes"]] <- function() {
+  # 1/2 + 1/4 + 1/8 + ... = 1 σε ορθογώνιο 2:1
+  plot.new(); plot.window(c(0, 1.6), c(0, 1), asp = 1)
+  cl <- c("#4e79a7", "#f28e2b", "#59a14f", "#9ecae1", "#e8b36b", "#8cc58f", "#c9d3de", "#f3cf9a")
+  x <- 0; y <- 0; w <- 1.6; h <- 1
+  for (i in 1:8) {
+    if (i %% 2) { rect(x, y, x + w / 2, y + h, col = cl[i], border = "white", lwd = 7); x <- x + w / 2; w <- w / 2 }
+    else { rect(x, y + h / 2, x + w, y + h, col = cl[i], border = "white", lwd = 7); h <- h / 2 }
+  }
+  rect(x, y, x + w, y + h, col = "#dfe6ee", border = "white", lwd = 3)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
