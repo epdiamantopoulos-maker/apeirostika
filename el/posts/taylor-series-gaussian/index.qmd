@@ -1,0 +1,250 @@
+---
+title: "Γνωστά αναπτύγματα, και το ∫e⁻ˣ² dx ως σειρά"
+description: "Πέντε σειρές αρκούν για να βγάλουμε δεκάδες άλλες, χωρίς ούτε μία παράγωγο. Με αυτές υπολογίζουμε και το πιο διάσημο ολοκλήρωμα που δεν έχει στοιχειώδη παράγουσα."
+date: 2027-06-11
+image: thumbnail.png
+categories: [Δυναμοσειρές και Taylor, R, Διαδραστικό]
+keywords: [αναπτύγματα Maclaurin, σειρές Taylor, ολοκλήρωμα Gauss, κανονική κατανομή, όρια με σειρές Taylor]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Η $e^{-x^2}$ είναι συνεχής, άρα έχει παράγουσα. Κανείς όμως δεν θα τη γράψει ποτέ με δυνάμεις, ρίζες, εκθετικές, λογαρίθμους και τριγωνομετρικές συναρτήσεις: έχει αποδειχθεί ότι δεν γίνεται. Κι όμως είναι η συνάρτηση πίσω από την κανονική κατανομή, και τα εμβαδά της χρειάζονται κάθε μέρα. Η λύση είναι ένα άπειρο άθροισμα που γράφεται σε μία γραμμή.
+
+## Οι σειρές που αξίζει να θυμάστε
+
+| Συνάρτηση | Ανάπτυγμα | Ισχύει για |
+|:--|:--|:--|
+| $e^x$ | $1+x+\frac{x^2}{2!}+\frac{x^3}{3!}+\cdots$ | $x \in \mathbb R$ |
+| $\sin x$ | $x-\frac{x^3}{3!}+\frac{x^5}{5!}-\cdots$ | $x \in \mathbb R$ |
+| $\cos x$ | $1-\frac{x^2}{2!}+\frac{x^4}{4!}-\cdots$ | $x \in \mathbb R$ |
+| $\frac{1}{1-x}$ | $1+x+x^2+x^3+\cdots$ | $-1 < x < 1$ |
+| $\ln(1+x)$ | $x-\frac{x^2}{2}+\frac{x^3}{3}-\cdots$ | $-1 < x \le 1$ |
+
+Τις τρεις πρώτες τις βρήκαμε με το [θεώρημα Taylor](../taylor-theorem/index.qmd), την τελευταία με [ολοκλήρωση όρο προς όρο](../term-by-term/index.qmd).
+
+## Γιατί δεν χρειάζονται παράγωγοι
+
+**Μοναδικότητα.** Αν $f(x) = \sum_{n=0}^{+\infty}a_n(x-x_0)^n$ σε ένα διάστημα γύρω από το $x_0$, τότε $a_n = \frac{f^{(n)}(x_0)}{n!}$.
+
+Βγαίνει παραγωγίζοντας $n$ φορές όρο προς όρο και βάζοντας $x = x_0$. Άρα με όποιον τρόπο κι αν βρούμε μια δυναμοσειρά για την $f$, αυτή είναι η σειρά Taylor της. Μπορούμε λοιπόν να συνδυάζουμε γνωστές σειρές:
+
+- **Αντικατάσταση.** $e^{2x} = \sum\frac{(2x)^n}{n!} = \sum\frac{2^n}{n!}x^n$.
+- **Πρόσθεση.** $\cosh x = \frac{e^x+e^{-x}}{2} = 1+\frac{x^2}{2!}+\frac{x^4}{4!}+\cdots$, γιατί οι περιττοί όροι απλοποιούνται.
+- **Πολλαπλασιασμός.** Όπως στα πολυώνυμα:
+$$
+e^x\sin x = \left(1+x+\tfrac{x^2}{2}+\cdots\right)\left(x-\tfrac{x^3}{6}+\cdots\right) = x+x^2+\tfrac{x^3}{3}+\cdots
+$$
+- **Παραγώγιση και ολοκλήρωση** όρο προς όρο.
+- **Αλλαγή κέντρου.** Για $|x-1| < 1$
+$$
+\frac1x = \frac{1}{1+(x-1)} = 1-(x-1)+(x-1)^2-\cdots
+$$
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: βρείτε το ανάπτυγμα χωρίς παραγώγους
+:::
+
+```{ojs}
+//| echo: false
+// για κάθε περίπτωση: οι επιλογές και η κρίση (1 σωστή, 0 λάθος, 2 σωστό αποτέλεσμα αλλά χρειάζεται κάτι ακόμη)
+cases2 = [{"name": "e²ˣ", "opts": [{"f": "Σ 2xⁿ/n!", "v": 0, "res": "= 2eˣ", "why": "Το 2 πολλαπλασιάζει το x μέσα στη δύναμη, όχι όλη τη σειρά."}, {"f": "Σ 2ⁿxⁿ/n!", "v": 1, "res": "1 + 2x + 2x² + 4x³/3 + …", "why": "Βάζουμε 2x στη θέση του x: (2x)ⁿ = 2ⁿxⁿ."}, {"f": "Σ x²ⁿ/n!", "v": 0, "res": "= eˣ²", "why": "Αυτό βγαίνει αν βάλουμε x² στη θέση του x."}]}, {"name": "x²e⁻ˣ", "opts": [{"f": "x² + x³ + x⁴/2 + …", "v": 0, "res": "= x²eˣ", "why": "Χάθηκαν τα πρόσημα του −x."}, {"f": "1 − x + x²/2 − …", "v": 0, "res": "= e⁻ˣ", "why": "Λείπει ο παράγοντας x²."}, {"f": "x² − x³ + x⁴/2 − …", "v": 1, "res": "x²·(1 − x + x²/2 − …)", "why": "Γράφουμε τη σειρά της e⁻ˣ και πολλαπλασιάζουμε κάθε όρο με x²."}]}, {"name": "cos²x", "opts": [{"f": "1 − x² + x⁴/3 − …", "v": 1, "res": "(1 + cos 2x)/2", "why": "Με την ταυτότητα του διπλάσιου τόξου χρειάζεται μόνο μια αντικατάσταση."}, {"f": "1 + x⁴/4 + x⁸/576 + …", "v": 0, "res": "τετράγωνα των όρων", "why": "Το τετράγωνο ενός αθροίσματος δεν είναι το άθροισμα των τετραγώνων."}, {"f": "1 − x⁴/2 + x⁸/24 − …", "v": 0, "res": "= cos(x²)", "why": "Αυτό είναι το cos(x²), όχι το (cos x)²."}]}, {"name": "ln(1 + 2x)", "opts": [{"f": "2x − 2x² + 8x³/3 − …, −1 < x ≤ 1", "v": 0, "res": "R = 1/2", "why": "Οι όροι είναι σωστοί, αλλά αλλάζει και το διάστημα: χρειάζεται |2x| < 1."}, {"f": "2x − 2x² + 8x³/3 − …, −1/2 < x ≤ 1/2", "v": 1, "res": "−1 < 2x ≤ 1", "why": "Στη σειρά του ln(1 + x) βάζουμε 2x, και στους όρους και στο διάστημα."}, {"f": "2x − x² + 2x³/3 − …", "v": 0, "res": "= 2·ln(1 + x)", "why": "Και οι δυνάμεις του 2 υψώνονται: (2x)²/2 = 2x²."}]}, {"name": "sin x / x", "opts": [{"f": "δεν έχει ανάπτυγμα", "v": 0, "res": "lim = 1 στο 0", "why": "Στο 0 ορίζουμε την τιμή 1. Τότε η συνάρτηση είναι ίση με δυναμοσειρά παντού."}, {"f": "1 − x²/2! + x⁴/4! − …", "v": 0, "res": "= cos x", "why": "Αυτό είναι το cos x. Η διαίρεση με x δεν αλλάζει τα παραγοντικά."}, {"f": "1 − x²/3! + x⁴/5! − …", "v": 1, "res": "(x − x³/3! + x⁵/5! − …)/x", "why": "Διαιρούμε κάθε όρο της σειράς του sin x με x."}]}]
+viewof q2 = Inputs.select(d3.range(cases2.length), {label: "συνάρτηση", format: i => cases2[i].name})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases2[q2], out = html`<div style="margin-top:10px"></div>`, row = html`<div style="display:flex;flex-wrap:wrap;gap:8px"></div>`;
+  const btns = c.opts.map(o => {
+    const b = html`<button type="button" class="ix-btn" style="padding:6px 12px;border:1px solid #4e79a7;border-radius:6px;background:#fff;color:#2f5d8a;cursor:pointer"></button>`;
+    b.innerHTML = o.f;
+    b.onclick = () => {
+      btns.forEach(z => { z.style.outline = ""; });
+      b.style.outline = "3px solid #1f6f6b";
+      out.innerHTML = `<div style="font-size:1.1em;margin-bottom:4px">${o.res}</div><div>${o.v === 0 ? '<b class="ix-no">✗</b>' : o.v === 1 ? '<b class="ix-ok">✓</b>' : '<b style="color:#c0702a">↻</b>'} ${o.why}</div>`;
+    };
+    row.append(b);
+    return b;
+  });
+  return html`<div><div style="margin:6px 0">Ποιο είναι το ανάπτυγμα Maclaurin;</div>${row}${out}</div>`;
+}
+```
+:::
+
+Το αντίστροφο είναι εξίσου χρήσιμο: από τη σειρά διαβάζουμε παραγώγους. Στην $e^{-x^2} = \sum\frac{(-1)^n}{n!}x^{2n}$ ο συντελεστής του $x^{100}$ είναι $\frac{1}{50!}$. Άρα η εκατοστή παράγωγος στο $0$ είναι $\frac{100!}{50!}$, χωρίς να παραγωγίσουμε ούτε μία φορά.
+
+## Όρια χωρίς De L'Hospital
+
+Οι σειρές δείχνουν αμέσως πώς συμπεριφέρεται μια συνάρτηση κοντά στο κέντρο. Για παράδειγμα
+
+$$
+\frac{e^x-1-x}{x^2} = \frac{\frac{x^2}{2!}+\frac{x^3}{3!}+\cdots}{x^2} = \frac12+\frac x6+\cdots \to \frac12 \quad \text{για } x \to 0 ,
+$$
+
+γιατί κάθε δυναμοσειρά είναι συνεχής μέσα στο διάστημα σύγκλισής της.
+
+## Το ολοκλήρωμα της $e^{-x^2}$
+
+Βάζουμε $-x^2$ στη θέση του $x$ στη σειρά της εκθετικής:
+
+$$
+e^{-x^2} = 1-x^2+\frac{x^4}{2!}-\frac{x^6}{3!}+\cdots, \qquad x \in \mathbb R .
+$$
+
+Ολοκληρώνουμε κάθε όρο από $0$ ως $b$:
+
+$$
+\int_0^b e^{-x^2}\,dx = b-\frac{b^3}{3}+\frac{b^5}{5\cdot2!}-\frac{b^7}{7\cdot3!}+\cdots = \sum_{n=0}^{+\infty}\frac{(-1)^n\,b^{2n+1}}{(2n+1)\,n!} .
+$$
+
+Για $b = 1$ παίρνουμε $1-\frac13+\frac1{10}-\frac1{42}+\frac1{216}-\cdots \approx 0{,}7468$. Είναι σειρά [Leibniz](../alternating-series-rearrangements/index.qmd), άρα το σφάλμα δεν ξεπερνά τον πρώτο όρο που αφήσαμε. Με επτά όρους είναι κάτω από $\frac{1}{15\cdot7!} \approx 0{,}00001$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: ολοκληρώστε την $e^{-x^2}$
+:::
+
+```{ojs}
+//| echo: false
+viewof b1 = Inputs.range([0.2, 4], {step: 0.1, value: 1, label: "άνω άκρο b"})
+viewof n1 = Inputs.range([1, 60], {step: 1, value: 3, label: "όροι"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const b = Math.round(b1 * 10) / 10, N = n1, f = x => Math.exp(-x * x), P = x => { let v = 0, t = 1; for (let n = 0; n < N; n++) { v += t; t *= -x * x / (n + 1); } return v; };
+  let S = 0, t = b; for (let n = 0; n < N; n++) { S += t / (2 * n + 1); t *= -b * b / (n + 1); } const next = Math.abs(t) / (2 * N + 1);
+  const m = 2000, h = b / m; let I = f(0) + f(b); for (let i = 1; i < m; i++) I += (i % 2 ? 4 : 2) * f(i * h); I *= h / 3;
+  const W = 440, H = 200, X = d3.scaleLinear([0, 4.2], [26, W - 6]), Y = d3.scaleLinear([-0.6, 1.25], [H, 6]), id = "t44" + Math.random().toString(36).slice(2, 8), big = v => Math.max(-1e4, Math.min(1e4, v));
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  g.append("clipPath").attr("id", id).append("rect").attr("x", 26).attr("y", 6).attr("width", W - 32).attr("height", H - 6);
+  const xs = d3.range(0, 401).map(i => 4.2 * i / 400), xb = d3.range(0, 201).map(i => b * i / 200), k = g.append("g").attr("clip-path", `url(#${id})`);
+  k.append("path").attr("d", d3.area().x(x => X(x)).y0(Y(0)).y1(x => Y(f(x)))(xb)).attr("fill", "#fbe3c6");
+  [0, 1].forEach(v => { g.append("line").attr("x1", 26).attr("x2", W - 6).attr("y1", Y(v)).attr("y2", Y(v)).attr("stroke", v ? "#e6ebf0" : "#888"); g.append("text").attr("x", 21).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 12).attr("fill", "#555").text(v); });
+  [1, 2, 3, 4].forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(v));
+  k.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(f(x)))(xs)).attr("fill", "none").attr("stroke", "#f28e2b").attr("stroke-width", 5).attr("opacity", 0.8);
+  k.append("path").attr("d", d3.line().x(x => X(x)).y(x => Y(big(P(x))))(xs)).attr("fill", "none").attr("stroke", "#33587c").attr("stroke-width", 2.2);
+  k.append("line").attr("x1", X(b)).attr("x2", X(b)).attr("y1", 6).attr("y2", H).attr("stroke", "#c62828").attr("stroke-dasharray", "4 4");
+  const q = v => Math.abs(v) < 1e6 ? num(Math.abs(v) < 5e-9 ? 0 : v, 8) : (v < 0 ? "−" : "") + "≈ 10<sup>" + Math.round(Math.log10(Math.abs(v))) + "</sup>", tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><span style="color:#33587c;font-weight:600">σειρά</span>, ${N} όροι</td><td>${q(S)}</td></tr><tr><td><span style="color:#c96a10;font-weight:600">ολοκλήρωμα</span></td><td>${q(I)}</td></tr><tr><td>σφάλμα</td><td>${q(Math.abs(I - S))}</td></tr><tr><td>πρώτος όρος που αφήσαμε</td><td>${q(next)}</td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Πορτοκαλί: η e<sup>−x²</sup> και το εμβαδόν από 0 ως b. Μπλε: το πολυώνυμο Maclaurin που ολοκληρώνουμε.</div></div>`;
+}
+```
+:::
+
+Αυξήστε το $b$ ως το $3$ ή το $4$. Η σειρά συγκλίνει πάντα, αλλά οι πρώτοι όροι γίνονται πολύ μεγάλοι και χρειάζονται περισσότεροι για να αλληλοαναιρεθούν.
+
+**Η κανονική κατανομή.** Η πιθανότητα μια τυπική κανονική μεταβλητή να βρεθεί ανάμεσα στο $0$ και στο $1$ είναι $\frac{1}{\sqrt{2\pi}}\int_0^1e^{-x^2/2}\,dx$. Με τον ίδιο τρόπο
+
+$$
+\frac{1}{\sqrt{2\pi}}\left(1-\frac{1}{3\cdot2}+\frac{1}{5\cdot2^2\cdot2!}-\frac{1}{7\cdot2^3\cdot3!}+\cdots\right) \approx 0{,}3413 .
+$$
+
+Είναι ο αριθμός που βρίσκετε στους πίνακες της Στατιστικής. Περισσότερα για την κατανομή αυτή στο αδελφό blog [Stochastika](https://www.stochastika.com/el/).
+
+## Στην R
+
+```{r}
+#| label: gauss
+S <- function(b, N) {
+  n <- 0:(N - 1)
+  sum((-1)^n * b^(2 * n + 1) / (factorial(n) * (2 * n + 1)))
+}
+N <- c(3, 5, 7, 9)
+data.frame(N, series = sapply(N, function(k) S(1, k)),
+           next_term = 1 / (factorial(N) * (2 * N + 1)))
+integrate(function(x) exp(-x^2), 0, 1)
+```
+
+Εννέα όροι δίνουν ό,τι και η `integrate`, σε όλα τα ψηφία που τυπώνονται.
+
+## Σύνοψη
+
+- Μια δυναμοσειρά με άθροισμα $f$ είναι αναγκαστικά η σειρά Taylor της $f$.
+- Από λίγες γνωστές σειρές βγάζουμε άλλες με αντικατάσταση, πράξεις, παραγώγιση και ολοκλήρωση.
+- Οι σειρές δίνουν όρια και παραγώγους στο κέντρο με μια ματιά.
+- $\int_0^be^{-x^2}\,dx = \sum_{n=0}^{+\infty}\frac{(-1)^n\,b^{2n+1}}{(2n+1)\,n!}$ για κάθε $b$.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Βρήκαμε με αντικατάσταση μια δυναμοσειρά με άθροισμα f(x) κοντά στο 0. Είναι η σειρά Maclaurin της f;", opts: ["Μόνο αν υπολογίσουμε τις παραγώγους", "Ναι, πάντα", "Εξαρτάται από την f"], ans: 1,
+     why: "Οι συντελεστές μιας δυναμοσειράς με άθροισμα f είναι αναγκαστικά f⁽ⁿ⁾(0)/n!."},
+    {q: "Ποιος είναι ο συντελεστής του x⁴ στο ανάπτυγμα της e⁻ˣ²;", opts: ["1/2", "1/24", "−1/2"], ans: 0,
+     why: "Ο όρος είναι (−x²)²/2! = x⁴/2."},
+    {q: "Πόσο είναι το όριο του (eˣ − 1 − x)/x² στο 0;", opts: ["0", "1", "1/2"], ans: 2,
+     why: "Είναι 1/2! + x/3! + …, και για x → 0 μένει το 1/2."},
+    {q: "Γιατί γράφουμε το ολοκλήρωμα της e⁻ˣ² ως σειρά;", opts: ["Γιατί αποκλίνει", "Γιατί δεν έχει στοιχειώδη παράγουσα", "Γιατί η e⁻ˣ² δεν είναι συνεχής"], ans: 1,
+     why: "Παράγουσα υπάρχει, αλλά δεν εκφράζεται με τις γνωστές συναρτήσεις. Με σειρά την υπολογίζουμε όσο ακριβώς θέλουμε."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Βρείτε τα αναπτύγματα Maclaurin των $\sinh x$ και $\sin(x^2)$.
+
+**3.** Υπολογίστε με σειρές τα όρια $\lim_{x\to0}\frac{x-\sin x}{x^3}$ και $\lim_{x\to0}\frac{\ln(1+x)-x}{1-\cos x}$.
+
+**4.** Υπολογίστε το $\int_0^1\frac{\sin x}{x}\,dx$ με σφάλμα μικρότερο από $10^{-4}$.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Στην $\sinh x = \frac{e^x-e^{-x}}{2}$ απλοποιούνται οι άρτιοι όροι, άρα
+$$
+\sinh x = x+\frac{x^3}{3!}+\frac{x^5}{5!}+\cdots = \sum_{n=0}^{+\infty}\frac{x^{2n+1}}{(2n+1)!} .
+$$
+Στη σειρά του $\sin x$ βάζουμε $x^2$ στη θέση του $x$:
+$$
+\sin(x^2) = x^2-\frac{x^6}{3!}+\frac{x^{10}}{5!}-\cdots
+$$
+Και οι δύο ισχύουν για κάθε $x$.
+3. Για το πρώτο, $\frac{x-\sin x}{x^3} = \frac{1}{3!}-\frac{x^2}{5!}+\cdots \to \frac16$. Για το δεύτερο διαιρούμε αριθμητή και παρονομαστή με $x^2$:
+$$
+\frac{-\frac{x^2}{2}+\frac{x^3}{3}-\cdots}{\frac{x^2}{2}-\frac{x^4}{24}+\cdots} = \frac{-\frac12+\frac x3-\cdots}{\frac12-\frac{x^2}{24}+\cdots} \to -1 .
+$$
+4. Είναι $\frac{\sin x}{x} = 1-\frac{x^2}{3!}+\frac{x^4}{5!}-\cdots$, άρα
+$$
+\int_0^1\frac{\sin x}{x}\,dx = 1-\frac{1}{3\cdot3!}+\frac{1}{5\cdot5!}-\frac{1}{7\cdot7!}+\cdots
+$$
+Ο τέταρτος όρος είναι $\frac{1}{35280} < 10^{-4}$. Αρκούν τρεις όροι: $1-\frac1{18}+\frac1{600} \approx 0{,}9461$.
+:::
+
+---
+
+**Τέλος της διαδρομής.** Ξεκινήσαμε από τις αντίστροφες τριγωνομετρικές συναρτήσεις και φτάσαμε σε ολοκληρώματα που γράφονται μόνο ως άπειρα αθροίσματα. Όλα τα άρθρα είναι στην [αρχική σελίδα](../../index.qmd). Η ιστορία των δυναμοσειρών συνεχίζεται στους μιγαδικούς αριθμούς, στο [Holomorphika](https://www.holomorphika.com/el/).
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
