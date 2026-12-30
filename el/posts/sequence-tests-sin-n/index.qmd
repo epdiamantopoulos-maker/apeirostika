@@ -1,0 +1,242 @@
+---
+title: "Κριτήρια για ακολουθίες, και γιατί το sin n δεν έχει όριο"
+description: "Παρεμβολή, φραγμένη επί μηδενική, κριτήριο λόγου και ρίζας. Και μια σύντομη απόδειξη ότι η ακολουθία sin n δεν πλησιάζει τίποτα, αλλά περνά κοντά από κάθε αριθμό του [−1, 1]."
+date: 2027-05-19
+image: thumbnail.png
+categories: [Ακολουθίες και σειρές, R, Διαδραστικό]
+keywords: [όριο sin n, κριτήριο παρεμβολής, κριτήριο λόγου, κριτήριο ρίζας, n!/nⁿ, πυκνό σύνολο]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Στο [προηγούμενο άρθρο](../sequence-limits/index.qmd) βρήκαμε όρια μέσω της αντίστοιχης συνάρτησης. Στην $\frac{n!}{n^n}$ αυτό δεν βοηθά, γιατί το $n!$ δεν έχει κάποια απλή συνάρτηση να το αντικαταστήσει. Ούτε στη $\sin n$ βοηθά: η $\sin x$ δεν έχει όριο, αλλά αυτό μόνο του δεν αρκεί για την ακολουθία. Χρειαζόμαστε νέα εργαλεία.
+
+## Παρεμβολή
+
+Αν $b_n \le a_n \le c_n$ από έναν δείκτη και μετά και $\lim b_n = \lim c_n = L$, τότε $\lim a_n = L$. Από αυτό το **κριτήριο παρεμβολής** βγαίνουν δύο χρήσιμα συμπεράσματα.
+
+- Αν $|a_n| \to 0$, τότε $a_n \to 0$, γιατί $-|a_n| \le a_n \le |a_n|$. Έτσι $\frac{(-1)^n}{\sqrt n} \to 0$.
+- **Φραγμένη επί μηδενική κάνει μηδενική.** Αν $|a_n| \le M$ και $b_n \to 0$, τότε $|a_nb_n| \le M|b_n| \to 0$. Έτσι $\frac{\sin n}{n} \to 0$ και $\frac{\cos n}{\ln n} \to 0$.
+
+**Παράδειγμα.** Για την $\frac{n!}{n^n}$ γράφουμε
+
+$$
+0 < \frac{n!}{n^n} = \frac1n\cdot\frac2n\cdots\frac nn \le \frac1n ,
+$$
+
+γιατί όλοι οι παράγοντες μετά τον πρώτο είναι το πολύ $1$. Άρα $\frac{n!}{n^n} \to 0$.
+
+## Κριτήριο λόγου και κριτήριο ρίζας
+
+Έστω $a_n > 0$ και έστω ότι υπάρχει ένα από τα όρια
+
+$$
+r = \lim\frac{a_{n+1}}{a_n} \qquad \text{ή} \qquad r = \lim\sqrt[n]{a_n} .
+$$
+
+- Αν $r < 1$, τότε $a_n \to 0$.
+- Αν $r > 1$, τότε $a_n \to +\infty$.
+- Αν $r = 1$, το κριτήριο δεν αποφαίνεται.
+
+Η ιδέα είναι απλή: όταν ο λόγος πλησιάζει το $r$, η ακολουθία συμπεριφέρεται περίπου όπως η $r^n$.
+
+**Παραδείγματα.**
+
+- $a_n = \frac{3^n}{n!}$: ο λόγος είναι $\frac{a_{n+1}}{a_n} = \frac{3}{n+1} \to 0$, άρα $a_n \to 0$.
+- $a_n = \left(\frac{3n}{4n+5}\right)^n$: η ρίζα είναι $\sqrt[n]{a_n} = \frac{3n}{4n+5} \to \frac34$, άρα $a_n \to 0$.
+- $a_n = \frac{4^n}{n^4}$: η ρίζα είναι $\sqrt[n]{a_n} = \frac{4}{\left(\sqrt[n]{n}\right)^4} \to 4$, άρα $a_n \to +\infty$.
+
+Για την $a_n = n^2q^n$ με $q > 0$ ο λόγος τείνει στο $q$. Άρα $n^2q^n \to 0$ όταν $q < 1$: η εκθετική κερδίζει κάθε δύναμη του $n$. Για $q > 1$ το όριο είναι $+\infty$. Για $q = 1$ το κριτήριο σιωπά, αλλά η ακολουθία είναι η $n^2 \to +\infty$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: τι λέει ο λόγος και τι η ρίζα
+:::
+
+```{ojs}
+//| echo: false
+lf = n => { let s = 0; for (let k = 2; k <= n; k++) s += Math.log(k); return s; }
+tests = [
+  {name: "3ⁿ / n!", l: n => n * Math.log(3) - lf(n), r: "0", c: -1, L: "0"},
+  {name: "n² · 0,9ⁿ".replace(",", ","), l: n => 2 * Math.log(n) + n * Math.log(0.9), r: "0,9", c: -1, L: "0"},
+  {name: "4ⁿ / n⁴", l: n => n * Math.log(4) - 4 * Math.log(n), r: "4", c: 1, L: "+∞"},
+  {name: "4ⁿ n! / nⁿ", l: n => n * Math.log(4) + lf(n) - n * Math.log(n), r: "4/e ≈ " + num(4 / Math.E, 3), c: 1, L: "+∞"},
+  {name: "1 / n", l: n => -Math.log(n), r: "1", c: 0, L: "0"},
+  {name: "ln n", l: n => Math.log(Math.log(n)), r: "1", c: 0, L: "+∞"}
+]
+viewof s2 = Inputs.select(d3.range(tests.length), {label: "aₙ", format: i => tests[i].name})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = tests[s2], q = n => Math.exp(s.l(n + 1) - s.l(n)), w = n => Math.exp(s.l(n) / n), W = 440, H = 180, ns = d3.range(2, 61), top = Math.min(4.4, Math.max(1.4, d3.max(ns, n => Math.max(q(n), w(n))) * 1.05));
+  const X = d3.scaleLinear([0, 61], [26, W - 6]), Y = d3.scaleLinear([0, top], [H, 8]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", X(0)).attr("x2", X(61)).attr("y1", Y(1)).attr("y2", Y(1)).attr("stroke", "#c62828").attr("stroke-width", 1.6).attr("stroke-dasharray", "5 4");
+  [0, 1].forEach(v => g.append("text").attr("x", 22).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 12).attr("fill", "#555").text(v));
+  g.append("line").attr("x1", X(0)).attr("x2", X(61)).attr("y1", Y(0)).attr("y2", Y(0)).attr("stroke", "#888");
+  ns.forEach(n => { if (w(n) <= top) g.append("circle").attr("cx", X(n)).attr("cy", Y(w(n))).attr("r", 2.8).attr("fill", "#f28e2b"); if (q(n) <= top) g.append("circle").attr("cx", X(n)).attr("cy", Y(q(n))).attr("r", 2.8).attr("fill", "#4e79a7"); });
+  [10, 20, 30, 40, 50, 60].forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(v));
+  const big = n => { const k = s.l(n) / Math.LN10; if (Math.abs(k) < 4) return num(Math.exp(s.l(n)), 3); const f = Math.floor(k); return `${num(Math.pow(10, k - f), 1)}·10<sup>${f < 0 ? "−" + -f : f}</sup>`; };
+  const tb = html`<table class="ix-tbl"></table>`, N = [10, 100, 500];
+  tb.innerHTML = `<tr><td>n</td>${N.map(n => `<td>${num(n, 0)}</td>`).join("")}</tr><tr><td>aₙ</td>${N.map(n => `<td>${big(n)}</td>`).join("")}</tr><tr><td><span style="color:#4e79a7;font-weight:600">aₙ₊₁/aₙ</span></td>${N.map(n => `<td>${num(q(n), 3)}</td>`).join("")}</tr><tr><td><span style="color:#c96a10;font-weight:600">ⁿ√aₙ</span></td>${N.map(n => `<td>${num(w(n), 3)}</td>`).join("")}</tr>`;
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = `<span>r = ${s.r}: ${s.c ? `<span class="ix-ok">aₙ → ${s.L}</span>` : `<span class="ix-no">Το κριτήριο δεν αποφαίνεται.</span> aₙ → ${s.L}`}</span>`;
+  return html`<div>${g.node()}${tb}${n}</div>`;
+}
+```
+:::
+
+Επιλέξτε την $\frac1n$ και μετά την $\ln n$. Και στις δύο $r = 1$, αλλά η μία τείνει στο $0$ και η άλλη στο $+\infty$.
+
+## Το $\sin n$ δεν έχει όριο
+
+Υποθέτουμε ότι $\sin n \to L$. Τότε και $\sin(n+1) \to L$ και $\sin(n-1) \to L$, άρα
+
+$$
+2\sin 1\cos n = \sin(n+1)-\sin(n-1) \to 0 .
+$$
+
+Αφού $\sin 1 \ne 0$, έχουμε $\cos n \to 0$. Παίρνουμε τώρα όρια στην
+
+$$
+\sin(n+1) = \sin n\cos 1+\cos n\sin 1
+$$
+
+και βρίσκουμε $L = L\cos 1$, δηλαδή $L = 0$. Τότε όμως $\sin^2n+\cos^2n \to 0$, ενώ το άθροισμα είναι πάντα $1$. Άτοπο.
+
+**Κάτι ισχυρότερο.** Οι τιμές $\sin n$ είναι **πυκνές** στο $[-1, 1]$: όποιον αριθμό $y$ κι αν διαλέξετε εκεί, υπάρχουν άπειροι όροι όσο κοντά του θέλετε. Μια απόδειξη δίνουν οι [Staib και Demos (1967)](https://doi.org/10.2307/2688681). Άρα για κάθε $y$ στο $[-1, 1]$ υπάρχει υπακολουθία που τείνει στο $y$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: διαλέξτε στόχο στο [−1, 1]
+:::
+
+```{ojs}
+//| echo: false
+viewof y1 = Inputs.range([-1, 1], {step: 0.05, value: 0.5, label: "στόχος y"})
+viewof e1 = Inputs.range([0.01, 0.2], {step: 0.01, value: 0.05, label: "ε"})
+viewof n1 = Inputs.range([50, 1000], {step: 50, value: 200, label: "ως το n"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const y = Math.round(y1 * 100) / 100, e = Math.round(e1 * 100) / 100, N = n1, W = 440, H = 220, ns = d3.range(1, N + 1), hit = n => Math.abs(Math.sin(n) - y) < e;
+  const X = d3.scaleLinear([0, N], [26, W - 18]), Y = d3.scaleLinear([-1.05, 1.05], [H, 6]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  g.append("rect").attr("x", X(0)).attr("width", X(N) - X(0)).attr("y", Y(Math.min(1.05, y + e))).attr("height", Y(Math.max(-1.05, y - e)) - Y(Math.min(1.05, y + e))).attr("fill", "#d5ebdc");
+  [-1, 0, 1].forEach(v => { g.append("line").attr("x1", X(0)).attr("x2", X(N)).attr("y1", Y(v)).attr("y2", Y(v)).attr("stroke", "#ccc"); g.append("text").attr("x", 22).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 12).attr("fill", "#555").text(num(v, 0)); });
+  const r = N > 500 ? 1.7 : N > 200 ? 2.2 : 3;
+  ns.forEach(n => g.append("circle").attr("cx", X(n)).attr("cy", Y(Math.sin(n))).attr("r", hit(n) ? r + 1 : r).attr("fill", hit(n) ? "#2f7d4f" : "#9fb6d1"));
+  X.ticks(5).forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(num(v, 0)));
+  const h = ns.filter(hit), n = html`<div class="ix-row"></div>`;
+  n.innerHTML = `<span>Μέσα στη ζώνη: <b>${h.length}</b> όροι${h.length ? `, n = ${h.slice(0, 5).join(", ")}${h.length > 5 ? ", …" : ""}` : ""}</span>`;
+  return html`<div>${g.node()}${n}<div class="ix-note">Κάθε σημείο είναι ένας όρος sin n. Πράσινη ζώνη: από y − ε ως y + ε.</div></div>`;
+}
+```
+:::
+
+## Στην R
+
+Ψάχνουμε τους πρώτους $n$ για τους οποίους το $\sin n$ απέχει λιγότερο από $0{,}001$ από το $0$, το $0{,}5$ και το $1$.
+
+```{r}
+#| label: dense
+n <- 1:1e5
+first <- function(y, eps = 0.001) head(which(abs(sin(n) - y) < eps), 4)
+rbind(`y = 0`   = first(0),
+      `y = 0.5` = first(0.5),
+      `y = 1`   = first(1))
+sin(355)
+```
+
+Το $\sin 355$ είναι σχεδόν $0$, γιατί το $\frac{355}{113}$ είναι εξαιρετική προσέγγιση του $\pi$: το $355$ απέχει ελάχιστα από το $113\pi$.
+
+## Σύνοψη
+
+- Παρεμβολή: αν η $a_n$ είναι ανάμεσα σε δύο ακολουθίες με όριο $L$, τείνει κι αυτή στο $L$.
+- Φραγμένη επί μηδενική τείνει στο $0$.
+- Λόγος ή ρίζα με όριο $r < 1$ δίνει $0$, με $r > 1$ δίνει $+\infty$, με $r = 1$ δεν δίνει απάντηση.
+- Η $\sin n$ δεν έχει όριο, και οι τιμές της είναι πυκνές στο $[-1, 1]$.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Αν |aₙ| → 1, τότε η aₙ:", opts: ["τείνει στο 1", "τείνει στο 1 ή στο −1", "μπορεί να μην έχει όριο"], ans: 2,
+     why: "Για την (−1)ⁿ είναι |aₙ| = 1. Μόνο το |aₙ| → 0 δίνει συμπέρασμα για την aₙ."},
+    {q: "Ποιο είναι το όριο της cos n / ln n;", opts: ["0", "1", "δεν υπάρχει"], ans: 0,
+     why: "Φραγμένη επί μηδενική: |cos n / ln n| ≤ 1/ln n → 0."},
+    {q: "Για aₙ > 0 με aₙ₊₁/aₙ → 1, η ακολουθία:", opts: ["τείνει στο 1", "μπορεί να κάνει οτιδήποτε", "αποκλίνει"], ans: 1,
+     why: "Η 1/n τείνει στο 0, η ln n στο +∞, και στις δύο ο λόγος τείνει στο 1."},
+    {q: "Πόσοι όροι της sin n βρίσκονται ανάμεσα στο 0,7 και στο 0,701;", opts: ["Κανένας", "Πεπερασμένοι", "Άπειροι"], ans: 2,
+     why: "Οι τιμές sin n είναι πυκνές στο [−1, 1], άρα κάθε διάστημα έχει άπειρους όρους."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Βρείτε τα όρια των
+
+$$
+a_n = \frac{n+\sin n}{2n+\cos n}, \qquad b_n = \sqrt{n+1}-\sqrt n .
+$$
+
+**3.** Βρείτε το όριο της $a_n = \frac{4^n\,n!}{n^n}$. Αλλάζει κάτι αν αντί για $4$ βάλουμε $2$;
+
+**4.** Δείξτε ότι ούτε η $\cos n$ έχει όριο.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Διαιρούμε με $n$ και χρησιμοποιούμε ότι $\frac{\sin n}{n}, \frac{\cos n}{n} \to 0$:
+$$
+a_n = \frac{1+\frac{\sin n}{n}}{2+\frac{\cos n}{n}} \to \frac12 .
+$$
+Για τη δεύτερη πολλαπλασιάζουμε και διαιρούμε με $\sqrt{n+1}+\sqrt n$:
+$$
+b_n = \frac{1}{\sqrt{n+1}+\sqrt n} \to 0 .
+$$
+3. Ο λόγος είναι
+$$
+\frac{a_{n+1}}{a_n} = \frac{4(n+1)\,n^n}{(n+1)^{n+1}} = \frac{4}{\left(1+\frac1n\right)^n} \to \frac4e > 1 ,
+$$
+άρα $a_n \to +\infty$. Με $2$ στη θέση του $4$ ο λόγος τείνει στο $\frac2e < 1$ και η ακολουθία τείνει στο $0$.
+4. Αν $\cos n \to L$, τότε $\cos(n+1)-\cos(n-1) = -2\sin 1\sin n \to 0$, άρα $\sin n \to 0$. Αυτό είναι άτοπο, αφού η $\sin n$ δεν έχει όριο.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Σειρές: η γεωμετρική και τα παράδοξα.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

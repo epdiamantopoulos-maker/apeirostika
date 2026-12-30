@@ -1,0 +1,264 @@
+---
+title: "Taylor's theorem and the remainder"
+description: "How can we compute e or sin 0.1 using only arithmetic? Taylor polynomials, the remainder that tells us how far off we are, and a series that converges to the wrong function."
+date: 2027-06-09
+image: thumbnail.png
+categories: [Power series and Taylor, R, Interactive]
+keywords: [Taylor's theorem, Taylor polynomial, Lagrange remainder, Maclaurin series, approximation of functions, e is irrational]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+A polynomial is computed with additions and multiplications. $e^x$ and $\sin x$ are not. In the [previous post](../term-by-term/index.qmd) we saw polynomials stick to $\arctan x$. Here we will find the right polynomial for almost any function, and above all we will learn how far it is from it.
+
+## Which polynomial?
+
+Start from a polynomial $P(x) = \sum_{k=0}^n a_k(x-x_0)^k$. If we differentiate it $k$ times and set $x = x_0$, only the term $k!\,a_k$ remains. So
+
+$$
+a_k = \frac{P^{(k)}(x_0)}{k!} .
+$$
+
+The derivatives at one point determine the whole polynomial. So for a function $f$ with derivatives up to order $n$ at $x_0$ we take the polynomial that has the same derivatives, the **Taylor polynomial** of order $n$ with centre $x_0$:
+
+$$
+T_n(x) = \sum_{k=0}^n\frac{f^{(k)}(x_0)}{k!}(x-x_0)^k .
+$$
+
+For $x_0 = 0$ it is also called the Maclaurin polynomial.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: change the order and the centre
+:::
+
+```{ojs}
+//| echo: false
+fac = n => { let v = 1; for (let k = 2; k <= n; k++) v *= k; return v; }
+tf = [
+  {name: "eˣ", f: Math.exp, d: (k, c) => Math.exp(c), lo: -2, hi: 9, min: -99},
+  {name: "sin x", f: Math.sin, d: (k, c) => Math.sin(c + k * Math.PI / 2), lo: -2.5, hi: 2.5, min: -99},
+  {name: "cos x", f: Math.cos, d: (k, c) => Math.cos(c + k * Math.PI / 2), lo: -2.5, hi: 2.5, min: -99},
+  {name: "ln(1 + x)", f: x => Math.log(1 + x), d: (k, c) => k === 0 ? Math.log(1 + c) : (k % 2 ? 1 : -1) * fac(k - 1) / Math.pow(1 + c, k), lo: -3, hi: 3, min: -1}
+]
+viewof s1 = Inputs.select(d3.range(tf.length), {label: "function", value: 1, format: i => tf[i].name})
+viewof n1 = Inputs.range([0, 15], {step: 1, value: 3, label: "order n"})
+viewof c1 = Inputs.range([-0.5, 2], {step: 0.5, value: 0, label: "centre x₀"})
+viewof x1 = Inputs.range([-5, 5], {step: 0.1, value: 1.5, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = tf[s1], n = n1, c = c1, x0 = Math.round(x1 * 10) / 10, co = d3.range(0, n + 1).map(k => s.d(k, c) / fac(k)), T = x => { let v = 0; for (let k = n; k >= 0; k--) v = v * (x - c) + co[k]; return v; };
+  const W = 440, H = 230, X = d3.scaleLinear([-5.1, 5.1], [24, W - 4]), Y = d3.scaleLinear([s.lo, s.hi], [H, 6]), id = "t43" + Math.random().toString(36).slice(2, 8), big = v => Math.max(-1e4, Math.min(1e4, v));
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  g.append("clipPath").attr("id", id).append("rect").attr("x", 24).attr("y", 6).attr("width", W - 28).attr("height", H - 6);
+  Y.ticks(6).filter(Number.isInteger).forEach(v => { g.append("line").attr("x1", 24).attr("x2", W - 4).attr("y1", Y(v)).attr("y2", Y(v)).attr("stroke", v ? "#e6ebf0" : "#888"); g.append("text").attr("x", 19).attr("y", Y(v) + 4).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#555").text(num(v, 0)); });
+  [-4, -2, 0, 2, 4].forEach(v => g.append("text").attr("x", X(v)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(num(v, 0)));
+  const xs = d3.range(0, 501).map(i => -5.1 + 10.2 * i / 500), k = g.append("g").attr("clip-path", `url(#${id})`), line = h => d3.line().x(x => X(x)).y(x => Y(big(h(x))));
+  k.append("path").attr("d", line(s.f)(xs.filter(x => x > s.min + 1e-3))).attr("fill", "none").attr("stroke", "#f28e2b").attr("stroke-width", 5).attr("opacity", 0.75);
+  k.append("path").attr("d", line(T)(xs)).attr("fill", "none").attr("stroke", "#33587c").attr("stroke-width", 2.2);
+  k.append("line").attr("x1", X(x0)).attr("x2", X(x0)).attr("y1", 6).attr("y2", H).attr("stroke", "#c62828").attr("stroke-dasharray", "4 4");
+  k.append("circle").attr("cx", X(c)).attr("cy", Y(s.f(c))).attr("r", 5).attr("fill", "#2f7d4f");
+  const def = x0 > s.min + 1e-9, q = v => Math.abs(v) < 1e6 ? num(Math.abs(v) < 5e-7 ? 0 : v, 6) : (v < 0 ? "−" : "") + "≈ 10<sup>" + Math.round(Math.log10(Math.abs(v))) + "</sup>", tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td><span style="color:#c96a10;font-weight:600">f(x)</span>, x = ${num(x0, 1)}</td><td>${def ? q(s.f(x0)) : "undefined"}</td></tr><tr><td><span style="color:#33587c;font-weight:600">T<sub>${n}</sub>(x)</span></td><td>${q(T(x0))}</td></tr>${def ? `<tr><td>remainder f(x) − T<sub>${n}</sub>(x)</td><td>${q(s.f(x0) - T(x0))}</td></tr>` : ""}`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Orange: f. Blue: the Taylor polynomial. Green point: the centre. Red line: x.</div></div>`;
+}
+```
+:::
+
+For $\ln(1+x)$ with centre $0$, raising the order does not help when $x > 1$. There we are outside the [radius of convergence](../radius-of-convergence/index.qmd).
+
+## The theorem
+
+Suppose $f$ has continuous derivatives up to and including order $n+1$ on an interval containing $x_0$ and $x$. Then
+
+$$
+f(x) = T_n(x)+R_{n+1}(x), \qquad R_{n+1}(x) = \frac{1}{n!}\int_{x_0}^x(x-t)^nf^{(n+1)}(t)\,dt .
+$$
+
+Moreover, there is a $\xi$ between $x_0$ and $x$ with
+
+$$
+R_{n+1}(x) = \frac{f^{(n+1)}(\xi)}{(n+1)!}(x-x_0)^{n+1} .
+$$
+
+$R_{n+1}$ is called the **remainder**. It looks like the next term of the expansion, except that the derivative is taken at the unknown $\xi$ instead of $x_0$.
+
+**Proof.** We start from the [fundamental theorem](../second-fundamental-theorem/index.qmd), $f(x) = f(x_0)+\int_{x_0}^x f'(t)\,dt$. We integrate by parts, writing $1 = -(x-t)'$ with respect to $t$:
+
+$$
+\begin{aligned}
+\int_{x_0}^x f'(t)\,dt &= \Big[-(x-t)f'(t)\Big]_{x_0}^x+\int_{x_0}^x(x-t)f''(t)\,dt \\
+&= f'(x_0)(x-x_0)+\int_{x_0}^x(x-t)f''(t)\,dt .
+\end{aligned}
+$$
+
+The first-degree term has appeared. Each new integration by parts gives the next one, and after $n$ steps we have the first formula. For the second, let $x > x_0$ (the other case is the same) and let $m$, $M$ be the least and greatest values of $f^{(n+1)}$ on $[x_0, x]$. Since $\int_{x_0}^x(x-t)^n\,dt = \frac{(x-x_0)^{n+1}}{n+1}$, the quotient
+
+$$
+\frac{R_{n+1}(x)}{(x-x_0)^{n+1}/(n+1)!}
+$$
+
+lies between $m$ and $M$. By the intermediate value theorem it equals $f^{(n+1)}(\xi)$ for some $\xi$.
+
+## How far off we are
+
+We do not know $\xi$, but usually we do not need it. If $|f^{(n+1)}| \le M$ between $x_0$ and $x$, then
+
+$$
+|f(x)-T_n(x)| \le M\,\frac{|x-x_0|^{n+1}}{(n+1)!} .
+$$
+
+**Example.** For $e = e^1$ with centre $0$ we have $f^{(n+1)}(\xi) = e^\xi < 3$, so
+
+$$
+0 < e-\left(1+1+\frac1{2!}+\cdots+\frac1{n!}\right) < \frac{3}{(n+1)!} .
+$$
+
+For $n = 9$ the bound is $\frac{3}{10!} \approx 8\cdot10^{-7}$. Ten terms are enough for six decimal digits.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: how many terms are needed
+:::
+
+```{ojs}
+//| echo: false
+viewof s2 = Inputs.select([0, 1], {label: "function", format: i => ["eˣ", "sin x"][i]})
+viewof x2 = Inputs.range([0.1, 5], {step: 0.1, value: 1, label: "x"})
+viewof k2 = Inputs.range([1, 10], {step: 1, value: 6, label: "error below 10⁻ᵏ, k"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const x = Math.round(x2 * 10) / 10, tol = Math.pow(10, -k2), M = s2 ? 1 : Math.exp(x), f = s2 ? Math.sin(x) : Math.exp(x), rows = [];
+  let S = 0, t = 1, need = null, real = null;
+  for (let n = 0; n <= 60 && need === null; n++) { if (n > 0) t *= x / n; S += s2 ? (n % 2 ? (n % 4 === 1 ? t : -t) : 0) : t; const b = M * t * x / (n + 1), e = Math.abs(f - S); rows.push([n, S, e, b]); if (real === null && e < tol) real = n; if (b < tol) need = n; }
+  const p = v => { if (v < 1e-15) return "0"; const k = Math.floor(Math.log10(v)); return k >= -2 ? num(v, 4) : `${num(v / Math.pow(10, k), 1)}·10<sup>−${-k}</sup>`; }, last = rows.slice(-4), tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>n</td><td>Tₙ(x)</td><td>error</td><td>bound</td></tr>` + last.map(r => `<tr${r[0] === need ? ' style="font-weight:700"' : ""}><td>${r[0]}</td><td>${num(r[1], 8)}</td><td>${p(r[2])}</td><td>${p(r[3])}</td></tr>`).join("");
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = `<span>The bound guarantees an error below 10<sup>−${k2}</sup>: <span class="ix-ok">n = ${need}</span>. In practice it is enough to take n = ${real}.</span>`;
+  return html`<div>${tb}${n}<div class="ix-note">Bound: M·xⁿ⁺¹/(n + 1)!, with M = eˣ for eˣ and M = 1 for sin x. Only the last rows are shown.</div></div>`;
+}
+```
+:::
+
+## From the polynomial to the series
+
+If $f$ has derivatives of every order and $R_{n+1}(x) \to 0$, then $f(x) = \sum_{n=0}^{+\infty}\frac{f^{(n)}(x_0)}{n!}(x-x_0)^n$. We say that $f$ **expands in a Taylor series**. This certainly happens when all the derivatives are bounded by the same number $M$, because $\frac{|x-x_0|^{n+1}}{(n+1)!} \to 0$, as the [ratio test](../sequence-tests-sin-n/index.qmd) shows. So for every $x \in \mathbb R$
+
+$$
+\begin{aligned}
+e^x &= 1+x+\frac{x^2}{2!}+\frac{x^3}{3!}+\cdots \\
+\sin x &= x-\frac{x^3}{3!}+\frac{x^5}{5!}-\cdots \\
+\cos x &= 1-\frac{x^2}{2!}+\frac{x^4}{4!}-\cdots
+\end{aligned}
+$$
+
+For $\sin$ and $\cos$ we have $M = 1$. For $e^x$ we take $M = e^c$ on each interval $[-c, c]$.
+
+**Beware: it is not enough for the series to converge.** The function
+
+$$
+f(x) = \begin{cases} e^{-1/x^2}, & x \ne 0 \\ 0, & x = 0 \end{cases}
+$$
+
+has derivatives of every order, and at $0$ they are all equal to $0$. Its Maclaurin series is $0+0+0+\cdots$ and converges everywhere, but to the zero function. It agrees with $f$ only at $x = 0$. Here the remainder does not tend to $0$: it is the whole of $f$.
+
+## In R
+
+```{r}
+#| label: e
+n <- 2:10
+approx <- cumsum(1 / factorial(0:10))[n + 1]
+data.frame(n, approx, error = exp(1) - approx,
+           bound = 3 / factorial(n + 1))
+```
+
+The error is always below the bound, and both shrink as fast as the factorial grows.
+
+## Summary
+
+- $T_n$ has the same derivatives as $f$ at $x_0$ up to order $n$.
+- $f(x)-T_n(x) = \frac{f^{(n+1)}(\xi)}{(n+1)!}(x-x_0)^{n+1}$ for some $\xi$ between $x_0$ and $x$.
+- A bound for $f^{(n+1)}$ gives a guaranteed error.
+- $f$ equals its Taylor series where the remainder tends to $0$, and only there.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "What is the coefficient of (x − x₀)³ in the Taylor polynomial of f?", opts: ["f‴(x₀)", "f‴(x₀)/6", "f‴(x₀)/3"], ans: 1,
+     why: "We divide by 3! = 6, because the third derivative of (x − x₀)³ is 6."},
+    {q: "How far can T₂(x) = x be from sin x at x = 0.1?", opts: ["0.1³/6", "0.1²/2", "0.1³"], ans: 0,
+     why: "The remainder is f‴(ξ)/3! · x³ and |f‴| ≤ 1."},
+    {q: "f has derivatives of every order and its Taylor series converges for every x. Then:", opts: ["it converges to f", "f is a polynomial", "it may converge to another function"], ans: 2,
+     why: "For e^(−1/x²), with f(0) = 0, the series is 0 everywhere. We need the remainder to tend to 0."},
+    {q: "The Taylor polynomial of order 5 of P(x) = x³ + x + 1, with any centre, is:", opts: ["P itself", "an approximation of P", "of degree 5"], ans: 0,
+     why: "The sixth derivative of P is 0, so the remainder is 0."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Write $x^3+x+1$ as a sum of powers of $x-1$.
+
+**3.** Find the Taylor polynomial of order $3$ of $\sqrt x$ with centre $1$. Use it to compute $\sqrt{1.1}$ and give a bound for the error.
+
+**4.** Use the remainder to show that $e$ is irrational. Hint: if $e = \frac pq$, multiply by $n!$ for $n \ge q$ and $n \ge 3$.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. For $P(x) = x^3+x+1$ we have $P(1) = 3$, $P'(1) = 4$, $P''(1) = 6$, $P^{(3)}(1) = 6$. We divide by $0!, 1!, 2!, 3!$ and
+$$
+x^3+x+1 = 3+4(x-1)+3(x-1)^2+(x-1)^3 .
+$$
+3. The derivatives at $1$ are $1, \frac12, -\frac14, \frac38$, so
+$$
+T_3(x) = 1+\frac{x-1}{2}-\frac{(x-1)^2}{8}+\frac{(x-1)^3}{16} .
+$$
+For $x = 1.1$ we get $1.0488125$. The fourth derivative is $-\frac{15}{16}x^{-7/2}$, with absolute value at most $\frac{15}{16}$ for $x \ge 1$. So the error is at most $\frac{15}{16}\cdot\frac{0.1^4}{24} < 4\cdot10^{-6}$. The exact value is $1.0488088\ldots$
+4. By the theorem, $e = \sum_{k=0}^n\frac1{k!}+\frac{e^\xi}{(n+1)!}$ with $0 < \xi < 1$. We multiply by $n!$:
+$$
+n!\,e-\sum_{k=0}^n\frac{n!}{k!} = \frac{e^\xi}{n+1} .
+$$
+If $e = \frac pq$ and $n \ge q$, the left-hand side is an integer. But the right-hand side is positive and less than $\frac{3}{n+1} < 1$ for $n \ge 3$. Contradiction.
+:::
+
+---
+
+**Next post:** *Known expansions, and $\int e^{-x^2}\,dx$ as a series.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

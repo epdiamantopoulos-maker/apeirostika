@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:290px;font-size:84px">Ο π από μια<br>γεωμετρική σειρά</div>
+  <div class="mid" id="p1" style="top:530px;white-space:nowrap">1/(1+<span class="m">x</span>²) = 1 − <span class="m">x</span>² + <span class="m">x</span>⁴ − …</div>
+  <div class="mid" id="p2" style="top:650px">Ολοκληρώνουμε κάθε όρο:</div>
+  <div class="mid" id="p3" style="top:750px;white-space:nowrap">arctan <span class="m">x</span> = <span class="m">x</span> − <span class="m">x</span>³/3 + <span class="m">x</span>⁵/5 − …</div>
+  <div class="mid" id="p4" style="top:880px;white-space:nowrap">Για <span class="m">x</span> = 1:</div>
+  <div class="big" id="p5" style="top:970px;font-size:76px;white-space:nowrap"><span class="hl">π/4 = 1 − 1/3 + 1/5 − …</span></div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" style="top:290px">Όμορφο, αλλά αργό.<br>Με 10 όρους:</div>
+  <div class="mid" id="q1" style="top:460px;white-space:nowrap">4·arctan 1 ≈ <span class="red"><b>3,0418</b></span></div>
+  <div class="mid" id="q2" style="top:600px">Πιο κοντά στο 0<br>συγκλίνει πιο γρήγορα:</div>
+  <div class="mid" id="q3" style="top:770px;white-space:nowrap">4·(arctan ½ + arctan ⅓)</div>
+  <div class="big" id="q4" style="top:870px;font-size:84px;white-space:nowrap">≈ <span class="hl">3,1415926</span></div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Δυναμοσειρές όρο προς όρο:");
+const scenes = [["s1", 0, 14.5], ["s2", 14.5, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  [["p1", 2.2], ["p2", 5], ["p3", 6.4], ["p4", 9.4], ["p5", 10.4], ["q1", 16.4], ["q2", 18.6], ["q3", 20.6], ["q4", 22.2]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>

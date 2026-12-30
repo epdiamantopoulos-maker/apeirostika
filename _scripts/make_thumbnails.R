@@ -415,6 +415,81 @@ thumbs[["sequence-limits"]] <- function() {
   points(n, v, pch = 16, cex = 4.2, col = ifelse(abs(v) < e, "#2f7d4f", "#e15759"))
 }
 
+thumbs[["sequence-tests-sin-n"]] <- function() {
+  # οι όροι sin n και μια ζώνη
+  n <- 1:130; v <- sin(n); y <- 0.45; e <- 0.12
+  plot.new(); plot.window(c(0, 131), c(-1.05, 1.05))
+  rect(0, y - e, 131, y + e, col = "#cfe8d8", border = NA)
+  hit <- abs(v - y) < e
+  points(n, v, pch = 16, cex = ifelse(hit, 3.2, 2.4), col = ifelse(hit, "#2f7d4f", "#8fabc9"))
+}
+
+thumbs[["geometric-series-paradoxes"]] <- function() {
+  # 1/2 + 1/4 + 1/8 + ... = 1 σε ορθογώνιο 2:1
+  plot.new(); plot.window(c(0, 1.6), c(0, 1), asp = 1)
+  cl <- c("#4e79a7", "#f28e2b", "#59a14f", "#9ecae1", "#e8b36b", "#8cc58f", "#c9d3de", "#f3cf9a")
+  x <- 0; y <- 0; w <- 1.6; h <- 1
+  for (i in 1:8) {
+    if (i %% 2) { rect(x, y, x + w / 2, y + h, col = cl[i], border = "white", lwd = 7); x <- x + w / 2; w <- w / 2 }
+    else { rect(x, y + h / 2, x + w, y + h, col = cl[i], border = "white", lwd = 7); h <- h / 2 }
+  }
+  rect(x, y, x + w, y + h, col = "#dfe6ee", border = "white", lwd = 3)
+}
+
+thumbs[["series-convergence-tests"]] <- function() {
+  # ορθογώνια 1/n και η καμπύλη 1/x
+  plot.new(); plot.window(c(1, 8), c(0, 1.02))
+  for (n in 1:7) rect(n, 0, n + 1, 1 / n, col = "#d3e3f1", border = "#4e79a7", lwd = 6)
+  x <- seq(1, 8, length.out = 300)
+  polygon(c(1, x, 8), c(0, 1 / x, 0), col = "#f28e2b66", border = NA)
+  lines(x, 1 / x, col = "#c96a10", lwd = 12); segments(1, 0, 8, 0, col = "#555555", lwd = 6)
+}
+
+thumbs[["alternating-series-rearrangements"]] <- function() {
+  # αναδιάταξη με στόχο 1,5
+  p <- 1; q <- 2; s <- 0; S <- 0
+  for (i in 1:32) { if (s <= 1.5) { s <- s + 1 / p; p <- p + 2 } else { s <- s - 1 / q; q <- q + 2 }; S <- c(S, s) }
+  plot.new(); plot.window(c(0, 32), c(0, 1.85))
+  segments(0, 0, 32, 0, col = "#999999", lwd = 6)
+  segments(0, 1.5, 32, 1.5, col = "#c62828", lwd = 8, lty = 2)
+  lines(0:32, S, col = "#4e79a7", lwd = 11)
+  points(0:32, S, pch = 16, cex = 2, col = "#33587c")
+}
+
+thumbs[["radius-of-convergence"]] <- function() {
+  # πολυώνυμα της γεωμετρικής που συγκλίνουν μόνο στο (-1, 1)
+  plot.new(); plot.window(c(-1.6, 1.6), c(-2.5, 5))
+  rect(-1, -2.5, 1, 5, col = "#dcefe2", border = NA)
+  x <- seq(-1.6, 1.6, length.out = 600)
+  cl <- c("#9ecae1", "#6fa3cc", "#4e79a7", "#33587c")
+  for (i in 1:4) { n <- c(3, 6, 11, 20)[i]; y <- (1 - x^n) / (1 - x); y[y > 5.2 | y < -2.7] <- NA; lines(x, y, col = cl[i], lwd = 9) }
+  y <- 1 / (1 - x); y[x > 0.985 | y > 5.2] <- NA; lines(x, y, col = "#f28e2b", lwd = 12)
+  segments(c(-1, 1), -2.5, c(-1, 1), 5, col = "#2f7d4f", lwd = 7, lty = 2)
+  segments(-1.6, 0, 1.6, 0, col = "#777777", lwd = 4)
+}
+
+thumbs[["term-by-term"]] <- function() {
+  # arctan x και μερικά αθροίσματα
+  plot.new(); plot.window(c(-1.5, 1.5), c(-1.4, 1.4))
+  rect(-1, -1.4, 1, 1.4, col = "#dcefe2", border = NA)
+  segments(-1.5, 0, 1.5, 0, col = "#777777", lwd = 4); segments(0, -1.4, 0, 1.4, col = "#777777", lwd = 4)
+  x <- seq(-1.5, 1.5, length.out = 600)
+  cl <- c("#9ecae1", "#6fa3cc", "#4e79a7", "#33587c")
+  for (i in 1:4) { y <- 0 * x; for (n in 0:(c(2, 3, 6, 11)[i] - 1)) y <- y + (-1)^n * x^(2 * n + 1) / (2 * n + 1); y[abs(y) > 1.42] <- NA; lines(x, y, col = cl[i], lwd = 9) }
+  lines(x, atan(x), col = "#f28e2b", lwd = 13)
+}
+
+thumbs[["taylor-theorem"]] <- function() {
+  # sin x και πολυώνυμα Taylor
+  plot.new(); plot.window(c(-7, 7), c(-2.2, 2.2))
+  segments(-7, 0, 7, 0, col = "#777777", lwd = 4)
+  x <- seq(-7, 7, length.out = 800)
+  lines(x, sin(x), col = "#f28e2b", lwd = 18)
+  cl <- c("#9ecae1", "#6fa3cc", "#4e79a7", "#33587c")
+  for (i in 1:4) { y <- 0 * x; for (k in 0:(c(1, 2, 3, 5)[i] - 1)) y <- y + (-1)^k * x^(2 * k + 1) / factorial(2 * k + 1); y[abs(y) > 2.25] <- NA; lines(x, y, col = cl[i], lwd = 9) }
+  points(0, 0, pch = 16, cex = 4.5, col = "#2f7d4f")
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

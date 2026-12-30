@@ -1,0 +1,234 @@
+---
+title: "Εναλλασσόμενες σειρές και αναδιατάξεις"
+description: "Το 1 − 1/2 + 1/3 − 1/4 + … είναι ίσο με ln 2. Αν προσθέσουμε τους ίδιους όρους με άλλη σειρά, βγαίνει ό,τι θέλουμε. Κριτήριο Leibniz, απόλυτη σύγκλιση και θεώρημα του Riemann."
+date: 2027-05-28
+image: thumbnail.png
+categories: [Ακολουθίες και σειρές, R, Διαδραστικό]
+keywords: [εναλλασσόμενες σειρές, κριτήριο Leibniz, απόλυτη σύγκλιση, αναδιάταξη σειράς, θεώρημα Riemann, ln 2]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Στα πεπερασμένα αθροίσματα η σειρά των όρων δεν παίζει ρόλο. Στα άπειρα παίζει. Οι όροι του $1-\frac12+\frac13-\frac14+\cdots$ δίνουν άθροισμα $\ln 2 \approx 0{,}693$. Οι ίδιοι ακριβώς όροι, σε άλλη σειρά, δίνουν $1{,}5$ ή $-1$ ή όποιον αριθμό θέλετε. Θα δούμε γιατί, και πότε αυτό δεν μπορεί να συμβεί.
+
+## Κριτήριο Leibniz
+
+Έστω ακολουθία $a_n$ που είναι
+
+- θετική,
+- φθίνουσα,
+- με $a_n \to 0$.
+
+Τότε η εναλλασσόμενη σειρά $\sum_{n=1}^{+\infty}(-1)^{n+1}a_n = a_1-a_2+a_3-\cdots$ συγκλίνει. Το ίδιο και η $\sum(-1)^na_n$, που είναι η αντίθετή της.
+
+**Γιατί.** Κάθε βήμα είναι αντίθετο από το προηγούμενο και όχι μεγαλύτερο. Άρα τα $S_1, S_3, S_5, \dots$ κατεβαίνουν, τα $S_2, S_4, S_6, \dots$ ανεβαίνουν και τα πρώτα είναι πάνω από τα δεύτερα. Η απόστασή τους είναι $a_{n+1} \to 0$, άρα συναντώνται στο ίδιο όριο $S$.
+
+Από την ίδια εικόνα βγαίνει και το **σφάλμα**. Το $S$ είναι ανάμεσα σε δύο διαδοχικά μερικά αθροίσματα, άρα
+
+$$
+|S-S_n| \le a_{n+1} .
+$$
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: δείτε τα μερικά αθροίσματα να στενεύουν
+:::
+
+```{ojs}
+//| echo: false
+alts = [
+  {name: "1 − 1/2 + 1/3 − 1/4 + …", a: n => 1 / n, S: Math.LN2, L: "ln 2"},
+  {name: "1 − 1/4 + 1/9 − 1/16 + …", a: n => 1 / (n * n), S: Math.PI ** 2 / 12, L: "π²/12"},
+  {name: "1 − 1/3 + 1/5 − 1/7 + …", a: n => 1 / (2 * n - 1), S: Math.PI / 4, L: "π/4"}
+]
+viewof s1 = Inputs.select(d3.range(alts.length), {label: "σειρά", format: i => alts[i].name})
+viewof n1 = Inputs.range([1, 30], {step: 1, value: 6, label: "όροι n"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = alts[s1], N = n1, S = []; let v = 0; for (let n = 1; n <= 30; n++) { v += (n % 2 ? 1 : -1) * s.a(n); S.push(v); }
+  const W = 440, H = 190, lo = Math.min(S[1], s.S) - 0.06, X = d3.scaleLinear([0, 31], [34, W - 8]), Y = d3.scaleLinear([lo, 1.04], [H, 6]), b = s.a(N + 1);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  g.append("rect").attr("x", X(0)).attr("width", X(31) - X(0)).attr("y", Y(Math.max(S[N - 1], N < 30 ? S[N] : S[N - 1] - b))).attr("height", Math.abs(Y(S[N - 1]) - Y(S[N - 1] - (N % 2 ? 1 : -1) * b))).attr("fill", "#fbe3c6");
+  g.append("line").attr("x1", X(0)).attr("x2", X(31)).attr("y1", Y(s.S)).attr("y2", Y(s.S)).attr("stroke", "#2f7d4f").attr("stroke-width", 2).attr("stroke-dasharray", "6 4");
+  Y.ticks(4).forEach(t => g.append("text").attr("x", 29).attr("y", Y(t) + 4).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#555").text(num(t, 1)));
+  g.append("path").attr("d", d3.line().x((y, i) => X(i + 1)).y(y => Y(y))(S.slice(0, N))).attr("fill", "none").attr("stroke", "#9fb6d1").attr("stroke-width", 1.6);
+  S.slice(0, N).forEach((y, i) => g.append("circle").attr("cx", X(i + 1)).attr("cy", Y(y)).attr("r", i === N - 1 ? 5 : 3.4).attr("fill", i === N - 1 ? "#f28e2b" : "#4e79a7"));
+  [1, 10, 20, 30].forEach(t => g.append("text").attr("x", X(t)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(t));
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>Sₙ, n = ${N}</td><td>${num(S[N - 1], 5)}</td></tr><tr><td>S = ${s.L}</td><td>${num(s.S, 5)}</td></tr><tr><td>|S − Sₙ|</td><td>${num(Math.abs(s.S - S[N - 1]), 5)}</td></tr><tr><td>επόμενος όρος aₙ₊₁</td><td>${num(b, 5)}</td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Πράσινη γραμμή: το άθροισμα S. Πορτοκαλί ζώνη: ανάμεσα στο Sₙ και στο Sₙ₊₁. Το S είναι πάντα μέσα.</div></div>`;
+}
+```
+:::
+
+## Το $1-\frac12+\frac13-\frac14+\cdots = \ln 2$
+
+Γράφουμε $H_n = 1+\frac12+\cdots+\frac1n$. Αν από το $H_{2n}$ αφαιρέσουμε δύο φορές τους άρτιους όρους, που έχουν άθροισμα $\frac12H_n$, παίρνουμε
+
+$$
+S_{2n} = H_{2n}-2\cdot\frac12H_n = H_{2n}-H_n .
+$$
+
+Στο [προηγούμενο άρθρο](../series-convergence-tests/index.qmd) είδαμε ότι η διαφορά $H_n-\ln n$ τείνει σε μια σταθερά. Άρα
+
+$$
+S_{2n} = (H_{2n}-\ln 2n)-(H_n-\ln n)+\ln 2 \to \ln 2 .
+$$
+
+## Απόλυτη σύγκλιση
+
+Αν συγκλίνει η $\sum|a_n|$, λέμε ότι η $\sum a_n$ **συγκλίνει απολύτως**. Τότε συγκλίνει και η ίδια η $\sum a_n$. Έτσι η $\sum\frac{(-1)^n}{n^2}$ συγκλίνει χωρίς να χρειαστεί το κριτήριο Leibniz, και το ίδιο η $\sum\frac{\sin n}{n^2}$, αφού $\left|\frac{\sin n}{n^2}\right| \le \frac{1}{n^2}$.
+
+Το αντίστροφο δεν ισχύει. Η $\sum\frac{(-1)^{n+1}}{n}$ συγκλίνει, αλλά η $\sum\frac1n$ αποκλίνει. Τέτοιες σειρές συγκλίνουν **υπό συνθήκη**: οφείλουν τη σύγκλιση στις αλληλοαναιρέσεις, όχι στο μέγεθος των όρων.
+
+## Αναδιατάξεις
+
+Στη $\sum\frac{(-1)^{n+1}}{n}$ οι θετικοί όροι μόνοι τους έχουν άθροισμα $+\infty$ και οι αρνητικοί μόνοι τους $-\infty$. Έχουμε λοιπόν απεριόριστα αποθέματα και από τα δύο είδη. Διαλέγουμε έναν στόχο $T$ και ακολουθούμε έναν απλό κανόνα:
+
+- αν το άθροισμα ως τώρα είναι το πολύ $T$, προσθέτουμε τον επόμενο θετικό όρο,
+- αλλιώς προσθέτουμε τον επόμενο αρνητικό.
+
+Κάθε όρος θα χρησιμοποιηθεί ακριβώς μία φορά. Το άθροισμα περνά τον στόχο άπειρες φορές και κάθε φορά τον ξεπερνά το πολύ κατά τον τελευταίο όρο. Αφού οι όροι τείνουν στο $0$, το άθροισμα τείνει στο $T$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: διαλέξτε το άθροισμα που θέλετε
+:::
+
+```{ojs}
+//| echo: false
+viewof t2 = Inputs.range([-1, 2.5], {step: 0.1, value: 1.5, label: "στόχος T"})
+viewof n2 = Inputs.range([10, 400], {step: 10, value: 60, label: "όροι"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const T = Math.round(t2 * 10) / 10, N = n2, S = [], used = []; let p = 1, q = 2, v = 0;
+  for (let i = 0; i < N; i++) { if (v <= T) { used.push(p); v += 1 / p; p += 2; } else { used.push(-q); v -= 1 / q; q += 2; } S.push(v); }
+  const W = 440, H = 190, lo = Math.min(0, T, d3.min(S)) - 0.08, hi = Math.max(1, T, d3.max(S)) + 0.08, X = d3.scaleLinear([0, N], [34, W - 14]), Y = d3.scaleLinear([lo, hi], [H, 6]);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H + 18}`).style("width", "100%").style("max-width", W + "px");
+  Y.ticks(5).forEach(t => { g.append("line").attr("x1", 34).attr("x2", W - 14).attr("y1", Y(t)).attr("y2", Y(t)).attr("stroke", t ? "#e6ebf0" : "#999"); g.append("text").attr("x", 29).attr("y", Y(t) + 4).attr("text-anchor", "end").attr("font-size", 11).attr("fill", "#555").text(num(t, 1)); });
+  g.append("line").attr("x1", 34).attr("x2", W - 14).attr("y1", Y(Math.LN2)).attr("y2", Y(Math.LN2)).attr("stroke", "#999").attr("stroke-dasharray", "2 4").attr("stroke-width", 1.6);
+  g.append("line").attr("x1", 34).attr("x2", W - 14).attr("y1", Y(T)).attr("y2", Y(T)).attr("stroke", "#c62828").attr("stroke-width", 2).attr("stroke-dasharray", "6 4");
+  g.append("path").attr("d", d3.line().x((y, i) => X(i + 1)).y(y => Y(y))(S)).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", N > 150 ? 1.2 : 1.8);
+  X.ticks(5).forEach(t => g.append("text").attr("x", X(t)).attr("y", H + 14).attr("text-anchor", "middle").attr("font-size", 12).attr("fill", "#555").text(num(t, 0)));
+  const txt = used.slice(0, 9).map((u, i) => (u > 0 ? (i ? " + " : "") : i ? " − " : "−") + (Math.abs(u) === 1 ? "1" : "1/" + Math.abs(u))).join(""), pos = used.filter(u => u > 0).length;
+  const n = html`<div></div>`; n.innerHTML = `<div class="ix-row"><span>${txt} ${used[9] > 0 ? "+" : "−"} …</span></div><table class="ix-tbl"><tr><td>άθροισμα, όροι: ${N}</td><td><b>${num(v, 4)}</b></td></tr><tr><td>θετικοί / αρνητικοί</td><td>${pos} / ${N - pos}</td></tr></table>`;
+  return html`<div>${g.node()}${n}<div class="ix-note">Κόκκινη γραμμή: ο στόχος. Γκρίζα διακεκομμένη: ln 2, το άθροισμα με την αρχική σειρά των όρων.</div></div>`;
+}
+```
+:::
+
+Το επιχείρημα δουλεύει για κάθε σειρά που συγκλίνει υπό συνθήκη. Είναι το [θεώρημα του Riemann](https://en.wikipedia.org/wiki/Riemann_series_theorem). Αντίθετα, **αν μια σειρά συγκλίνει απολύτως, κάθε αναδιάταξη έχει το ίδιο άθροισμα.**
+
+Προσοχή: οι [παρενθέσεις](../geometric-series-paradoxes/index.qmd) είναι άλλο πράγμα. Δεν αλλάζουν τη σειρά των όρων, και σε σειρά που συγκλίνει είναι πάντα ακίνδυνες.
+
+## Στην R
+
+```{r}
+#| label: rearrange
+rearranged <- function(target, N) {
+  p <- 1; q <- 2; s <- 0
+  for (i in 1:N) {
+    if (s <= target) { s <- s + 1 / p; p <- p + 2 }
+    else             { s <- s - 1 / q; q <- q + 2 }
+  }
+  s
+}
+n <- 1:1e5
+c(original = sum((-1)^(n + 1) / n), log2 = log(2),
+  to_1.5 = rearranged(1.5, 1e5), to_minus1 = rearranged(-1, 1e5))
+```
+
+Στην αρχική σειρά των όρων πλησιάζουμε το $\ln 2$. Με τον κανόνα του στόχου φτάνουμε στο $1{,}5$ και στο $-1$.
+
+## Σύνοψη
+
+- Leibniz: αν η $a_n$ είναι θετική, φθίνουσα και μηδενική, η $\sum(-1)^{n+1}a_n$ συγκλίνει, με σφάλμα το πολύ $a_{n+1}$.
+- Η απόλυτη σύγκλιση δίνει σύγκλιση. Το αντίστροφο δεν ισχύει.
+- Σε απόλυτη σύγκλιση η σειρά των όρων δεν παίζει ρόλο.
+- Σε σύγκλιση υπό συνθήκη μια αναδιάταξη μπορεί να δώσει οποιοδήποτε άθροισμα.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Η Σ (−1)ⁿ/√n:", opts: ["αποκλίνει", "συγκλίνει απολύτως", "συγκλίνει, αλλά όχι απολύτως"], ans: 2,
+     why: "Συγκλίνει από το κριτήριο Leibniz. Η Σ 1/√n όμως αποκλίνει (p = 1/2)."},
+    {q: "Σε σειρά Leibniz σταματάμε στον όρο n. Το σφάλμα είναι το πολύ:", opts: ["ο επόμενος όρος aₙ₊₁", "το μισό του aₙ", "1/n² πάντα"], ans: 0,
+     why: "Το S βρίσκεται ανάμεσα στο Sₙ και στο Sₙ₊₁, που απέχουν aₙ₊₁."},
+    {q: "Η Σ sin n / n²:", opts: ["αποκλίνει, γιατί το sin n δεν έχει όριο", "συγκλίνει απολύτως", "είναι σειρά Leibniz"], ans: 1,
+     why: "Είναι |sin n / n²| ≤ 1/n². Τα πρόσημα δεν εναλλάσσονται ένα προς ένα, άρα δεν είναι σειρά Leibniz."},
+    {q: "Σε ποια σειρά μπορούμε να αναδιατάξουμε άφοβα τους όρους;", opts: ["Σε όποια συγκλίνει", "Σε όποια έχει θετικούς και αρνητικούς όρους", "Σε όποια συγκλίνει απολύτως"], ans: 2,
+     why: "Αν η σύγκλιση δεν είναι απόλυτη, η αναδιάταξη μπορεί να δώσει οποιοδήποτε άθροισμα."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Εξετάστε ως προς τη σύγκλιση και την απόλυτη σύγκλιση τις $\sum_{n=0}^{+\infty}\frac{(-1)^n}{\sqrt{n+1}}$ και $\sum_{n=1}^{+\infty}(-1)^n\frac{n}{n+1}$.
+
+**3.** Πόσους όρους της $\sum_{n=1}^{+\infty}\frac{(-1)^{n+1}}{n^2}$ αρκεί να προσθέσουμε, ώστε το σφάλμα να είναι σίγουρα μικρότερο από $0{,}001$;
+
+**4.** Δείξτε ότι η αναδιάταξη με δύο θετικούς και έναν αρνητικό όρο κάθε φορά,
+
+$$
+1+\frac13-\frac12+\frac15+\frac17-\frac14+\cdots ,
+$$
+
+έχει άθροισμα $\frac32\ln 2$. Χρησιμοποιήστε τα $H_n$.
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Για την πρώτη, η $\frac{1}{\sqrt{n+1}}$ είναι θετική, φθίνουσα και μηδενική, άρα συγκλίνει. Δεν συγκλίνει απολύτως, γιατί η $\sum\frac{1}{\sqrt{n+1}}$ είναι η $\sum\frac{1}{n^{1/2}}$ με άλλη αρίθμηση. Για τη δεύτερη, $\frac{n}{n+1} \to 1$, άρα οι όροι δεν τείνουν στο $0$ και η σειρά δεν συγκλίνει.
+3. Αρκεί $\frac{1}{(n+1)^2} < 0{,}001$, δηλαδή $n+1 > \sqrt{1000} \approx 31{,}6$. Αρκούν $31$ όροι.
+4. Μετά από $n$ τριάδες έχουμε προσθέσει τους πρώτους $2n$ περιττούς και αφαιρέσει τους πρώτους $n$ άρτιους. Οι πρώτοι $2n$ περιττοί έχουν άθροισμα $H_{4n}-\frac12H_{2n}$, άρα
+$$
+S_{3n} = H_{4n}-\frac12H_{2n}-\frac12H_n .
+$$
+Οι σταθερές απλοποιούνται, οπότε το όριο είναι ίδιο με του
+$$
+\ln 4n-\frac12\ln 2n-\frac12\ln n = 2\ln 2-\frac12\ln 2 = \frac32\ln 2 .
+$$
+Τα ενδιάμεσα $S_{3n+1}$, $S_{3n+2}$ διαφέρουν από το $S_{3n}$ κατά όρους που τείνουν στο $0$, άρα έχουν το ίδιο όριο.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Ακτίνα σύγκλισης.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
