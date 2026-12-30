@@ -1,0 +1,249 @@
+---
+title: "Arc length: astroid and cardioid"
+description: "We measure a curve with small chords and pass to the limit. Two beautiful curves turn out to have integer length, as long as we do not forget an absolute value."
+date: 2027-05-05
+image: thumbnail.png
+categories: [Applications, R, Interactive]
+keywords: [arc length, length of a curve, astroid, cardioid, parametric equations, polar coordinates]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+How do we measure the length of a curve with a ruler? We mark points on it, measure the straight distances and add them. As the points become denser, the sum approaches the length. The limit of this process is an integral.
+
+## From chords to the integral
+
+A small chord with horizontal change $\Delta x$ and vertical change $\Delta y$ has, by the Pythagorean theorem, length
+
+$$
+\sqrt{\Delta x^2 + \Delta y^2} = \sqrt{1 + \left(\frac{\Delta y}{\Delta x}\right)^2}\,\Delta x .
+$$
+
+By the mean value theorem the ratio $\frac{\Delta y}{\Delta x}$ equals $f'(\xi)$ for some $\xi$ in between. So the sum of the chords is a [Riemann sum](../riemann-sums/index.qmd). If $f'$ is continuous on $[c, d]$, the length is
+
+$$
+L = \int_c^d \sqrt{1 + f'(x)^2}\,dx .
+$$
+
+When the curve is given parametrically, $x = x(t)$, $y = y(t)$ with continuous derivatives, and is traced once for $c \le t \le d$, the same argument gives
+
+$$
+L = \int_c^d \sqrt{x'(t)^2 + y'(t)^2}\,dt .
+$$
+
+If $t$ is time, the root is the speed and the length is the distance travelled.
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: measure with chords
+:::
+
+```{ojs}
+//| echo: false
+curves = {
+  const c = Math.cos, s = Math.sin, P = Math.PI;
+  return [
+    {name: "y = x², 0 ≤ x ≤ 1", T: 1, p: t => [t, t * t], L: "√5/2 + ln(2 + √5)/4", v: Math.sqrt(5) / 2 + Math.log(2 + Math.sqrt(5)) / 4},
+    {name: "circle of radius 1", T: 2 * P, p: t => [c(t), s(t)], L: "2π", v: 2 * P},
+    {name: "astroid", T: 2 * P, p: t => [c(t) ** 3, s(t) ** 3], L: "6", v: 6},
+    {name: "cardioid", T: 2 * P, p: t => [(1 + c(t)) * c(t), (1 + c(t)) * s(t)], L: "8", v: 8}
+  ];
+}
+viewof c1 = Inputs.select(d3.range(curves.length), {label: "curve", value: 2, format: i => curves[i].name})
+viewof n1 = Inputs.range([1, 60], {step: 1, value: 6, label: "chords n"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = curves[c1], n = n1, all = d3.range(0, 801).map(i => s.p(s.T * i / 800)), pts = d3.range(0, n + 1).map(i => s.p(s.T * i / n));
+  const [a0, a1] = d3.extent(all, q => q[0]), [b0, b1] = d3.extent(all, q => q[1]), W = 440, H = 270, k = Math.min((W - 40) / (a1 - a0), (H - 24) / (b1 - b0)), X = x => W / 2 + k * (x - (a0 + a1) / 2), Y = y => H / 2 - k * (y - (b0 + b1) / 2);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px"), line = d3.line().x(q => X(q[0])).y(q => Y(q[1]));
+  g.append("path").attr("d", line(all)).attr("fill", "none").attr("stroke", "#9ecae1").attr("stroke-width", 5);
+  g.append("path").attr("d", line(pts)).attr("fill", "none").attr("stroke", "#e15759").attr("stroke-width", 2);
+  if (n <= 40) pts.forEach(q => g.append("circle").attr("cx", X(q[0])).attr("cy", Y(q[1])).attr("r", 3.2).attr("fill", "#33415c"));
+  const len = d3.sum(d3.pairs(pts), ([u, v]) => Math.hypot(u[0] - v[0], u[1] - v[1])), tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>length of the polygonal line</td><td><b>${num(len, 5)}</b></td></tr><tr><td>length of the curve</td><td>${s.L}${Number.isInteger(s.v) ? "" : " ≈ " + num(s.v, 5)}</td></tr><tr><td>still missing</td><td>${num(s.v - len, 5)}</td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Light blue: the curve. Red: the polygonal line with vertices on the curve.</div></div>`;
+}
+```
+:::
+
+## An example that simplifies
+
+For $y = \cosh x$ we have $1 + \sinh^2x = \cosh^2x$ ([hyperbolic functions](../hyperbolic-functions/index.qmd)). The root disappears, and from $0$ to $m$
+
+$$
+L = \int_0^m \cosh x\,dx = \sinh m .
+$$
+
+Such simplifications are rare. Even $y = x^2$ needs a [hyperbolic substitution](../trig-hyperbolic-substitution/index.qmd).
+
+## The astroid
+
+The **astroid** has equations $x = \cos^3t$, $y = \sin^3t$, $0 \le t \le 2\pi$. The derivatives are $x' = -3\cos^2t\sin t$ and $y' = 3\sin^2t\cos t$, so
+
+$$
+\begin{aligned}
+x'^2 + y'^2 &= 9\sin^2t\cos^2t\left(\cos^2t + \sin^2t\right) \\
+&= 9\sin^2t\cos^2t .
+\end{aligned}
+$$
+
+The root is $3\,|\sin t\cos t|$. By symmetry the first quadrant is enough, where $\sin t\cos t \ge 0$:
+
+$$
+L = 4\int_0^{\pi/2} 3\sin t\cos t\,dt = 4\left[\frac32\sin^2t\right]_0^{\pi/2} = 6 .
+$$
+
+The astroid lies inside the circle of radius $1$ and is slightly shorter than it, since $6 < 2\pi$.
+
+**The trap.** Without the absolute value, $\int_0^{2\pi}3\sin t\cos t\,dt$ is $0$. There is no such curve of length $0$. The mistake is that $\sqrt{u^2} = |u|$, not $u$.
+
+## The cardioid
+
+In polar coordinates the curve is given as $\rho = \rho(\theta)$, with $x = \rho\cos\theta$ and $y = \rho\sin\theta$. After some algebra the parametric formula becomes
+
+$$
+L = \int_{c}^{d}\sqrt{\rho(\theta)^2 + \rho'(\theta)^2}\,d\theta .
+$$
+
+The **cardioid** is $\rho = 1 + \cos\theta$, $0 \le \theta \le 2\pi$. Here
+
+$$
+\rho^2 + \rho'^2 = (1+\cos\theta)^2 + \sin^2\theta = 2 + 2\cos\theta = 4\cos^2\frac\theta2 .
+$$
+
+The curve is symmetric about the $x$-axis, and on $[0, \pi]$ we have $\cos\frac\theta2 \ge 0$. So
+
+$$
+L = 2\int_0^\pi 2\cos\frac\theta2\,d\theta = 2\left[4\sin\frac\theta2\right]_0^\pi = 8 .
+$$
+
+::: {.ix-panel}
+::: {.ix-title}
+Try it: walk along the curve
+:::
+
+```{ojs}
+//| echo: false
+viewof c2 = Inputs.select([0, 1], {label: "curve", format: i => ["astroid", "cardioid"][i]})
+viewof a2 = Inputs.range([0, 360], {step: 5, value: 135, label: "angle (°)"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const ast = c2 === 0, T = a2 * Math.PI / 180, c = Math.cos, s = Math.sin, p = ast ? t => [c(t) ** 3, s(t) ** 3] : t => [(1 + c(t)) * c(t), (1 + c(t)) * s(t)];
+  const u = ast ? t => 3 * s(t) * c(t) : t => 2 * c(t / 2); // η παράσταση χωρίς απόλυτη τιμή
+  const wrong = ast ? 1.5 * s(T) ** 2 : 4 * s(T / 2), N = 7200, h = T / N; let good = 0; for (let i = 0; i < N; i++) good += h * Math.abs(u((i + 0.5) * h));
+  const W = 440, H = 210, box = ast ? [-1.08, 1.08, -1.08, 1.08] : [-0.4, 2.15, -1.4, 1.4], k = Math.min(205 / (box[1] - box[0]), (H - 8) / (box[3] - box[2])), X = x => 106 + k * (x - (box[0] + box[1]) / 2), Y = y => H / 2 - k * (y - (box[2] + box[3]) / 2);
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px"), line = d3.line().x(q => X(q[0])).y(q => Y(q[1])), arc = m => d3.range(0, 401).map(i => p(m * i / 400));
+  g.append("path").attr("d", line(arc(2 * Math.PI))).attr("fill", "none").attr("stroke", "#c9d3de").attr("stroke-width", 3); g.append("path").attr("d", line(arc(T))).attr("fill", "none").attr("stroke", "#e15759").attr("stroke-width", 4);
+  const q = p(T); g.append("circle").attr("cx", X(q[0])).attr("cy", Y(q[1])).attr("r", 6).attr("fill", "#33415c");
+  const m = ast ? 1.7 : 2.2, U = d3.scaleLinear([0, 2 * Math.PI], [236, W - 6]), V = d3.scaleLinear([-m, m], [H - 8, 8]), ts = d3.range(0, 361).map(i => i * Math.PI / 180), pl = f => d3.line().x(t => U(t)).y(t => V(f(t)))(ts);
+  g.append("path").attr("d", d3.area().x(t => U(t)).y0(V(0)).y1(t => V(Math.abs(u(t))))(ts.filter(t => t <= T + 1e-9))).attr("fill", "#f3b5b5");
+  g.append("line").attr("x1", 232).attr("x2", W).attr("y1", V(0)).attr("y2", V(0)).attr("stroke", "#888");
+  g.append("path").attr("d", pl(u)).attr("fill", "none").attr("stroke", "#f28e2b").attr("stroke-width", 1.8).attr("stroke-dasharray", "5 4"); g.append("path").attr("d", pl(t => Math.abs(u(t)))).attr("fill", "none").attr("stroke", "#4e79a7").attr("stroke-width", 2.4);
+  const tb = html`<table class="ix-tbl"></table>`;
+  tb.innerHTML = `<tr><td>speed ${ast ? "3|sin t cos t|" : "2|cos(θ/2)|"}</td><td>${num(Math.abs(u(T)), 3)}</td></tr><tr><td class="ix-ok">✓ length, with absolute value</td><td><b>${num(good, 4)}</b></td></tr><tr><td class="ix-no">✗ without absolute value</td><td>${num(wrong, 4)}</td></tr>`;
+  return html`<div>${g.node()}${tb}<div class="ix-note">Left: the path so far. Right: the speed (blue) and the same expression without the absolute value (orange dashed). The pink area is the length.</div></div>`;
+}
+```
+:::
+
+## In R: even when there is no formula
+
+```{r}
+#| label: chords
+chord_length <- function(x, y, from, to, n) {
+  t <- seq(from, to, length.out = n + 1)
+  sum(sqrt(diff(x(t))^2 + diff(y(t))^2))
+}
+n <- c(10, 100, 1000)
+data.frame(n,
+  astroid = sapply(n, function(k)
+    chord_length(function(t) cos(t)^3, function(t) sin(t)^3, 0, 2 * pi, k)),
+  ellipse = sapply(n, function(k)
+    chord_length(function(t) 2 * cos(t), function(t) sin(t), 0, 2 * pi, k)))
+integrate(function(t) sqrt(4 * sin(t)^2 + cos(t)^2), 0, 2 * pi)$value
+```
+
+For the astroid the chords approach $6$. For the ellipse with semi-axes $2$ and $1$ the integral cannot be computed with elementary functions, but numerically we find it without difficulty. The chords and `integrate` agree.
+
+## Summary
+
+- The length of a curve is the limit of the lengths of inscribed polygonal lines.
+- $L = \int_c^d\sqrt{1+f'(x)^2}\,dx$ or, parametrically, $L = \int_c^d\sqrt{x'^2+y'^2}\,dt$.
+- The astroid has length $6$ and the cardioid $8$.
+- $\sqrt{u^2} = |u|$: we split where the expression changes sign.
+
+## Review questions
+
+**1. Quick quiz.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Which formula gives the length of y = f(x) from c to d?", opts: ["∫ f(x) dx", "∫ (1 + f′(x)²) dx", "∫ √(1 + f′(x)²) dx"], ans: 2,
+     why: "Each small chord has length √(Δx² + Δy²) = √(1 + (Δy/Δx)²)·Δx."},
+    {q: "The length of a polygonal line with vertices on the curve:", opts: ["does not exceed the length of the curve", "is always larger", "is always equal"], ans: 0,
+     why: "Between two points the straight segment is the shortest path."},
+    {q: "What is √(sin²t cos²t)?", opts: ["sin t cos t", "|sin t cos t|", "sin t + cos t"], ans: 1,
+     why: "The root is never negative. If we forget the absolute value, the astroid comes out with length 0."},
+    {q: "What is the length of the astroid x = cos³t, y = sin³t?", opts: ["2π", "8", "6"], ans: 2,
+     why: "Four equal arcs of length 3/2 each."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Correct.</span> ` : `<span class="ix-no">✗ Not quite.</span> `) + item.why;
+      score.innerHTML = `<b>Correct: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Find the length of $y = \frac23x^{3/2}$, $0 \le x \le 3$.
+
+**3.** Find the length of one arch of the cycloid $x = t - \sin t$, $y = 1 - \cos t$, $0 \le t \le 2\pi$.
+
+**4.** The spiral $\rho = e^{-\theta}$, $\theta \ge 0$, makes infinitely many turns around the origin. Show that its length is $\sqrt2$.
+
+::: {.callout-tip collapse="true"}
+## Answers
+
+2. We have $y' = \sqrt x$, so
+$$L = \int_0^3\sqrt{1+x}\,dx = \left[\frac23(1+x)^{3/2}\right]_0^3 = \frac23(8-1) = \frac{14}{3} .$$
+3. We have $x'^2+y'^2 = (1-\cos t)^2 + \sin^2t = 2 - 2\cos t = 4\sin^2\frac t2$. On $[0, 2\pi]$ we have $\sin\frac t2 \ge 0$, so
+$$L = \int_0^{2\pi}2\sin\frac t2\,dt = \left[-4\cos\frac t2\right]_0^{2\pi} = 8 .$$
+4. We have $\rho' = -e^{-\theta}$, so $\rho^2+\rho'^2 = 2e^{-2\theta}$ and
+$$L = \sqrt2\int_0^{+\infty}e^{-\theta}\,d\theta = \sqrt2 .$$
+Infinitely many turns, finite length: the [improper integral](../improper-integrals-infinite/index.qmd) converges.
+:::
+
+---
+
+**Next post:** *Surfaces of revolution: infinite surface, finite volume.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("en-GB", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```

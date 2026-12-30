@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:290px;font-size:84px">Πόσο μήκος έχει<br>αυτή η καμπύλη;</div>
+  <svg id="g" width="1080" height="580" style="position:absolute;left:0;top:500px"></svg>
+  <div class="mid" id="p1" style="top:1110px">Τη μετράμε με <span class="red"><b>χορδές</b></span>:</div>
+  <div class="mid" id="p2" style="top:1190px;white-space:nowrap"></div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" style="top:280px;white-space:nowrap"><span class="m">x</span> = cos³<span class="m">t</span>, &nbsp;<span class="m">y</span> = sin³<span class="m">t</span></div>
+  <div class="mid" id="q1" style="top:390px;white-space:nowrap">ταχύτητα: &nbsp;3 |sin <span class="m">t</span> cos <span class="m">t</span>|</div>
+  <div class="mid" id="q2" style="top:520px">Ολοκλήρωμα, 0 έως 2π:</div>
+  <div class="big" id="q3" style="top:640px;font-size:110px;white-space:nowrap">μήκος = <span class="hl">6</span></div>
+  <div class="mid" id="q4" style="top:840px">Χωρίς την απόλυτη τιμή<br>θα έβγαινε <span class="red"><b>0</b></span>.</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Αστροειδής και καρδιοειδής:");
+const scenes = [["s1", 0, 13.6], ["s2", 13.6, 26.6], ["s4", 26.6, 31.5]], p = t => [500 + 270 * Math.cos(t) ** 3, 290 - 270 * Math.sin(t) ** 3], TP = 2 * Math.PI;
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0;
+  const b = ease((t - 1.6) / 2.6), c = []; for (let i = 0; i <= 400; i++) c.push(p(TP * b * i / 400).map(v => v.toFixed(1)).join(","));
+  let s = t > 1.6 ? `<path d="M${c.join("L")}" fill="none" stroke="#4e79a7" stroke-width="${t > 5 ? 12 : 9}" opacity="${t > 5 ? 0.45 : 1}"/>` : "";
+  const N = [4, 6, 10, 20, 50], k = Math.min(4, Math.floor((t - 5) / 1.6));
+  if (t > 5) { const n = N[k], q = []; let L = 0; for (let i = 0; i <= n; i++) q.push([Math.cos(TP * i / n) ** 3, Math.sin(TP * i / n) ** 3]); for (let i = 1; i <= n; i++) L += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]);
+    const w = q.map(v => [500 + 270 * v[0], 290 - 270 * v[1]]); s += `<path d="M${w.map(v => v.join(",")).join("L")}" fill="none" stroke="#e15759" stroke-width="7"/>` + w.map(v => `<circle cx="${v[0]}" cy="${v[1]}" r="${n > 20 ? 7 : 12}" fill="#17302e"/>`).join("");
+    $("p2").innerHTML = `${n} χορδές: <b>${L.toFixed(3).replace(".", ",")}</b>`; }
+  $("g").innerHTML = s;
+  $("p1").style.opacity = fadeIn(t, 4.6); $("p2").style.opacity = fadeIn(t, 5);
+  [["q1", 14.6], ["q2", 16.4], ["q3", 18.4], ["q4", 21]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>

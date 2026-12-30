@@ -364,6 +364,27 @@ thumbs[["volumes-disks"]] <- function() {
   lines(cos(tt), sin(tt), col = col["red"], lwd = 10)
 }
 
+thumbs[["volumes-shells"]] <- function() {
+  # ομόκεντρα κελύφη κάτω από την y = sin x
+  plot.new(); plot.window(c(-3.4, 3.4), c(-1, 1.75))
+  tt <- seq(0, 2 * pi, length.out = 200); lo <- seq(pi, 2 * pi, length.out = 100); e <- 0.22; k <- 1.25
+  for (x in c(2.75, 2.1, 1.35, 0.65)) {
+    h <- k * sin(x)
+    polygon(c(x * cos(lo), rev(x * cos(lo))), c(e * x * sin(lo), h + e * x * sin(rev(lo))), col = "#9ecae1", border = col["blue"], lwd = 7)
+    polygon(x * cos(tt), h + e * x * sin(tt), col = "#dcebf6", border = col["blue"], lwd = 7)
+  }
+  x <- seq(0, pi, length.out = 200); lines(x, k * sin(x), col = col["red"], lwd = 12)
+}
+
+thumbs[["arc-length"]] <- function() {
+  # αστροειδής με εγγεγραμμένες χορδές
+  plot.new(); plot.window(c(-1.7, 1.7), c(-1.06, 1.06), asp = 1)
+  t <- seq(0, 2 * pi, length.out = 600); s <- seq(0, 2 * pi, length.out = 13)
+  polygon(cos(t)^3, sin(t)^3, col = a(col["blue"], 0.18), border = NA)
+  lines(cos(t)^3, sin(t)^3, col = col["blue"], lwd = 14)
+  lines(cos(s)^3, sin(s)^3, col = col["red"], lwd = 7); points(cos(s)^3, sin(s)^3, pch = 19, cex = 3.2, col = ink)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
