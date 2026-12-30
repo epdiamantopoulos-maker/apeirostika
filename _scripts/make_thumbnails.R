@@ -490,6 +490,17 @@ thumbs[["taylor-theorem"]] <- function() {
   points(0, 0, pch = 16, cex = 4.5, col = "#2f7d4f")
 }
 
+thumbs[["taylor-series-gaussian"]] <- function() {
+  # e^(-x^2), εμβαδόν από 0 ως 1 και πολυώνυμα Maclaurin
+  plot.new(); plot.window(c(-2.3, 2.3), c(-0.45, 1.15))
+  u <- seq(0, 1, length.out = 100); polygon(c(0, u, 1), c(0, exp(-u^2), 0), col = "#f6c08a", border = NA)
+  segments(-2.3, 0, 2.3, 0, col = "#777777", lwd = 4)
+  x <- seq(-2.3, 2.3, length.out = 700)
+  cl <- c("#9ecae1", "#6fa3cc", "#33587c")
+  for (i in 1:3) { y <- 0 * x; for (k in 0:(c(2, 4, 9)[i] - 1)) y <- y + (-1)^k * x^(2 * k) / factorial(k); y[y > 1.17 | y < -0.47] <- NA; lines(x, y, col = cl[i], lwd = 8) }
+  lines(x, exp(-x^2), col = "#f28e2b", lwd = 14)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

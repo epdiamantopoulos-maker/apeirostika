@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<link rel="stylesheet" href="common.css">
+</head>
+<body>
+<div class="scene" id="s1">
+  <div class="tag">Λογισμός σε 30″</div>
+  <div class="big" style="top:290px;font-size:84px">Ένα ολοκλήρωμα<br>χωρίς τύπο</div>
+  <svg id="g" width="1080" height="420" style="position:absolute;left:0;top:520px"></svg>
+  <div class="mid" id="p1" style="top:970px">Η παράγουσα της <span class="m">e</span><sup>−<span class="m">x</span>²</sup><br>δεν γράφεται με γνωστές<br>συναρτήσεις.</div>
+</div>
+<div class="scene" id="s2">
+  <div class="mid" style="top:290px">Γράφεται όμως ως σειρά:</div>
+  <div class="mid" id="q1" style="top:390px;white-space:nowrap">1 − <span class="m">x</span>² + <span class="m">x</span>⁴/2! − <span class="m">x</span>⁶/3! + …</div>
+  <div class="mid" id="q2" style="top:520px">Ολοκληρώνουμε κάθε όρο<br>από 0 ως 1:</div>
+  <div class="mid" id="q3" style="top:680px;white-space:nowrap">1 − 1/3 + 1/10 − 1/42 + …</div>
+  <div class="big" id="q4" style="top:790px;font-size:84px;white-space:nowrap">≈ <span class="hl">0,7468</span></div>
+  <div class="mid" id="q5" style="top:950px">Έτσι βγαίνουν οι πίνακες<br>της κανονικής κατανομής.</div>
+</div>
+<div class="brand" id="brand">apeirostika.com</div>
+<script src="common.js"></script>
+<script>
+endCard("s4", "Αναπτύγματα Taylor:");
+const scenes = [["s1", 0, 12], ["s2", 12, 26.6], ["s4", 26.6, 31.5]];
+window.render = t => {
+  showScenes(t, scenes);
+  $("brand").style.opacity = t < 26.2 ? Math.min(1, fadeIn(t, 0.2)) : 0; $("p1").style.opacity = fadeIn(t, 6);
+  const X = v => 540 + 185 * v, Y = v => 380 - 330 * v, f = v => Math.exp(-v * v), p = (a, b) => d(a, b).join("L"), d = (a, b) => Array.from({length: 121}, (_, i) => { const v = a + (b - a) * i / 120; return `${X(v).toFixed(1)},${Y(f(v)).toFixed(1)}`; });
+  const u = ease((t - 1.2) / 2.2), w = ease((t - 3.8) / 1.6); let s = "";
+  if (w > 0) s += `<path d="M${X(0)},${Y(0)}L${p(0, w)}L${X(w)},${Y(0)}Z" fill="#f6c08a"/>`;
+  s += `<path d="M80,${Y(0)}H1000" stroke="#777" stroke-width="4"/>`; if (u > 0) s += `<path d="M${p(-2.45, -2.45 + 4.9 * u)}" fill="none" stroke="#c96a10" stroke-width="10"/>`;
+  if (w > 0.9) s += `<g font-size="44" fill="#555" text-anchor="middle"><text x="${X(0)}" y="418">0</text><text x="${X(1)}" y="418">1</text></g>`;
+  $("g").innerHTML = s;
+  [["q1", 13.4], ["q2", 15.8], ["q3", 17.4], ["q4", 19.4], ["q5", 22]].forEach(([i, a]) => $(i).style.opacity = fadeIn(t, a));
+};
+render(0);
+</script>
+</body></html>
