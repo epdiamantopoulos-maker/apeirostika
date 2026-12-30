@@ -406,6 +406,15 @@ thumbs[["work-and-charge"]] <- function() {
   segments(0, 0, 2.1, 0, col = "#777777", lwd = 5); segments(0, 0, 2, 2.2, col = "#33415c", lwd = 12)
 }
 
+thumbs[["sequence-limits"]] <- function() {
+  # sin n / n μέσα σε ζώνη
+  n <- 1:22; v <- sin(n) / n; e <- 0.14
+  plot.new(); plot.window(c(0, 23), c(-0.4, 0.95))
+  rect(0, -e, 23, e, col = "#cfe8d8", border = NA)
+  segments(0, 0, 23, 0, col = "#2f7d4f", lwd = 6)
+  points(n, v, pch = 16, cex = 4.2, col = ifelse(abs(v) < e, "#2f7d4f", "#e15759"))
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
