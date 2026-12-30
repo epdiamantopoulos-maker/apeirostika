@@ -445,6 +445,17 @@ thumbs[["series-convergence-tests"]] <- function() {
   lines(x, 1 / x, col = "#c96a10", lwd = 12); segments(1, 0, 8, 0, col = "#555555", lwd = 6)
 }
 
+thumbs[["alternating-series-rearrangements"]] <- function() {
+  # αναδιάταξη με στόχο 1,5
+  p <- 1; q <- 2; s <- 0; S <- 0
+  for (i in 1:32) { if (s <= 1.5) { s <- s + 1 / p; p <- p + 2 } else { s <- s - 1 / q; q <- q + 2 }; S <- c(S, s) }
+  plot.new(); plot.window(c(0, 32), c(0, 1.85))
+  segments(0, 0, 32, 0, col = "#999999", lwd = 6)
+  segments(0, 1.5, 32, 1.5, col = "#c62828", lwd = 8, lty = 2)
+  lines(0:32, S, col = "#4e79a7", lwd = 11)
+  points(0:32, S, pch = 16, cex = 2, col = "#33587c")
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))
