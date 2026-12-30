@@ -456,6 +456,18 @@ thumbs[["alternating-series-rearrangements"]] <- function() {
   points(0:32, S, pch = 16, cex = 2, col = "#33587c")
 }
 
+thumbs[["radius-of-convergence"]] <- function() {
+  # πολυώνυμα της γεωμετρικής που συγκλίνουν μόνο στο (-1, 1)
+  plot.new(); plot.window(c(-1.6, 1.6), c(-2.5, 5))
+  rect(-1, -2.5, 1, 5, col = "#dcefe2", border = NA)
+  x <- seq(-1.6, 1.6, length.out = 600)
+  cl <- c("#9ecae1", "#6fa3cc", "#4e79a7", "#33587c")
+  for (i in 1:4) { n <- c(3, 6, 11, 20)[i]; y <- (1 - x^n) / (1 - x); y[y > 5.2 | y < -2.7] <- NA; lines(x, y, col = cl[i], lwd = 9) }
+  y <- 1 / (1 - x); y[x > 0.985 | y > 5.2] <- NA; lines(x, y, col = "#f28e2b", lwd = 12)
+  segments(c(-1, 1), -2.5, c(-1, 1), 5, col = "#2f7d4f", lwd = 7, lty = 2)
+  segments(-1.6, 0, 1.6, 0, col = "#777777", lwd = 4)
+}
+
 slugs <- basename(list.dirs("el/posts", recursive = FALSE))
 missing <- setdiff(slugs, names(thumbs))
 if (length(missing)) message("Χωρίς μικρογραφία: ", paste(missing, collapse = ", "))

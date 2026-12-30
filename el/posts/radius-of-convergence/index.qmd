@@ -1,0 +1,244 @@
+---
+title: "Ακτίνα σύγκλισης"
+description: "Μια δυναμοσειρά είναι ένα πολυώνυμο που δεν τελειώνει. Για ποια x έχει νόημα; Ακτίνα και σύνολο σύγκλισης, με τα κριτήρια λόγου και ρίζας, και ο ξεχωριστός έλεγχος στα άκρα."
+date: 2027-06-02
+image: thumbnail.png
+categories: [Δυναμοσειρές και Taylor, R, Διαδραστικό]
+keywords: [ακτίνα σύγκλισης, διάστημα σύγκλισης, δυναμοσειρά, κριτήριο λόγου, κριτήριο ρίζας]
+---
+
+```{r}
+#| label: setup
+#| include: false
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+```
+
+Η σειρά $x+2x^2+3x^3+\cdots$ για $x = \frac13$ έχει άθροισμα $\frac34$. Για $x = 2$ ξεπερνά κάθε αριθμό. Σε κάθε $x$ αντιστοιχεί μια διαφορετική σειρά, και με τα [κριτήρια](../series-convergence-tests/index.qmd) που ξέρουμε μπορούμε να τις εξετάσουμε μία μία. Εδώ θα τις εξετάσουμε όλες μαζί.
+
+## Τι είναι δυναμοσειρά
+
+**Δυναμοσειρά** με κέντρο $x_0$ και συντελεστές $a_n$ λέγεται η
+
+$$
+\sum_{n=0}^{+\infty}a_n(x-x_0)^n = a_0+a_1(x-x_0)+a_2(x-x_0)^2+\cdots
+$$
+
+Το σύνολο των $x$ για τα οποία συγκλίνει λέγεται **σύνολο σύγκλισης**. Περιέχει πάντα το κέντρο, γιατί για $x = x_0$ μένει μόνο ο όρος $a_0$. Τρία παραδείγματα δείχνουν τι μπορεί να συμβεί:
+
+- $\sum 3^n(x-x_0)^n$: γεωμετρική με λόγο $3(x-x_0)$, συγκλίνει μόνο για $|x-x_0| < \frac13$.
+- $\sum_{n\ge1} n^n(x-x_0)^n$: για $x \ne x_0$ οι όροι δεν τείνουν στο $0$, άρα συγκλίνει μόνο στο κέντρο.
+- $\sum_{n\ge1}\frac{1}{n^n}(x-x_0)^n$: η $n$-οστή ρίζα είναι $\frac{|x-x_0|}{n} \to 0$, άρα συγκλίνει για κάθε $x$.
+
+## Γιατί βγαίνει διάστημα
+
+**Πρόταση.** Αν η δυναμοσειρά συγκλίνει για $x-x_0 = d \ne 0$, τότε συγκλίνει απολύτως για κάθε $x$ με $|x-x_0| < |d|$.
+
+**Απόδειξη.** Αφού η $\sum a_nd^n$ συγκλίνει, οι όροι της τείνουν στο $0$. Άρα από έναν δείκτη και μετά $|a_nd^n| \le 1$ και
+
+$$
+|a_n(x-x_0)^n| = |a_nd^n|\left|\frac{x-x_0}{d}\right|^n \le \left|\frac{x-x_0}{d}\right|^n .
+$$
+
+Δεξιά έχουμε γεωμετρική με λόγο μικρότερο από $1$, και το συμπέρασμα βγαίνει από σύγκριση.
+
+Άρα υπάρχει ένας αριθμός $R$, από $0$ έως και $+\infty$, η **ακτίνα σύγκλισης**, τέτοιος ώστε
+
+- για $|x-x_0| < R$ η δυναμοσειρά συγκλίνει απολύτως,
+- για $|x-x_0| > R$ δεν συγκλίνει,
+- για $|x-x_0| = R$ δεν ξέρουμε, και εξετάζουμε κάθε άκρο χωριστά.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: μετακινήστε το x
+:::
+
+```{ojs}
+//| echo: false
+lfac = n => { let s = 0; for (let k = 2; k <= n; k++) s += Math.log(k); return s; }
+pows = [
+  {name: "Σ xⁿ", c: 0, R: 1, l: n => 0, s: 0, a: 0, b: 0},
+  {name: "Σ xⁿ/n", c: 0, R: 1, l: n => -Math.log(n), s: 1, a: 1, b: 0},
+  {name: "Σ xⁿ/n²", c: 0, R: 1, l: n => -2 * Math.log(n), s: 1, a: 1, b: 1},
+  {name: "Σ (−1)ⁿ⁺¹(x − 1)ⁿ/n", c: 1, R: 1, l: n => -Math.log(n), s: 1, a: 0, b: 1, alt: true},
+  {name: "Σ 2ⁿ(x − 1)ⁿ", c: 1, R: 0.5, l: n => n * Math.LN2, s: 0, a: 0, b: 0},
+  {name: "Σ xⁿ/n!", c: 0, R: Infinity, l: n => -lfac(n), s: 0, a: 0, b: 0},
+  {name: "Σ nⁿxⁿ", c: 0, R: 0, l: n => n * Math.log(n), s: 1, a: 1, b: 1}
+]
+viewof s1 = Inputs.select(d3.range(pows.length), {label: "δυναμοσειρά", value: 1, format: i => pows[i].name})
+viewof x1 = Inputs.range([-2, 3], {step: 0.05, value: 0.5, label: "x"})
+```
+
+```{ojs}
+//| echo: false
+{
+  const s = pows[s1], x = Math.round(x1 * 100) / 100, d = Math.round((x - s.c) * 100) / 100, ad = Math.abs(d), W = 440, H = 74;
+  const term = n => { if (d === 0) return n === 0 ? 1 : 0; const sg = (d < 0 && n % 2 ? -1 : 1) * (s.alt && n % 2 === 0 ? -1 : 1); return sg * Math.exp(s.l(n) + n * Math.log(ad)); };
+  const sum = N => { let v = 0; for (let n = s.s; n <= N; n++) v += term(n); return v; };
+  const X = d3.scaleLinear([-2.2, 3.2], [8, W - 8]), clip = v => Math.max(-2.2, Math.min(3.2, v)), y = 30;
+  const at = ad === s.R && s.R > 0, ok = ad < s.R || d === 0 || (at && (d < 0 ? s.a : s.b));
+  const g = d3.create("svg").attr("viewBox", `0 0 ${W} ${H}`).style("width", "100%").style("max-width", W + "px");
+  g.append("line").attr("x1", 4).attr("x2", W - 4).attr("y1", y).attr("y2", y).attr("stroke", "#e3a1a1").attr("stroke-width", 4);
+  if (s.R > 0) g.append("line").attr("x1", X(clip(s.c - s.R))).attr("x2", X(clip(s.c + s.R))).attr("y1", y).attr("y2", y).attr("stroke", "#59a14f").attr("stroke-width", 9);
+  if (s.R > 0 && s.R < 9) [[s.c - s.R, s.a], [s.c + s.R, s.b]].forEach(([v, c]) => g.append("circle").attr("cx", X(v)).attr("cy", y).attr("r", 6.5).attr("fill", c ? "#2f7d4f" : "white").attr("stroke", "#2f7d4f").attr("stroke-width", 2.4));
+  if (s.R === 0) g.append("circle").attr("cx", X(0)).attr("cy", y).attr("r", 6.5).attr("fill", "#2f7d4f");
+  [-2, -1, 0, 1, 2, 3].forEach(v => g.append("text").attr("x", X(v)).attr("y", y + 32).attr("text-anchor", "middle").attr("font-size", 13).attr("fill", "#555").text(num(v, 0)));
+  g.append("path").attr("d", `M${X(x)},${y - 10}l-7,-13h14Z`).attr("fill", "#f28e2b");
+  const f = v => Number.isFinite(v) && Math.abs(v) < 1e6 ? num(v, 4) : (v < 0 ? "−" : "") + (Number.isFinite(v) ? "≈ 10<sup>" + Math.round(Math.log10(Math.abs(v))) + "</sup>" : "> 10<sup>300</sup>"), M = [10, 50, 200], v = M.map(sum);
+  const tb = html`<table class="ix-tbl"></table>`; tb.innerHTML = `<tr><td>ως το n</td>${M.map(m => `<td>${m}</td>`).join("")}</tr><tr><td>άθροισμα</td>${v.map((q, i) => `<td>${Number.isFinite(q) ? f(q) : "τεράστιο"}</td>`).join("")}</tr>`;
+  const n = html`<div class="ix-row"></div>`; n.innerHTML = `<span>x = ${num(x, 2)}: ${ok ? '<span class="ix-ok">Συγκλίνει.</span>' : '<span class="ix-no">Δεν συγκλίνει.</span>'} ${at ? "Είμαστε σε άκρο: η απάντηση αλλάζει από σειρά σε σειρά." : d === 0 ? "Στο κέντρο συγκλίνει πάντα." : ""}</span>`;
+  return html`<div>${g.node()}${tb}${n}<div class="ix-note">Πράσινο: σύνολο σύγκλισης. Γεμάτος κύκλος: το άκρο ανήκει. Κενός: δεν ανήκει.</div></div>`;
+}
+```
+:::
+
+Οι τρεις πρώτες σειρές έχουν την ίδια ακτίνα. Βάλτε $x = 1$ και $x = -1$ σε κάθε μία και δείτε πόσο διαφέρουν στα άκρα.
+
+## Πώς τη βρίσκουμε
+
+Αν υπάρχει ένα από τα όρια
+
+$$
+k = \lim\left|\frac{a_{n+1}}{a_n}\right| \qquad \text{ή} \qquad k = \lim\sqrt[n]{|a_n|} ,
+$$
+
+τότε $R = \frac1k$. Αν $k = 0$, είναι $R = +\infty$, και αν $k = +\infty$, είναι $R = 0$.
+
+Βγαίνει αμέσως από το κριτήριο λόγου για τους όρους $a_n(x-x_0)^n$: ο λόγος τους τείνει στο $k|x-x_0|$, και αυτό είναι μικρότερο από $1$ όταν $|x-x_0| < \frac1k$.
+
+**Παράδειγμα.** Για τη $\sum_{n=1}^{+\infty}\frac{(-1)^{n+1}}{n}(x-1)^n$ είναι $\left|\frac{a_{n+1}}{a_n}\right| = \frac{n}{n+1} \to 1$, άρα $R = 1$ και συγκλίνει στο $(0, 2)$. Στα άκρα:
+
+- για $x = 2$ γίνεται $1-\frac12+\frac13-\cdots$, που [συγκλίνει](../alternating-series-rearrangements/index.qmd),
+- για $x = 0$ όλοι οι όροι είναι $-\frac1n$, άρα αποκλίνει.
+
+Το σύνολο σύγκλισης είναι το $(0, 2]$.
+
+::: {.ix-panel}
+::: {.ix-title}
+Δοκιμάστε το: βρείτε το σύνολο σύγκλισης
+:::
+
+```{ojs}
+//| echo: false
+// για κάθε περίπτωση: οι επιλογές και η κρίση (1 σωστή, 0 λάθος, 2 σωστό αποτέλεσμα αλλά χρειάζεται κάτι ακόμη)
+cases2 = [{"name": "Σ n·xⁿ/3ⁿ", "opts": [{"f": "[−3, 3)", "v": 0, "res": "R = 3", "why": "Στο x = −3 οι όροι είναι ±n και δεν τείνουν στο 0."}, {"f": "(−1/3, 1/3)", "v": 0, "res": "1/3 = lim |aₙ₊₁/aₙ|", "why": "Το 1/3 είναι το όριο του λόγου. Η ακτίνα είναι το αντίστροφό του."}, {"f": "(−3, 3)", "v": 1, "res": "R = 3", "why": "Στα άκρα οι όροι είναι ±n, άρα δεν ανήκουν στο σύνολο."}]}, {"name": "Σ (x − 2)ⁿ/(n·4ⁿ)", "opts": [{"f": "[−2, 6)", "v": 1, "res": "R = 4", "why": "Στο x = −2 έχουμε Σ (−1)ⁿ/n, που συγκλίνει. Στο x = 6 έχουμε Σ 1/n, που αποκλίνει."}, {"f": "(−4, 4)", "v": 0, "res": "R = 4", "why": "Η ακτίνα είναι σωστή, αλλά το κέντρο είναι το 2, όχι το 0."}, {"f": "(−2, 6)", "v": 0, "res": "R = 4", "why": "Λείπει το x = −2, όπου η Σ (−1)ⁿ/n συγκλίνει."}]}, {"name": "Σ xⁿ/(n²·5ⁿ)", "opts": [{"f": "(−5, 5)", "v": 0, "res": "R = 5", "why": "Λείπουν τα άκρα. Και στα δύο οι όροι έχουν απόλυτη τιμή 1/n²."}, {"f": "[−5, 5]", "v": 1, "res": "R = 5", "why": "Στα άκρα οι όροι έχουν απόλυτη τιμή 1/n², άρα η σειρά συγκλίνει απολύτως."}, {"f": "[−5, 5)", "v": 0, "res": "R = 5", "why": "Λείπει το x = 5, όπου έχουμε Σ 1/n²."}]}, {"name": "Σ (−1)ⁿxⁿ/√n", "opts": [{"f": "[−1, 1)", "v": 0, "res": "R = 1", "why": "Τα άκρα είναι ανάποδα. Για x = −1 βγαίνει Σ 1/√n, που αποκλίνει."}, {"f": "[−1, 1]", "v": 0, "res": "R = 1", "why": "Για x = −1 βγαίνει Σ 1/√n, που αποκλίνει."}, {"f": "(−1, 1]", "v": 1, "res": "R = 1", "why": "Για x = 1 είναι σειρά Leibniz. Για x = −1 βγαίνει Σ 1/√n, που αποκλίνει."}]}, {"name": "Σ n!·xⁿ", "opts": [{"f": "{0}", "v": 1, "res": "R = 0", "why": "Ο λόγος (n + 1)|x| τείνει στο +∞ για κάθε x ≠ 0."}, {"f": "ℝ", "v": 0, "res": "n! → +∞", "why": "Αυτό θα ίσχυε αν το n! ήταν στον παρονομαστή."}, {"f": "(−1, 1)", "v": 0, "res": "n!·(1/2)ⁿ → +∞", "why": "Για x = 1/2 οι όροι τείνουν στο +∞, όχι στο 0."}]}]
+viewof q2 = Inputs.select(d3.range(cases2.length), {label: "δυναμοσειρά", format: i => cases2[i].name})
+```
+
+```{ojs}
+//| echo: false
+{
+  const c = cases2[q2], out = html`<div style="margin-top:10px"></div>`, row = html`<div style="display:flex;flex-wrap:wrap;gap:8px"></div>`;
+  const btns = c.opts.map(o => {
+    const b = html`<button type="button" class="ix-btn" style="padding:6px 12px;border:1px solid #4e79a7;border-radius:6px;background:#fff;color:#2f5d8a;cursor:pointer"></button>`;
+    b.innerHTML = o.f;
+    b.onclick = () => {
+      btns.forEach(z => { z.style.outline = ""; });
+      b.style.outline = "3px solid #1f6f6b";
+      out.innerHTML = `<div style="font-size:1.1em;margin-bottom:4px">${o.res}</div><div>${o.v === 0 ? '<b class="ix-no">✗</b>' : o.v === 1 ? '<b class="ix-ok">✓</b>' : '<b style="color:#c0702a">↻</b>'} ${o.why}</div>`;
+    };
+    row.append(b);
+    return b;
+  });
+  return html`<div><div style="margin:6px 0">Ποιο είναι το σύνολο σύγκλισης;</div>${row}${out}</div>`;
+}
+```
+:::
+
+## Μια απορία
+
+Η γεωμετρική σειρά με λόγο $-x^2$ δίνει
+
+$$
+\frac{1}{1+x^2} = 1-x^2+x^4-x^6+\cdots, \qquad |x| < 1 .
+$$
+
+Η συνάρτηση αριστερά είναι ομαλή σε όλο το $\mathbb R$. Γιατί λοιπόν η σειρά σταματά στο $1$; Η απάντηση βρίσκεται στους μιγαδικούς αριθμούς: ο παρονομαστής μηδενίζεται για $x = \pm i$, σε απόσταση $1$ από το κέντρο $0$. Το $R$ λέγεται «ακτίνα» γιατί στο μιγαδικό επίπεδο η σειρά συγκλίνει μέσα σε κύκλο. Για τις μιγαδικές συναρτήσεις υπάρχει το αδελφό blog [Holomorphika](https://www.holomorphika.com/el/).
+
+## Στην R
+
+Ο αριθμός $\left|\frac{a_n}{a_{n+1}}\right|$ τείνει στο $R$, όταν το όριο υπάρχει. Τον υπολογίζουμε για $\frac{n^n}{n!}$, $\frac{2^n}{n^2}$ και $\frac{1}{n!}$, με λογαρίθμους για να μην ξεφύγουν τα μεγέθη.
+
+```{r}
+#| label: ratio
+ratio <- function(loga, n) exp(loga(n) - loga(n + 1))
+n <- c(10, 100, 1000, 10000)
+data.frame(n,
+  A = ratio(function(n) n * log(n) - lfactorial(n), n),
+  B = ratio(function(n) n * log(2) - 2 * log(n), n),
+  C = ratio(function(n) -lfactorial(n), n))
+exp(-1)
+```
+
+Η πρώτη στήλη τείνει στο $\frac1e$, η δεύτερη στο $\frac12$ και η τρίτη στο $+\infty$.
+
+## Σύνοψη
+
+- Κάθε δυναμοσειρά έχει ακτίνα σύγκλισης $R$: συγκλίνει για $|x-x_0| < R$ και δεν συγκλίνει για $|x-x_0| > R$.
+- $R = \frac1k$, με $k$ το όριο του λόγου $\left|\frac{a_{n+1}}{a_n}\right|$ ή της ρίζας $\sqrt[n]{|a_n|}$.
+- Τα άκρα $x_0 \pm R$ εξετάζονται πάντα με αντικατάσταση.
+
+## Ερωτήσεις εμπέδωσης
+
+**1. Γρήγορο κουίζ.**
+
+::: {.ix-panel}
+```{ojs}
+//| echo: false
+{
+  const quiz = [
+    {q: "Μια δυναμοσειρά με κέντρο 0 συγκλίνει στο x = 4. Τι ξέρουμε για το x = −3;", opts: ["Συγκλίνει", "Αποκλίνει", "Τίποτα"], ans: 0,
+     why: "Είναι |−3| < 4, άρα συγκλίνει, και μάλιστα απολύτως."},
+    {q: "Και για το x = −4;", opts: ["Συγκλίνει", "Αποκλίνει", "Τίποτα"], ans: 2,
+     why: "Μπορεί να είναι άκρο. Εκεί χρειάζεται ξεχωριστός έλεγχος."},
+    {q: "Αν |aₙ₊₁/aₙ| → 5, η ακτίνα σύγκλισης της Σ aₙxⁿ είναι:", opts: ["5", "1/5", "+∞"], ans: 1,
+     why: "Χρειάζεται 5|x| < 1, δηλαδή |x| < 1/5."},
+    {q: "Ποιο από αυτά δεν μπορεί να είναι σύνολο σύγκλισης δυναμοσειράς;", opts: ["{2}", "[−1, 3)", "(0, +∞)"], ans: 2,
+     why: "Είναι πάντα διάστημα συμμετρικό γύρω από το κέντρο, με εξαίρεση ίσως τα άκρα. Το (0, +∞) δεν έχει κέντρο."}
+  ];
+  const root = html`<div></div>`, score = html`<div class="ix-note"></div>`, done = new Map();
+  const rich = s => { const d = html`<span></span>`; d.innerHTML = s; return d; };
+  quiz.forEach((item, k) => {
+    const fb = html`<div class="ix-note"></div>`;
+    const btns = item.opts.map(o => html`<button type="button">${rich(o)}</button>`);
+    btns.forEach((b, j) => b.onclick = () => {
+      const ok = j === item.ans; done.set(k, ok);
+      btns.forEach(x => x.className = "");
+      b.className = ok ? "ix-picked-ok" : "ix-picked-no";
+      fb.innerHTML = (ok ? `<span class="ix-ok">✓ Σωστό.</span> ` : `<span class="ix-no">✗ Όχι ακριβώς.</span> `) + item.why;
+      score.innerHTML = `<b>Σωστές: ${[...done.values()].filter(x => x).length} / ${quiz.length}</b>`;
+    });
+    root.append(html`<div style="margin:12px 0"><div>${k + 1}. ${rich(item.q)}</div><div style="margin:4px 0 0 6px">${btns}</div>${fb}</div>`);
+  });
+  root.append(score);
+  return root;
+}
+```
+:::
+
+**2.** Βρείτε την ακτίνα και το σύνολο σύγκλισης των $\sum_{n=0}^{+\infty}\frac{n}{n!}x^n$ και $\sum_{n=1}^{+\infty}\frac{(x+2)^n}{n\,3^n}$.
+
+**3.** Βρείτε την ακτίνα σύγκλισης της $\sum_{n=1}^{+\infty}\frac{n^n}{n!}x^n$.
+
+**4.** Βρείτε το σύνολο σύγκλισης της $\sum_{n=0}^{+\infty}\frac{x^{2n}}{4^n}$ και τη συνάρτηση στην οποία συγκλίνει. Γιατί δεν εφαρμόζεται κατευθείαν ο τύπος με τον λόγο $\left|\frac{a_{n+1}}{a_n}\right|$;
+
+::: {.callout-tip collapse="true"}
+## Απαντήσεις
+
+2. Για την πρώτη, για $n \ge 1$ ο λόγος είναι $\frac{n+1}{(n+1)!}\cdot\frac{n!}{n} = \frac1n \to 0$, άρα $R = +\infty$ και συγκλίνει σε όλο το $\mathbb R$. Για τη δεύτερη ο λόγος είναι $\frac{n}{3(n+1)} \to \frac13$, άρα $R = 3$ με κέντρο το $-2$. Στο $x = 1$ έχουμε $\sum\frac1n$, που αποκλίνει. Στο $x = -5$ έχουμε $\sum\frac{(-1)^n}{n}$, που συγκλίνει. Το σύνολο είναι το $[-5, 1)$.
+3. Είναι
+$$
+\left|\frac{a_{n+1}}{a_n}\right| = \frac{(n+1)^{n+1}\,n!}{(n+1)!\,n^n} = \left(1+\frac1n\right)^n \to e ,
+$$
+άρα $R = \frac1e$. Τα άκρα θέλουν λεπτότερη εκτίμηση του $n!$ (τύπο του Stirling): η σειρά συγκλίνει στο $-\frac1e$ και αποκλίνει στο $\frac1e$.
+4. Είναι γεωμετρική με λόγο $\frac{x^2}{4}$, άρα συγκλίνει ακριβώς όταν $|x| < 2$, με άθροισμα $\frac{1}{1-x^2/4} = \frac{4}{4-x^2}$. Οι συντελεστές των περιττών δυνάμεων είναι $0$, οπότε ο λόγος $\frac{a_{n+1}}{a_n}$ δεν ορίζεται για κάθε $n$. Εφαρμόζουμε το κριτήριο στους ίδιους τους όρους ή θέτουμε $y = x^2$.
+:::
+
+---
+
+**Επόμενο άρθρο:** *Παραγώγιση και ολοκλήρωση όρο προς όρο.*
+
+```{ojs}
+//| echo: false
+// αριθμός με d δεκαδικά, στη μορφή της γλώσσας
+num = (x, d) => { const y = Math.round(x * 10 ** d) / 10 ** d; return (y === 0 ? 0 : y).toLocaleString("el-GR", {minimumFractionDigits: d, maximumFractionDigits: d}).replace("-", "−"); }
+```
