@@ -23,7 +23,7 @@ toc: false
 
 - [**Κάλλιπος**](https://kallipos.gr/): το αποθετήριο ελεύθερων ελληνικών ακαδημαϊκών συγγραμμάτων. Αναζητήστε «Απειροστικός Λογισμός» ή «Ολοκληρωτικός Λογισμός».
 
-## Αδελφά blogs
+## Ιστολόγια στην ίδια οικογένεια
 
 - [**Stochastika**](https://www.stochastika.com/el/){target="_blank" rel="noopener"}: Πιθανότητες και Στατιστική με R και διαδραστικά παραδείγματα.
 - [**Holomorphika**](https://www.holomorphika.com/el/){target="_blank" rel="noopener"}: Μιγαδική Ανάλυση, από τον αριθμό i έως τους μετασχηματισμούς Fourier και Laplace.

@@ -23,7 +23,7 @@ A short, curated list of free resources that complement the Apeirostika posts. A
 
 - [**Kallipos**](https://kallipos.gr/): the repository of free Greek academic textbooks.
 
-## Sister blogs
+## Blogs in the same family
 
 - [**Stochastika**](https://www.stochastika.com/en/){target="_blank" rel="noopener"}: Probability and Statistics with R and interactive examples.
 - [**Holomorphika**](https://www.holomorphika.com/en/){target="_blank" rel="noopener"}: Complex Analysis, from the number i to the Fourier and Laplace transforms.
